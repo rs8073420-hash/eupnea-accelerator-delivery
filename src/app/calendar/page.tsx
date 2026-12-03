@@ -70,7 +70,16 @@ function CalendarContent() {
   const [bookingMsg, setBookingMsg] = useState<string>('')
   const [busyId, setBusyId] = useState<string | null>(null)
 
-  const events = useMemo(() => data?.calendarEvents ?? [], [data?.calendarEvents])
+  const events = useMemo(
+    () =>
+      (data?.calendarEvents ?? []).filter(
+        (e) =>
+          e.category !== 'deadline' &&
+          !e.id.endsWith('-release') &&
+          !e.id.endsWith('-recommendations')
+      ),
+    [data?.calendarEvents]
+  )
   const bookings = useMemo(() => data?.bookings ?? [], [data?.bookings])
   const referenceDate = data?.referenceDate ?? new Date().toISOString().slice(0, 10)
   const plus7Date = addDaysIso(referenceDate, 7)
@@ -419,47 +428,58 @@ function CalendarContent() {
 
   return (
     <div className="space-y-7">
-      {/* Header */}
-      <section className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-xs">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary">
-              <CalendarDays className="size-4" />
-              Program Schedule, Deadlines &amp; Participant Bookings
-            </span>
-            <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">
-              Accelerator Calendar
-            </h1>
-            <p className="text-sm text-muted-foreground max-w-2xl">
-              Every Monday material unlock, Tuesday–Thursday mentoring window, Wednesday assignment deadline, Friday workshop, guest speaker, and confirmed booking—synchronised to your start date ({formatFullDate(data.participant.startDate)}).
-            </p>
+      {/* Bespoke Editorial Header with Calendar Still-Life Photography */}
+      <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+        <div className="grid grid-cols-1 lg:grid-cols-12">
+          <div className="p-6 sm:p-8 lg:col-span-7 flex flex-col justify-between space-y-4">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary">
+                <CalendarDays className="size-4" />
+                Sessions &amp; Participant Bookings
+              </span>
+              <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">
+                Accelerator Calendar
+              </h1>
+              <p className="text-sm text-muted-foreground max-w-xl">
+                Book upcoming Friday workshops with your preferred GMT time slot, schedule optional Tuesday–Thursday 1-to-1 mentoring in advance, and confirm released guest speaker sessions.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="rounded-xl border border-border bg-surface-stone/70 px-3.5 py-2 text-xs">
+                <span className="font-mono font-bold text-primary">{activeBookings.length} Confirmed</span>
+                <span className="text-muted-foreground"> · Workshops, Mentoring &amp; Partners</span>
+              </div>
+            </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-surface-stone/70 px-4 py-3 text-xs">
-            <p className="font-mono font-bold text-primary">
-              {activeBookings.length} Confirmed Bookings
-            </p>
-            <p className="text-muted-foreground mt-0.5">
-              Mentoring, Workshops, Speakers &amp; Partners
+          <div className="relative min-h-[190px] lg:col-span-5 border-t lg:border-t-0 lg:border-l border-border">
+            <img
+              src="/media/calendar-bespoke-desk.jpg"
+              alt="Linen schedule notebook and brass pen on travertine desk"
+              className="h-full w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628]/65 via-transparent to-transparent" />
+            <p className="absolute bottom-3 left-4 font-mono text-[10px] uppercase tracking-[0.2em] text-amber-300">
+              Advance Booking Calendar · GMT
             </p>
           </div>
         </div>
 
-        {/* Simple Schedule Tabs (Detailed Filters Removed for Simplicity) */}
-        <div className="mt-5 border-t border-border pt-4">
+        {/* Clean Session Filter Tabs */}
+        <div className="border-t border-border px-6 py-4 sm:px-8">
           <QueueTabsBar<CalendarCategory | 'all' | 'my_bookings' | 'bookable_now'>
             active={filter}
             onChange={setFilter}
             tabs={
               [
-                { id: 'all', label: 'All Schedule', count: queueCounts.all, tone: 'cerulean' },
+                { id: 'all', label: 'All Sessions', count: queueCounts.all, tone: 'cerulean' },
                 { id: 'my_bookings', label: 'My Confirmed', count: queueCounts.my_bookings, tone: 'teal' },
                 { id: 'bookable_now', label: 'Available to Book', count: queueCounts.bookable_now, tone: 'amber' },
                 { id: 'workshop', label: 'Workshops', count: queueCounts.workshop, tone: 'neutral' },
                 { id: 'mentoring', label: 'Mentoring (Optional)', count: queueCounts.mentoring, tone: 'neutral' },
                 { id: 'guest_speaker', label: 'Speakers', count: queueCounts.guest_speaker, tone: 'neutral' },
                 { id: 'partner_clinic', label: 'Partners', count: queueCounts.partner_clinic, tone: 'neutral' },
-                { id: 'deadline', label: 'Deadlines', count: queueCounts.deadline, tone: 'rose' },
               ] as QueueTabItem<CalendarCategory | 'all' | 'my_bookings' | 'bookable_now'>[]
             }
           />

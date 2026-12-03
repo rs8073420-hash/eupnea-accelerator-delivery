@@ -65,61 +65,76 @@ export function LoginView() {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col justify-center px-4 py-10 sm:px-6 lg:px-10">
       <div className="mx-auto grid w-full max-w-6xl gap-8 lg:grid-cols-12 lg:items-stretch">
-        {/* Left editorial welcome panel */}
-        <div className="relative overflow-hidden rounded-3xl border border-border bg-[#0A1628] text-white p-7 sm:p-10 lg:col-span-6 flex flex-col justify-between">
+        {/* Left bespoke editorial showcase panel */}
+        <div className="relative overflow-hidden rounded-3xl border border-[#1B2B45] bg-[#0A1628] text-white p-7 sm:p-10 lg:col-span-6 flex flex-col justify-between shadow-lg">
           <img
-            src="/media/london-tower-bridge.jpg"
-            alt="London Thames skyline"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
+            src="/media/hero-mayfair-salon.jpg"
+            alt="Eupnea Mayfair advisory boardroom in London"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
           />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628] via-[#0A1628]/78 to-[#0A1628]/40" />
           <div className="relative z-10 space-y-6">
-            <div className="inline-flex items-center gap-3">
-              <img
-                src="/media/eupnea-logo.png"
-                alt="Eupnea"
-                className="size-10 rounded-xl bg-white/95 p-1 object-contain"
-              />
-              <div>
-                <p className="font-serif text-xl font-bold tracking-tight text-white">EUPNEA</p>
-                <p className="font-mono text-[11px] uppercase tracking-widest text-sky-300">
-                  Accelerator Delivery Platform
-                </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex items-center gap-3">
+                <img
+                  src="/media/eupnea-logo.png"
+                  alt="Eupnea"
+                  className="size-10 rounded-xl bg-white/95 p-1 object-contain shadow-xs"
+                />
+                <div>
+                  <p className="font-serif text-xl font-bold tracking-tight text-white">EUPNEA</p>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-amber-300/90">
+                    Mayfair · London
+                  </p>
+                </div>
               </div>
+              <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 font-mono text-[10px] tracking-wider text-sky-200 backdrop-blur-xs">
+                8-Week Venture Program
+              </span>
             </div>
 
             <div className="space-y-3 pt-2">
-              <h1 className="font-serif text-3xl font-bold leading-tight text-white sm:text-4xl">
-                A calm, structured home for your 8-week venture journey.
+              <h1 className="font-serif text-3xl font-bold leading-[1.12] tracking-tight text-white sm:text-4xl">
+                Where Strategy Meets Disciplined Growth.
               </h1>
-              <p className="text-sm leading-relaxed text-slate-300 sm:text-base">
-                Sign in with your participant credentials to access orientation materials, weekly consulting packs,
-                submissions, mentoring &amp; workshop bookings, advisor recommendations, and your cohort peer network.
+              <p className="text-sm leading-relaxed text-slate-200/90 sm:text-base">
+                Built from over two decades of European management consulting. Sign in with your participant details to access unlocked weekly materials, book Friday workshops and Tuesday–Thursday mentoring, connect with partners, and receive tailored advisory guidance.
               </p>
             </div>
 
-            <div className="grid gap-3 pt-2 sm:grid-cols-2">
-              {[
-                { title: 'Weekly Core Rhythm', desc: 'Mon Material → Wed Assignment → Fri Workshop → Tue Recommendations' },
-                { title: 'Direct Advisory', desc: 'Tailored consulting reviews from our Founder & Eupnea advisory leads' },
-                { title: 'Live Calendar & Bookings', desc: 'Mentoring slots, Friday workshops, guest speakers & partner clinics' },
-                { title: 'Partner Ecosystem', desc: 'HubSpot, IWG, WISE & papayaglobal GTM support & partner requests' },
-              ].map((item) => (
-                <div
-                  key={item.title}
-                  className="rounded-2xl border border-white/15 bg-white/[0.06] p-3.5 backdrop-blur-xs"
-                >
-                  <p className="flex items-center gap-1.5 text-xs font-bold text-sky-300">
-                    <CheckCircle2 className="size-3.5 shrink-0" />
-                    {item.title}
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-300">{item.desc}</p>
-                </div>
-              ))}
+            {/* Editorial inset photography card */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 rounded-2xl border border-white/15 bg-white/[0.07] p-3 backdrop-blur-sm">
+              <div className="overflow-hidden rounded-xl sm:col-span-5">
+                <img
+                  src="/media/advisory-salon-dialogue.jpg"
+                  alt="Founder and senior advisor reviewing commercial strategy"
+                  className="h-28 w-full object-cover sm:h-full"
+                />
+              </div>
+              <div className="sm:col-span-7 flex flex-col justify-center space-y-2 px-1">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-amber-300">
+                  Private Participant Portal
+                </p>
+                <ul className="space-y-1.5 text-xs text-slate-200">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="size-3.5 shrink-0 text-teal-300" />
+                    Weekly materials unlock each Monday
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="size-3.5 shrink-0 text-teal-300" />
+                    Advance Friday Workshops &amp; Tue–Thu Mentoring
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="size-3.5 shrink-0 text-teal-300" />
+                    Partner Support: HubSpot · IWG · WISE · papayaglobal
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
 
           <div className="relative z-10 mt-8 border-t border-white/15 pt-5 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
-            <span>Accelerator Program Support: Delivery Team · clientservices@eupnea.co.uk</span>
+            <span>Delivery Team Support · clientservices@eupnea.co.uk</span>
             <span>London, United Kingdom · +44 203 026 1523</span>
           </div>
         </div>
@@ -190,14 +205,14 @@ export function LoginView() {
             </form>
           </div>
 
-          {/* Discreet demo sign-in drawer (no cohort peers or team accounts exposed by default) */}
-          <details className="border-t border-border pt-4 group">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground">
+          {/* Subtle evaluator preview toggle */}
+          <details className="border-t border-border/70 pt-3.5 group">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-[11px] font-medium text-muted-foreground/80 hover:text-foreground">
               <span className="inline-flex items-center gap-1.5">
-                <Users className="size-3.5 text-primary" />
-                Participant Demo Access (1-Click Evaluation)
+                <Users className="size-3 text-primary/80" />
+                Evaluator Preview Access
               </span>
-              <span className="font-mono text-[10px] uppercase">Toggle</span>
+              <span className="font-mono text-[10px] uppercase tracking-wider">Expand</span>
             </summary>
             <div className="mt-3 grid gap-2">
               {QUICK_TEST_ACCOUNTS.map((acc) => (

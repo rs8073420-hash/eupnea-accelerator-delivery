@@ -234,15 +234,15 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 <Menu className="size-4" />
               </button>
               <div className="flex items-center gap-2 min-w-0">
-                <span className="hidden rounded-full bg-surface-mist px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary sm:inline-block">
-                  {isAdmin ? 'Program Operations Mode' : `Cohort Week ${currentWeek} of 8`}
+                <span className="hidden rounded-full bg-surface-mist px-3 py-0.5 font-mono text-[11px] font-semibold text-primary sm:inline-block">
+                  {isAdmin ? 'Delivery Console' : 'Eupnea Accelerator · London'}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
                   {participant.startDate > referenceDate
-                    ? `Starts ${formatShortDate(participant.startDate)} · Pre-Onboarding`
-                    : `Cohort Date: ${formatShortDate(referenceDate)}`}
+                    ? `Programme Commences ${formatShortDate(participant.startDate)}`
+                    : `Week ${currentWeek} · ${formatShortDate(referenceDate)}`}
                 </span>
-                {settings.referenceDateOverride && (
+                {isAdmin && settings.referenceDateOverride && (
                   <span className="rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
                     Simulated Date: {settings.referenceDateOverride}
                   </span>

@@ -187,8 +187,8 @@ function CertificateContent() {
               across Discovery, Value Proposition, Market Positioning, Go-to-Market Roadmap, Strategy Validation, Investor Pitching, and Review.
             </p>
 
-            {/* Signature Footer */}
-            <div className="grid gap-8 border-t border-[#E4DDD0] pt-8 sm:grid-cols-2 text-left max-w-3xl mx-auto">
+            {/* Signature Footer with Archival Crest Seal */}
+            <div className="grid gap-8 border-t border-[#E4DDD0] pt-8 sm:grid-cols-3 text-left max-w-3xl mx-auto items-center">
               <div>
                 <p className="font-serif text-2xl italic text-[#0A1628]">Founder of Eupnea</p>
                 <div className="mt-1 border-t border-[#0A1628]/40 pt-1.5">
@@ -197,9 +197,22 @@ function CertificateContent() {
                 </div>
               </div>
 
+              <div className="flex justify-center">
+                <div className="flex size-20 flex-col items-center justify-center rounded-full border-2 border-[#B58E4C] bg-[#FDFCF9] p-1 text-center shadow-xs">
+                  <div className="flex size-full flex-col items-center justify-center rounded-full border border-[#B58E4C]/60">
+                    <span className="font-serif text-[10px] font-bold tracking-widest text-[#0A1628]">
+                      EUPNEA
+                    </span>
+                    <span className="font-mono text-[8px] uppercase tracking-wider text-[#0D7A6F]">
+                      London
+                    </span>
+                  </div>
+                </div>
+              </div>
+
               <div className="sm:text-right">
                 <p className="font-mono text-sm font-bold text-[#0A1628]">
-                  Cohort Start: {formatFullDate(participant.startDate)}
+                  Start Date: {formatFullDate(participant.startDate)}
                 </p>
                 <div className="mt-1 border-t border-[#0A1628]/40 pt-1.5">
                   <p className="text-xs font-bold text-[#0A1628]">

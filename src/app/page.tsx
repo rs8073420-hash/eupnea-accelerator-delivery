@@ -32,10 +32,19 @@ function OverviewContent() {
 
   const { participant, weeks, overallProgress, calendarEvents, bookings, finalSurvey, referenceDate } = data
   const upcomingEvents = calendarEvents
-    .filter((e) => e.resolvedDate >= referenceDate)
+    .filter(
+      (e) =>
+        e.resolvedDate >= referenceDate &&
+        (e.category === 'workshop' ||
+          e.category === 'mentoring' ||
+          e.category === 'guest_speaker' ||
+          e.category === 'partner_clinic')
+    )
     .slice(0, 4)
 
-  const activeBookingsCount = bookings.filter((b) => b.status === 'Confirmed').length
+  const activeBookingsCount = bookings.filter(
+    (b) => b.status === 'Confirmed' || b.status === 'Attended'
+  ).length
 
   const handleAcceptTerms = async () => {
     setAcceptingTerms(true)
@@ -53,50 +62,70 @@ function OverviewContent() {
 
   return (
     <div className="space-y-8">
-      {/* Warm human welcome banner */}
-      <section className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-xs">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2.5 max-w-2xl">
-            <div className="inline-flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-surface-mist px-3 py-1 font-mono text-[11px] font-semibold text-primary">
-                {participant.cohort}
-              </span>
-              <span className="rounded-full border border-border px-3 py-1 text-xs font-medium text-muted-foreground">
-                {participant.company} · {participant.stage}
-              </span>
+      {/* Bespoke Mayfair Editorial Hero with Architectural Photography */}
+      <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+        <div className="grid grid-cols-1 lg:grid-cols-12">
+          <div className="p-6 sm:p-8 lg:col-span-7 flex flex-col justify-between space-y-5">
+            <div className="space-y-3">
+              <div className="inline-flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-surface-mist px-3 py-1 font-mono text-[11px] font-semibold text-primary">
+                  {participant.cohort}
+                </span>
+                <span className="rounded-full border border-border px-3 py-1 text-xs font-medium text-muted-foreground">
+                  {participant.company} · {participant.stage}
+                </span>
+              </div>
+              <h1 className="font-serif text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+                Welcome, {participant.name.split(' ')[0]}
+              </h1>
+              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base max-w-xl">
+                {participant.role === 'admin'
+                  ? 'Viewing the Eupnea Accelerator Delivery Platform. Use the Delivery Team Console to coordinate participants, materials, and advisory reviews.'
+                  : participant.startDate > referenceDate
+                    ? `Your programme begins on Monday ${formatFullDate(participant.startDate)}. Complete your Terms & Conditions, explore Orientation, and book upcoming workshops or Tuesday–Thursday mentoring in advance.`
+                    : 'Your private venture workspace for weekly unlocked materials, advance workshop and mentoring bookings, partner introductions, and bespoke consulting guidance from Eupnea.'}
+              </p>
             </div>
-            <h1 className="font-serif text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              Welcome, {participant.name.split(' ')[0]}
-            </h1>
-            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-              {participant.role === 'admin'
-                ? 'You are viewing the Eupnea Accelerator Delivery Platform as Delivery Team. Switch to the Delivery Team Console anytime to manage participants, curriculum materials, attendance, and consulting recommendations.'
-                : participant.startDate > referenceDate
-                  ? `Your cohort begins on Monday ${formatFullDate(participant.startDate)}. You can review the Terms & Conditions, explore Orientation, preview Week 1 materials, and book your introductory mentoring session ahead of kickoff.`
-                  : 'Your central workspace for weekly program materials, assignments, live workshops, mentoring bookings, and tailored consulting recommendations from Eupnea.'}
-            </p>
+
+            <div className="rounded-2xl border border-border bg-surface-stone/70 p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-4">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Programme Journey
+                </span>
+                <span className="font-mono text-lg font-bold text-teal tabular-nums">
+                  {overallProgress.overallPercent}%
+                </span>
+              </div>
+              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-background">
+                <div
+                  className="h-full rounded-full bg-teal transition-all duration-500"
+                  style={{ width: `${overallProgress.overallPercent}%` }}
+                />
+              </div>
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>
+                  Lead Advisor: <strong className="text-foreground">{participant.leadAdvisor}</strong>
+                </span>
+                <span>{activeBookingsCount} Confirmed Bookings</span>
+              </div>
+            </div>
           </div>
 
-          {/* Calm Overall Completion Snapshot */}
-          <div className="shrink-0 rounded-2xl border border-border bg-surface-stone/70 p-5 sm:min-w-[270px]">
-            <div className="flex items-center justify-between gap-4">
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Overall Program
-              </span>
-              <span className="font-mono text-lg font-bold text-teal">
-                {overallProgress.overallPercent}%
-              </span>
+          <div className="relative min-h-[220px] lg:col-span-5 border-t lg:border-t-0 lg:border-l border-border">
+            <img
+              src="/media/hero-mayfair-salon.jpg"
+              alt="Eupnea Mayfair advisory studio"
+              className="h-full w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628]/80 via-[#0A1628]/20 to-transparent" />
+            <div className="absolute bottom-4 left-4 right-4 text-white">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-amber-300">
+                Eupnea Atelier · London
+              </p>
+              <p className="font-serif text-base font-semibold leading-snug">
+                Executive Advisory, Strategy &amp; Partner Support
+              </p>
             </div>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-background">
-              <div
-                className="h-full rounded-full bg-teal transition-all duration-500"
-                style={{ width: `${overallProgress.overallPercent}%` }}
-              />
-            </div>
-            <p className="mt-2.5 text-xs text-muted-foreground">
-              {overallProgress.completedWeeksCount} of 8 weeks fully completed · Lead Advisor:{' '}
-              <span className="font-semibold text-foreground">{participant.leadAdvisor}</span>
-            </p>
           </div>
         </div>
       </section>
@@ -153,56 +182,65 @@ function OverviewContent() {
           </div>
         </div>
 
-        {/* Program Orientation */}
-        <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-xs">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
-                <Compass className="size-3.5" />
-                Start Here
-              </span>
-              {participant.orientationCompletedAt ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-teal/15 px-2.5 py-0.5 text-[11px] font-bold text-teal">
-                  <CheckCircle2 className="size-3" />
-                  Completed
-                </span>
-              ) : (
-                <span className="rounded-full bg-surface-mist px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-                  Recommended First
-                </span>
-              )}
-            </div>
-            <h2 className="font-serif text-xl font-bold text-foreground">
-              Orientation
-            </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Understand how each week flows from Monday materials through Friday workshops and Tuesday consulting recommendations, and explore our Accelerator Program Manager support and key partners.
-            </p>
+        {/* Program Orientation with Editorial Photo Header */}
+        <div className="overflow-hidden flex flex-col justify-between rounded-2xl border border-border bg-card shadow-xs">
+          <div className="relative h-36 overflow-hidden border-b border-border">
+            <img
+              src="/media/advisory-salon-dialogue.jpg"
+              alt="Founder and mentor discussion in Mayfair atrium"
+              className="h-full w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628]/60 via-transparent to-transparent" />
+            <span className="absolute bottom-3 left-5 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#0A1628] shadow-xs">
+              <Compass className="size-3 text-primary" />
+              Start Here
+            </span>
           </div>
+          <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-serif text-xl font-bold text-foreground">
+                  Orientation
+                </h2>
+                {participant.orientationCompletedAt ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-teal/15 px-2.5 py-0.5 text-[11px] font-bold text-teal">
+                    <CheckCircle2 className="size-3" />
+                    Completed
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-surface-mist px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                    Recommended First
+                  </span>
+                )}
+              </div>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Understand how each week unlocks every Monday, how Tuesday–Thursday mentoring and Friday workshops fit in, and how to connect with our key partners.
+              </p>
+            </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <Link
-              href="/orientation"
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90"
-            >
-              Open Program Orientation
-              <ArrowRight className="size-3.5" />
-            </Link>
-            <a
-              href="/api/downloads/orientation"
-              className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2 text-xs font-bold text-foreground transition-colors hover:bg-muted"
-            >
-              <Download className="size-3.5 text-primary" />
-              Orientation Pack (PDF)
-            </a>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/orientation"
+                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                Open Program Orientation
+                <ArrowRight className="size-3.5" />
+              </Link>
+              <a
+                href="/api/downloads/orientation"
+                className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2 text-xs font-bold text-foreground transition-colors hover:bg-muted"
+              >
+                <Download className="size-3.5 text-primary" />
+                Orientation Pack (PDF)
+              </a>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Program Weeks 1 to 8 + Program Readiness Statistics */}
+      {/* Program Weeks 1 to 8 (Clean Executive Overview without Syllabus Clutter) */}
       <section className="space-y-4">
-        {/* Program Readiness KPI Strip & Next Best Action */}
-        <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-xs space-y-4">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-3">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
@@ -229,227 +267,180 @@ function OverviewContent() {
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-teal/15 px-3.5 py-2 text-xs font-semibold text-teal">
                 <CheckCircle2 className="size-4" />
-                All Core &amp; Opt-In Activities Complete
+                All Core Activities Complete
               </span>
             )}
           </div>
 
-          {/* Calibrated Program Telemetry Strip */}
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-            <div className="min-w-0 rounded-xl border border-border bg-surface-stone/60 px-3 py-2">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Core Progress
-              </p>
-              <p className="font-serif text-lg font-bold text-foreground">
-                {overallProgress.overallPercent}%
-              </p>
-            </div>
-            <div className="min-w-0 rounded-xl border border-border bg-surface-stone/60 px-3 py-2">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Materials Pack
-              </p>
-              <p className="font-serif text-lg font-bold text-foreground">
-                {metrics.materialsDownloaded} / 8
-              </p>
-            </div>
-            <div className="min-w-0 rounded-xl border border-border bg-surface-stone/60 px-3 py-2">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Submitted Work
-              </p>
-              <p className="font-serif text-lg font-bold text-foreground">
-                {metrics.assignmentsSubmitted} / 8
-              </p>
-            </div>
-            <div className="min-w-0 rounded-xl border border-border bg-surface-stone/60 px-3 py-2">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Workshops
-              </p>
-              <p className="font-serif text-lg font-bold text-foreground">
-                {metrics.workshopsAttended} / 8
-              </p>
-            </div>
-            <div className="min-w-0 rounded-xl border border-border bg-surface-stone/60 px-3 py-2">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Consulting Advice
-              </p>
-              <p className="font-serif text-lg font-bold text-teal">
-                {metrics.recommendationsReady} / 8
-              </p>
-            </div>
-            <div className="min-w-0 rounded-xl border border-border bg-surface-stone/60 px-3 py-2">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Opt-In Mentoring
-              </p>
-              <p className="font-serif text-lg font-bold text-foreground">
-                {metrics.optInCount} done
-                {metrics.avgFamiliarity !== null ? (
-                  <span className="ml-1 font-mono text-[11px] font-normal text-muted-foreground">
-                    · {metrics.avgFamiliarity}/5
-                  </span>
-                ) : null}
-              </p>
-            </div>
-          </div>
-
-          <p className="text-[11px] text-muted-foreground">
-            Click any week title to open its Schedule &amp; Deadlines, Questionnaire, Weekly Assignment, Downloads &amp; Feedback. Click any box below for details.
+          <p className="text-xs text-muted-foreground">
+            Current-week materials unlock each Monday; future weeks remain locked while upcoming Friday workshops and Tuesday–Thursday mentoring can be booked in advance.
           </p>
         </div>
 
         <div className="space-y-4">
-          {weeks.map((week) => (
-            <article
-              key={week.weekNumber}
-              className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs transition-colors hover:border-primary/40"
-            >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-surface-stone px-2.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">
-                      Starts {formatShortDate(week.weekStartDate)}
-                    </span>
-                    <span className="rounded-full bg-surface-mist px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-                      {week.consultingPillar}
-                    </span>
-                    {participant.role === 'admin' || week.weekStartDate <= referenceDate ? (
-                      <span className="rounded-full bg-teal/15 px-2.5 py-0.5 text-[11px] font-semibold text-teal">
-                        Materials Unlocked
+          {weeks.map((week) => {
+            const isUnlocked = participant.role === 'admin' || week.weekStartDate <= referenceDate
+            return (
+              <article
+                key={week.weekNumber}
+                className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs transition-all hover:border-primary/40 hover:shadow-sm"
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-surface-stone px-2.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">
+                        Starts {formatShortDate(week.weekStartDate)}
                       </span>
-                    ) : (
-                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-                        Materials Unlock {formatShortDate(week.weekStartDate)}
-                      </span>
-                    )}
-                    {week.record?.questionnaireResponse && (
-                      <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                        Familiarity {week.record.questionnaireResponse.averageFamiliarity}/5
-                      </span>
-                    )}
-                    {week.record?.recommendation && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-teal/15 px-2.5 py-0.5 text-[11px] font-semibold text-teal">
-                        <Sparkles className="size-3" />
-                        Recommendations Ready
-                      </span>
-                    )}
+                      {isUnlocked ? (
+                        <span className="rounded-full bg-teal/15 px-2.5 py-0.5 text-[11px] font-semibold text-teal">
+                          Materials Unlocked
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+                          Materials Unlock {formatShortDate(week.weekStartDate)}
+                        </span>
+                      )}
+                      {isUnlocked && week.record?.recommendation && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-teal/15 px-2.5 py-0.5 text-[11px] font-semibold text-teal">
+                          <Sparkles className="size-3" />
+                          Advisory Notes Ready
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="font-serif text-xl font-bold text-foreground sm:text-2xl">
+                      <Link
+                        href={`/weeks/${week.weekNumber}`}
+                        className="inline-flex items-center gap-2 hover:text-primary transition-colors"
+                      >
+                        <span>
+                          Program Week {week.weekNumber}: {week.title}
+                        </span>
+                        <ArrowRight className="size-4 shrink-0 text-primary" />
+                      </Link>
+                    </h3>
                   </div>
 
-                  <h3 className="font-serif text-xl font-bold text-foreground sm:text-2xl">
-                    <Link
-                      href={`/weeks/${week.weekNumber}`}
-                      className="inline-flex items-center gap-2 hover:text-primary transition-colors"
-                    >
-                      <span>
-                        Program Week {week.weekNumber}: {week.title}
-                      </span>
-                      <ArrowRight className="size-4 shrink-0 text-primary" />
-                    </Link>
-                  </h3>
-
-                  <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-                    {week.briefDescription}
-                  </p>
+                  <Link
+                    href={`/weeks/${week.weekNumber}`}
+                    className="shrink-0 self-start rounded-xl border border-border bg-background px-4 py-2 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
+                  >
+                    {isUnlocked ? `Open Week ${week.weekNumber} →` : `Book Sessions →`}
+                  </Link>
                 </div>
 
-                <Link
-                  href={`/weeks/${week.weekNumber}`}
-                  className="shrink-0 self-start rounded-xl border border-border bg-background px-4 py-2 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
-                >
-                  Open Week {week.weekNumber} →
-                </Link>
-              </div>
-
-              <div className="mt-5 border-t border-border/70 pt-4">
-                <CoreProgressBar
-                  summary={week.progress}
-                  weekHrefBase={`/weeks/${week.weekNumber}`}
-                />
-              </div>
-            </article>
-          ))}
+                <div className="mt-4 border-t border-border/70 pt-4">
+                  <CoreProgressBar
+                    summary={week.progress}
+                    weekHrefBase={`/weeks/${week.weekNumber}`}
+                  />
+                </div>
+              </article>
+            )
+          })}
         </div>
       </section>
 
-      {/* Calendar, Network, Final Survey & Certificate */}
+      {/* Calendar, Partners, Final Survey & Certificate Showcase */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Upcoming Calendar & Participant Bookings */}
-        <div className="min-w-0 rounded-2xl border border-border bg-card p-5 sm:p-6 lg:col-span-6 flex flex-col justify-between shadow-xs">
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <CalendarDays className="size-5 shrink-0 text-primary" />
-                <h2 className="font-serif text-xl font-bold text-foreground">Calendar &amp; Bookings</h2>
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card lg:col-span-6 flex flex-col justify-between shadow-xs">
+          <div>
+            <div className="relative h-36 overflow-hidden border-b border-border">
+              <img
+                src="/media/calendar-bespoke-desk.jpg"
+                alt="Editorial linen planner and schedule desk"
+                className="h-full w-full object-cover"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628]/70 via-[#0A1628]/15 to-transparent" />
+              <div className="absolute bottom-3 left-5 right-5 flex items-center justify-between gap-2 text-white">
+                <div className="flex items-center gap-2">
+                  <CalendarDays className="size-4 text-sky-300" />
+                  <h2 className="font-serif text-xl font-bold">Calendar &amp; Bookings</h2>
+                </div>
+                <span className="rounded-full bg-white/95 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#0A1628]">
+                  {activeBookingsCount} Booked
+                </span>
               </div>
-              <span className="rounded-full bg-surface-mist px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary">
-                {activeBookingsCount} Booked
-              </span>
             </div>
-            <p className="text-sm text-muted-foreground">
-              View all program milestones, submission &amp; booking deadlines, and your confirmed mentoring, workshop, guest speaker, and partner sessions.
-            </p>
 
-            <div className="space-y-2">
-              {upcomingEvents.map((evt) => {
-                const isBooked = bookings.some(
-                  (b) => b.eventId === evt.id && b.status !== 'Cancelled'
-                )
-                return (
-                  <div
-                    key={evt.id}
-                    className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 rounded-xl border border-border/80 bg-background/60 px-3.5 py-2.5 text-xs"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-bold text-foreground">{evt.title}</p>
-                      <p className="truncate text-[11px] text-muted-foreground">
-                        {formatShortDate(evt.resolvedDate)} · {evt.startTime} GMT · {evt.host}
-                      </p>
+            <div className="p-5 sm:p-6 space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Book Friday workshops with preferred time slots and Tuesday–Thursday mentoring sessions in advance, and confirm guest speaker attendance.
+              </p>
+
+              <div className="space-y-2">
+                {upcomingEvents.map((evt) => {
+                  const isBooked = bookings.some(
+                    (b) => b.eventId === evt.id && b.status !== 'Cancelled'
+                  )
+                  return (
+                    <div
+                      key={evt.id}
+                      className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 rounded-xl border border-border/80 bg-background/60 px-3.5 py-2.5 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-bold text-foreground">{evt.title}</p>
+                        <p className="truncate text-[11px] text-muted-foreground">
+                          {formatShortDate(evt.resolvedDate)} · {evt.startTime} GMT
+                        </p>
+                      </div>
+                      {isBooked ? (
+                        <span className="self-start sm:self-center shrink-0 rounded-full bg-teal/15 px-2.5 py-0.5 text-[10px] font-bold text-teal">
+                          Confirmed
+                        </span>
+                      ) : (
+                        <span className="self-start sm:self-center shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground capitalize">
+                          {evt.category.replace('_', ' ')}
+                        </span>
+                      )}
                     </div>
-                    {isBooked ? (
-                      <span className="self-start sm:self-center shrink-0 rounded-full bg-teal/15 px-2.5 py-0.5 text-[10px] font-bold text-teal">
-                        Confirmed
-                      </span>
-                    ) : (
-                      <span className="self-start sm:self-center shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground capitalize">
-                        {evt.category.replace('_', ' ')}
-                      </span>
-                    )}
-                  </div>
-                )
-              })}
+                  )
+                })}
+              </div>
             </div>
           </div>
 
-          <div className="mt-5">
+          <div className="px-5 pb-5 sm:px-6 sm:pb-6">
             <Link
               href="/calendar"
               className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:opacity-90"
             >
-              Open Full Calendar &amp; Book Sessions
+              Open Calendar &amp; Book Sessions
               <ArrowRight className="size-3.5" />
             </Link>
           </div>
         </div>
 
-        {/* Network, Final Program Survey & Completion Certificate */}
+        {/* Partners, Final Program Survey & Completion Certificate */}
         <div className="min-w-0 space-y-4 lg:col-span-6">
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+            <div className="relative h-28 overflow-hidden border-b border-border">
+              <img
+                src="/media/partners-city-atrium.jpg"
+                alt="City of London golden hour executive lounge"
+                className="h-full w-full object-cover"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628]/75 via-[#0A1628]/20 to-transparent" />
+              <span className="absolute bottom-3 left-5 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                <MessageSquareHeart className="size-3.5" />
+                Partner Ecosystem &amp; Support
+              </span>
+            </div>
+            <div className="p-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
               <div className="min-w-0 space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
-                  <MessageSquareHeart className="size-3.5" />
-                  Program Ecosystem
-                </span>
                 <h2 className="font-serif text-lg font-bold text-foreground">
                   Delivery Team, Speakers &amp; Program Partners
                 </h2>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Message our Delivery Team, submit your GTM Partner Support Request, and express interest in HubSpot, IWG, WISE &amp; papayaglobal.
+                  Message our Delivery Team privately, submit your GTM Partner Support Request, and contact HubSpot, IWG, WISE &amp; papayaglobal directly.
                 </p>
               </div>
               <Link
                 href="/community"
                 className="self-start shrink-0 rounded-xl border border-border bg-background px-3.5 py-2 text-xs font-bold text-foreground hover:border-primary hover:text-primary"
               >
-                Open Network →
+                Open Partners →
               </Link>
             </div>
           </div>

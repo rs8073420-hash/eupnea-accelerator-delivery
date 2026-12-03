@@ -291,6 +291,9 @@ function WeekDetailContent() {
     }
   }
 
+  const isLockedFutureWeek =
+    data.participant.role !== 'admin' && week.weekStartDate > data.referenceDate
+
   return (
     <div className="space-y-7">
       {/* Top Breadcrumb & Week Switcher */}
@@ -323,64 +326,105 @@ function WeekDetailContent() {
         </div>
       </div>
 
-      {/* Week Hero + Progress Bar */}
-      <section className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-xs space-y-6">
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-surface-mist px-3 py-1 font-mono text-[11px] font-semibold text-primary">
-              Week {week.weekNumber} of 8 · {week.consultingPillar}
-            </span>
-            <span className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
-              Starts Monday {formatFullDate(week.weekStartDate)}
-            </span>
+      {/* Bespoke Editorial Week Hero with Strategy Desk Photography */}
+      <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+        <div className="grid grid-cols-1 lg:grid-cols-12">
+          <div className="p-6 sm:p-8 lg:col-span-8 space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-surface-mist px-3 py-1 font-mono text-[11px] font-semibold text-primary">
+                Week {week.weekNumber} of 8 · {week.consultingPillar}
+              </span>
+              <span className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
+                Unlocks Monday {formatFullDate(week.weekStartDate)}
+              </span>
+              {isLockedFutureWeek && (
+                <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+                  Future Week Locked Until Monday
+                </span>
+              )}
+            </div>
+
+            <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">
+              Program Week {week.weekNumber}: {week.title}
+            </h1>
+
+            {!isLockedFutureWeek ? (
+              <>
+                <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+                  {week.briefDescription}
+                </p>
+
+                <div className="grid gap-2.5 pt-2 sm:grid-cols-3">
+                  {week.learningOutcomes.map((outcome) => (
+                    <div
+                      key={outcome}
+                      className="flex items-start gap-2 rounded-xl border border-border/80 bg-background/60 p-3 text-xs leading-relaxed text-foreground"
+                    >
+                      <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-teal" />
+                      <span>{outcome}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                Week {week.weekNumber} materials, syllabus tasks, and assignments unlock automatically on{' '}
+                <strong className="text-foreground">Monday {formatFullDate(week.weekStartDate)}</strong>. You can still reserve your optional Tuesday–Thursday mentoring session and Friday Workshop time slot in advance below.
+              </p>
+            )}
           </div>
 
-          <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">
-            Program Week {week.weekNumber}: {week.title}
-          </h1>
-
-          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            {week.briefDescription}
-          </p>
-
-          <div className="grid gap-2.5 pt-2 sm:grid-cols-3">
-            {week.learningOutcomes.map((outcome) => (
-              <div
-                key={outcome}
-                className="flex items-start gap-2 rounded-xl border border-border/80 bg-background/60 p-3 text-xs leading-relaxed text-foreground"
-              >
-                <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-teal" />
-                <span>{outcome}</span>
-              </div>
-            ))}
+          <div className="relative min-h-[190px] lg:col-span-4 border-t lg:border-t-0 lg:border-l border-border">
+            <img
+              src="/media/atelier-strategy-table.jpg"
+              alt="Strategy matrix notebook and brass pen on slate studio desk"
+              className="h-full w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628]/70 via-transparent to-transparent" />
+            <p className="absolute bottom-3 left-4 font-mono text-[10px] uppercase tracking-[0.2em] text-amber-300">
+              Week {week.weekNumber} Workspace
+            </p>
           </div>
         </div>
 
-        <div className="border-t border-border pt-5">
+        <div className="border-t border-border px-6 py-5 sm:px-8">
           <CoreProgressBar summary={week.progress} />
         </div>
 
-        {/* Sticky Quick Jump Pills */}
-        <div className="flex flex-wrap gap-2 border-t border-border/70 pt-4">
-          {[
-            { href: '#week-schedule', label: 'Schedule & Deadlines' },
-            { href: '#downloads', label: '1. Downloads' },
-            { href: '#questionnaire', label: '2. Questionnaire' },
-            { href: '#assignment', label: '3. Weekly Assignment' },
-            { href: '#sessions', label: 'Mentoring & Workshop Bookings' },
-            { href: '#recommendations', label: 'Consulting Recommendations' },
-            { href: '#feedback', label: '4. Feedback' },
-          ].map((pill) => (
-            <a
-              key={pill.href}
-              href={pill.href}
-              className="rounded-full border border-border bg-background px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
-            >
-              {pill.label}
-            </a>
-          ))}
-        </div>
+        {!isLockedFutureWeek && (
+          <div className="flex flex-wrap gap-2 border-t border-border/70 px-6 py-4 sm:px-8">
+            {[
+              { href: '#week-schedule', label: 'Schedule & Deadlines' },
+              { href: '#downloads', label: '1. Downloads' },
+              { href: '#questionnaire', label: '2. Questionnaire' },
+              { href: '#assignment', label: '3. Weekly Assignment' },
+              { href: '#sessions', label: 'Mentoring & Workshop Bookings' },
+              { href: '#recommendations', label: 'Consulting Recommendations' },
+              { href: '#feedback', label: '4. Feedback' },
+            ].map((pill) => (
+              <a
+                key={pill.href}
+                href={pill.href}
+                className="rounded-full border border-border bg-background px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+              >
+                {pill.label}
+              </a>
+            ))}
+          </div>
+        )}
       </section>
+
+      {isLockedFutureWeek ? (
+        <section className="rounded-2xl border border-amber-300/80 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/25 p-5 sm:p-6 text-sm text-amber-950 dark:text-amber-200 space-y-1.5">
+          <p className="font-serif text-lg font-bold">
+            Week {week.weekNumber} Details &amp; Materials Unlock on Monday {formatFullDate(week.weekStartDate)}
+          </p>
+          <p className="text-xs leading-relaxed">
+            To keep each week focused, future week readings, assignments, questionnaires, and syllabus briefings remain locked until their start Monday. Advance session bookings below remain open so you can secure your preferred Friday workshop time slot and optional Tuesday–Thursday mentoring ahead of schedule.
+          </p>
+        </section>
+      ) : (
+        <>
 
       {/* Week Schedule & Deadlines (Shows mentoring sessions in weekly schedule while excluded from progress bar %) */}
       <section id="week-schedule" className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-4">
@@ -503,12 +547,12 @@ function WeekDetailContent() {
         )}
       </section>
 
-      {/* Personalized Weekly Preparation Coach (Gemini 4 Hydrogen API) */}
+      {/* Personalized Weekly Preparation Brief */}
       <section className="rounded-2xl border border-primary/25 bg-card p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
-              Eupnea AI Preparation Copilot · gemini-4-hydrogen
+              Eupnea Advisory Preparation Brief
             </p>
             <h2 className="font-serif text-xl font-bold text-foreground">
               Tailor Week {week.weekNumber} to {data.participant.company}
@@ -564,8 +608,10 @@ function WeekDetailContent() {
           </div>
         )}
       </section>
+        </>
+      )}
 
-      {/* Weekly Bookings & Attendance (BM*, M*, BW, W) */}
+      {/* Weekly Bookings & Attendance (Always Open for Advance Bookings) */}
       <section id="sessions" className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Opt-in Mentoring (Tuesday to Thursday ONLY) */}
         <div className="min-w-0 rounded-2xl border border-border bg-card p-6 space-y-4 shadow-xs">
@@ -790,7 +836,9 @@ function WeekDetailContent() {
         </div>
       </section>
 
-      {/* SECTION 1: DOWNLOADS (Unlocks Current Week Each Monday) */}
+      {!isLockedFutureWeek && (
+        <>
+          {/* SECTION 1: DOWNLOADS (Unlocks Current Week Each Monday) */}
       <section id="downloads" className="rounded-2xl border border-border bg-card p-6 sm:p-7 space-y-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -1204,6 +1252,8 @@ function WeekDetailContent() {
           </div>
         </form>
       </section>
+        </>
+      )}
     </div>
   )
 }

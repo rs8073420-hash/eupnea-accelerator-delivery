@@ -18,6 +18,7 @@
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-teal: var(--teal);
+  --color-gold: var(--gold);
   --color-surface-stone: var(--surface-stone);
   --color-surface-mist: var(--surface-mist);
   --color-surface-sage: var(--surface-sage);
@@ -37,6 +38,7 @@
     --secondary: #e2ebf4;
     --secondary-foreground: #0c1a2e;
     --teal: #0d7a6f;
+    --gold: #b58e4c;
     --surface-stone: #ece6d9;
     --surface-mist: #e7f0f8;
     --surface-sage: #e6f2ef;
@@ -55,6 +57,7 @@
     --secondary: #142640;
     --secondary-foreground: #edf2f7;
     --teal: #2dd4bf;
+    --gold: #d4af6a;
     --surface-stone: #0b1525;
     --surface-mist: #0e1f36;
     --surface-sage: #0c1f21;
@@ -62,7 +65,14 @@
 
   body {
     background-color: var(--background);
+    background-image: radial-gradient(circle at 18% 0%, rgba(1, 102, 168, 0.04), transparent 42%),
+      radial-gradient(circle at 86% 12%, rgba(13, 122, 111, 0.035), transparent 36%);
     color: var(--foreground);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 }
 

@@ -372,46 +372,62 @@ function CommunityContent() {
 
   return (
     <div className="space-y-7">
-      {/* Header */}
-      <section className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-xs">
-        <div className="space-y-2 max-w-3xl">
-          <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary">
-            <Users className="size-4" />
-            Program Partners, Speakers &amp; Delivery Support
-          </span>
-          <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">
-            Delivery Team, Guest Speakers &amp; Program Partners
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Connect privately with our Accelerator Program Manager and Founder of Eupnea via our Delivery Team channel, respond to released guest speaker Q&amp;A sessions, and request GTM support from key program partners.
-          </p>
-        </div>
+      {/* Bespoke Editorial Header with City Atrium Golden Hour Photography */}
+      <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+        <div className="grid grid-cols-1 lg:grid-cols-12">
+          <div className="p-6 sm:p-8 lg:col-span-7 flex flex-col justify-between space-y-5">
+            <div className="space-y-2 max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary">
+                <Users className="size-4" />
+                Program Partners, Speakers &amp; Delivery Support
+              </span>
+              <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">
+                Delivery Team, Guest Speakers &amp; Program Partners
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Request GTM support from our strategic business partners, respond to released guest speaker sessions, or connect privately with our Delivery Team.
+              </p>
+            </div>
 
-        <div className="mt-5 flex flex-wrap gap-2">
-          {[
-            { id: 'partners' as const, label: 'Program Partners', icon: Handshake },
-            { id: 'speakers' as const, label: 'Guest Speakers', icon: Mic2 },
-            { id: 'team' as const, label: 'Delivery Team', icon: Shield },
-            { id: 'dm' as const, label: 'Message our Delivery Team', icon: MessageSquare },
-            ...(isAdmin ? [{ id: 'peers' as const, label: 'Participants (Admin Only)', icon: Users }] : []),
-          ].map((tab) => {
-            const Icon = tab.icon
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-colors ${
-                  activeTab === tab.id
-                    ? 'bg-primary text-primary-foreground'
-                    : 'border border-border bg-background text-foreground hover:bg-muted'
-                }`}
-              >
-                <Icon className="size-3.5" />
-                {tab.label}
-              </button>
-            )
-          })}
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: 'partners' as const, label: 'Program Partners', icon: Handshake },
+                { id: 'speakers' as const, label: 'Guest Speakers', icon: Mic2 },
+                { id: 'team' as const, label: 'Delivery Team', icon: Shield },
+                { id: 'dm' as const, label: 'Message our Delivery Team', icon: MessageSquare },
+                ...(isAdmin ? [{ id: 'peers' as const, label: 'Participants (Admin Only)', icon: Users }] : []),
+              ].map((tab) => {
+                const Icon = tab.icon
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                      activeTab === tab.id
+                        ? 'bg-primary text-primary-foreground'
+                        : 'border border-border bg-background text-foreground hover:bg-muted'
+                    }`}
+                  >
+                    <Icon className="size-3.5" />
+                    {tab.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="relative min-h-[200px] lg:col-span-5 border-t lg:border-t-0 lg:border-l border-border">
+            <img
+              src="/media/partners-city-atrium.jpg"
+              alt="City of London golden hour executive atrium lounge"
+              className="h-full w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628]/70 via-transparent to-transparent" />
+            <p className="absolute bottom-3.5 left-4 font-mono text-[10px] uppercase tracking-[0.2em] text-amber-300">
+              Strategic Partners &amp; Advisory Desk
+            </p>
+          </div>
         </div>
       </section>
 

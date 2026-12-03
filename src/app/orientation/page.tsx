@@ -66,48 +66,62 @@ function OrientationContent() {
 
   return (
     <div className="space-y-8">
-      {/* Header */}
-      <section className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-xs">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2.5 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary">
-              <Compass className="size-4" />
-              Program Orientation &amp; Terms
-            </span>
-            <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">
-              Welcome to the Eupnea Accelerator Program
-            </h1>
-            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Everything you need for a confident start on{' '}
-              <span className="font-semibold text-foreground">{formatFullDate(participant.startDate)}</span>:
-              how our weekly cadence works, how your progress bar is calculated, key contacts, and our Terms &amp; Conditions.
-            </p>
+      {/* Split Architectural Hero Header with Mayfair Boardroom Photo */}
+      <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+        <div className="grid grid-cols-1 lg:grid-cols-12">
+          <div className="p-6 sm:p-8 lg:col-span-7 flex flex-col justify-between space-y-5">
+            <div className="space-y-2.5">
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary">
+                <Compass className="size-4" />
+                Program Orientation &amp; Terms
+              </span>
+              <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">
+                Welcome to the Eupnea Accelerator Program
+              </h1>
+              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                Everything you need for a confident start on{' '}
+                <span className="font-semibold text-foreground">{formatFullDate(participant.startDate)}</span>:
+                how current-week materials unlock every Monday, how bookings work, key support contacts, and our Terms &amp; Conditions.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <a
+                href="/api/downloads/orientation"
+                className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-xs font-bold text-foreground hover:bg-muted"
+              >
+                <Download className="size-4 text-primary" />
+                Orientation Guide (PDF)
+              </a>
+              {participant.orientationCompletedAt ? (
+                <span className="inline-flex items-center gap-1.5 rounded-xl bg-teal/15 px-4 py-2.5 text-xs font-bold text-teal">
+                  <CheckCircle2 className="size-4" />
+                  Orientation Completed
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void markOrientationDone()}
+                  className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-60 cursor-pointer"
+                >
+                  <CheckCircle2 className="size-4" />
+                  Mark Orientation Complete
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <a
-              href="/api/downloads/orientation"
-              className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-xs font-bold text-foreground hover:bg-muted"
-            >
-              <Download className="size-4 text-primary" />
-              Orientation Guide (PDF)
-            </a>
-            {participant.orientationCompletedAt ? (
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-teal/15 px-4 py-2.5 text-xs font-bold text-teal">
-                <CheckCircle2 className="size-4" />
-                Orientation Completed
-              </span>
-            ) : (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void markOrientationDone()}
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-60"
-              >
-                <CheckCircle2 className="size-4" />
-                Mark Orientation Complete
-              </button>
-            )}
+          <div className="relative min-h-[210px] lg:col-span-5 border-t lg:border-t-0 lg:border-l border-border">
+            <img
+              src="/media/hero-mayfair-salon.jpg"
+              alt="Eupnea executive boardroom in Mayfair London"
+              className="h-full w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628]/70 via-transparent to-transparent" />
+            <p className="absolute bottom-3.5 left-4 right-4 font-mono text-[10px] uppercase tracking-[0.2em] text-amber-300">
+              Mayfair · London Advisory Studio
+            </p>
           </div>
         </div>
       </section>
@@ -115,9 +129,18 @@ function OrientationContent() {
       {/* Welcome Note from Founder of Eupnea & Accelerator Program Manager */}
       <section className="grid gap-6 lg:grid-cols-12">
         <div className="rounded-2xl border border-border bg-card p-6 lg:col-span-7 space-y-4">
-          <h2 className="font-serif text-2xl font-bold text-foreground">
-            A Note from the Founder of Eupnea &amp; Accelerator Program Manager
-          </h2>
+          <div className="grid gap-4 sm:grid-cols-12 sm:items-center">
+            <div className="overflow-hidden rounded-xl border border-border sm:col-span-4">
+              <img
+                src="/media/advisory-salon-dialogue.jpg"
+                alt="Founder advisory session"
+                className="h-32 w-full object-cover sm:h-28"
+              />
+            </div>
+            <h2 className="font-serif text-2xl font-bold text-foreground sm:col-span-8">
+              A Note from the Founder of Eupnea &amp; Accelerator Program Manager
+            </h2>
+          </div>
           <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
             <p>
               Welcome to Eupnea. Over the next eight weeks, we bring more than two decades of London management consulting, predictive customer analytics, and venture scaling straight into your weekly execution rhythm.
