@@ -441,7 +441,7 @@ function CalendarContent() {
                 Accelerator Calendar
               </h1>
               <p className="text-sm text-muted-foreground max-w-xl">
-                Book upcoming Friday workshops with your preferred GMT time slot, schedule optional Tuesday–Thursday 1-to-1 mentoring in advance, and confirm released guest speaker sessions.
+                Book Friday workshops, Tue–Thu mentoring, and confirm guest speakers.
               </p>
             </div>
 

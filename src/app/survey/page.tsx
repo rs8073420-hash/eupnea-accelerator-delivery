@@ -72,18 +72,19 @@ function SurveyContent() {
 
   return (
     <div className="space-y-7 max-w-4xl">
-      <section className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-xs">
+      <section className="relative overflow-hidden rounded-3xl border border-violet-500/30 bg-card p-6 sm:p-8 shadow-xs">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 via-fuchsia-500 to-sky-500" />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary">
+            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-300">
               <ClipboardCheck className="size-4" />
               End-of-Cohort Evaluation
             </span>
             <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">
               Final Program Survey
             </h1>
-            <p className="text-sm text-muted-foreground max-w-2xl">
-              Your thoughtful reflection helps our Accelerator Program Manager, Founder of Eupnea, and Delivery Team sharpen future cohorts—and completes the survey requirement for your Program Completion Certificate.
+            <p className="text-sm text-muted-foreground max-w-xl">
+              Rate your cohort experience ahead of graduation and Certificate issue.
             </p>
           </div>
 

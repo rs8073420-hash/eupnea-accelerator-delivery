@@ -77,10 +77,8 @@ function OrientationContent() {
               <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">
                 Welcome to the Eupnea Accelerator Program
               </h1>
-              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                Everything you need for a confident start on{' '}
-                <span className="font-semibold text-foreground">{formatFullDate(participant.startDate)}</span>:
-                how current-week materials unlock every Monday, how bookings work, key support contacts, and our Terms &amp; Conditions.
+              <p className="text-sm text-muted-foreground">
+                Starts <span className="font-semibold text-foreground">{formatFullDate(participant.startDate)}</span> — Weekly unlocks, bookings &amp; T&amp;Cs.
               </p>
             </div>
 
@@ -127,7 +125,8 @@ function OrientationContent() {
 
       {/* Welcome Note from Founder of Eupnea & Accelerator Program Manager */}
       <section className="grid gap-6 lg:grid-cols-12">
-        <div className="rounded-2xl border border-border bg-card p-6 lg:col-span-7 space-y-4">
+        <div className="relative overflow-hidden rounded-2xl border border-sky-500/30 bg-card p-6 lg:col-span-7 space-y-4">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 via-indigo-500 to-teal-500" />
           <div className="grid gap-4 sm:grid-cols-12 sm:items-center">
             <div className="overflow-hidden rounded-xl border border-border sm:col-span-4">
               <img
@@ -137,20 +136,23 @@ function OrientationContent() {
               />
             </div>
             <h2 className="font-serif text-2xl font-bold text-foreground sm:col-span-8">
-              A Note from the Founder of Eupnea &amp; Accelerator Program Manager
+              Founder of Eupnea &amp; Delivery Team
             </h2>
           </div>
-          <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
-            <p>
-              Welcome to Eupnea. Over the next eight weeks, we bring more than two decades of London management consulting, predictive customer analytics, and venture scaling straight into your weekly execution rhythm.
-            </p>
-            <p>
-              Our Accelerator is structured around steady weekly momentum: current-week materials unlock every Monday (with future weeks remaining locked until their Monday), mid-week assignments sharpen your real numbers, Friday live workshops deepen strategy, and every following Tuesday delivers tailored written recommendations from our advisory team.
-            </p>
-            <p>
-              Our <strong className="text-foreground">Accelerator Program Manager</strong> coordinates day-to-day communications, advance Tuesday–Thursday mentoring &amp; Friday workshop bookings, feedback collection, and partner support—reach out anytime via Direct Messages inside the platform or by email.
-            </p>
-          </div>
+          <ul className="space-y-2 text-xs sm:text-sm text-muted-foreground">
+            <li className="flex items-start gap-2">
+              <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-sky-400" />
+              <span><strong className="text-foreground">Mondays:</strong> Current-week packs unlock automatically.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-violet-400" />
+              <span><strong className="text-foreground">Tue–Fri:</strong> Optional 1-to-1 mentoring (Tue–Thu), Wed submission &amp; Friday Workshop.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-emerald-400" />
+              <span><strong className="text-foreground">Next Tuesday:</strong> Written Consulting Recommendations tailored to your venture.</span>
+            </li>
+          </ul>
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
               href="/weeks/1"

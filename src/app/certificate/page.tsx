@@ -37,18 +37,19 @@ function CertificateContent() {
   return (
     <div className="space-y-7 max-w-5xl">
       {/* Header */}
-      <section className="no-print rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-xs">
+      <section className="no-print relative overflow-hidden rounded-3xl border border-amber-500/35 bg-card p-6 sm:p-8 shadow-xs">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-500" />
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-teal">
+            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-300">
               <Award className="size-4" />
-              Program Graduation &amp; Verification
+              Program Graduation
             </span>
             <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">
               Completion and Certificate
             </h1>
-            <p className="text-sm text-muted-foreground max-w-2xl">
-              Confirm completion of your Final Presentation submission and Final Day Panel Presentation to unlock your personalised Eupnea Accelerator Certificate.
+            <p className="text-sm text-muted-foreground max-w-xl">
+              Complete your Final Presentation &amp; Panel to unlock your personalised PDF Certificate.
             </p>
           </div>
 

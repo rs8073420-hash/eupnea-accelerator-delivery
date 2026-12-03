@@ -11,8 +11,10 @@ import {
   Compass,
   Download,
   FileCheck2,
+  Layers,
   Lock,
   MessageSquareHeart,
+  Sparkles,
   Users,
   Video,
 } from 'lucide-react'
@@ -24,43 +26,51 @@ import { addDaysIso, formatFullDate, formatShortDate } from '@/lib/progress'
 const WEEK_ACCENTS = [
   {
     stripe: 'from-sky-500 via-blue-500 to-cyan-400',
+    num: 'from-sky-500 to-blue-600 shadow-sky-500/25',
     badge: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35',
-    borderHover: 'hover:border-sky-500/50',
+    borderHover: 'hover:border-sky-400/70',
   },
   {
     stripe: 'from-indigo-500 via-violet-500 to-purple-400',
+    num: 'from-indigo-500 to-violet-600 shadow-indigo-500/25',
     badge: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/35',
-    borderHover: 'hover:border-indigo-500/50',
+    borderHover: 'hover:border-indigo-400/70',
   },
   {
     stripe: 'from-violet-500 via-fuchsia-500 to-pink-400',
+    num: 'from-violet-500 to-fuchsia-600 shadow-violet-500/25',
     badge: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/35',
-    borderHover: 'hover:border-violet-500/50',
+    borderHover: 'hover:border-violet-400/70',
   },
   {
     stripe: 'from-emerald-500 via-teal-500 to-cyan-400',
+    num: 'from-emerald-500 to-teal-600 shadow-emerald-500/25',
     badge: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35',
-    borderHover: 'hover:border-emerald-500/50',
+    borderHover: 'hover:border-emerald-400/70',
   },
   {
     stripe: 'from-cyan-500 via-sky-500 to-indigo-400',
+    num: 'from-cyan-500 to-sky-600 shadow-cyan-500/25',
     badge: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/35',
-    borderHover: 'hover:border-cyan-500/50',
+    borderHover: 'hover:border-cyan-400/70',
   },
   {
     stripe: 'from-amber-500 via-orange-500 to-yellow-400',
+    num: 'from-amber-500 to-orange-600 shadow-amber-500/25',
     badge: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35',
-    borderHover: 'hover:border-amber-500/50',
+    borderHover: 'hover:border-amber-400/70',
   },
   {
     stripe: 'from-rose-500 via-pink-500 to-amber-400',
+    num: 'from-rose-500 to-pink-600 shadow-rose-500/25',
     badge: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35',
-    borderHover: 'hover:border-rose-500/50',
+    borderHover: 'hover:border-rose-400/70',
   },
   {
     stripe: 'from-amber-400 via-emerald-500 to-sky-500',
+    num: 'from-amber-500 to-emerald-600 shadow-emerald-500/25',
     badge: 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/35',
-    borderHover: 'hover:border-teal-500/50',
+    borderHover: 'hover:border-emerald-400/70',
   },
 ]
 
@@ -89,6 +99,8 @@ function OverviewContent() {
     (b) => b.status === 'Confirmed' || b.status === 'Attended'
   ).length
 
+  const unlockedCount = weeks.filter((w) => w.weekStartDate <= referenceDate).length
+
   const handleAcceptTerms = async () => {
     setAcceptingTerms(true)
     try {
@@ -104,83 +116,111 @@ function OverviewContent() {
   }
 
   return (
-    <div className="space-y-8">
-      {/* Bespoke Mayfair Editorial Hero with Architectural Photography */}
-      <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+    <div className="space-y-7">
+      {/* Executive Editorial Hero */}
+      <section className="relative overflow-hidden rounded-3xl border border-sky-500/25 bg-card shadow-lg">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 via-indigo-500 via-amber-400 to-emerald-500" />
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div className="p-6 sm:p-8 lg:col-span-7 flex flex-col justify-between space-y-5">
             <div className="space-y-3">
               <div className="inline-flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-surface-mist px-3 py-1 font-mono text-[11px] font-semibold text-primary">
+                <span className="rounded-full bg-gradient-to-r from-sky-500/20 to-indigo-500/20 border border-sky-400/35 px-3 py-1 font-mono text-[11px] font-bold text-sky-700 dark:text-sky-300">
                   {participant.cohort}
                 </span>
-                <span className="rounded-full border border-border px-3 py-1 text-xs font-medium text-muted-foreground">
-                  {participant.company} · {participant.stage}
+                <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                  {participant.company}
                 </span>
               </div>
               <h1 className="font-serif text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
                 Welcome, {participant.name.split(' ')[0]}
               </h1>
-              <p className="text-sm leading-relaxed text-muted-foreground max-w-xl">
+              <p className="text-sm text-muted-foreground max-w-lg">
                 {participant.startDate > referenceDate
-                  ? `Starts Monday ${formatFullDate(participant.startDate)}. Accept T&Cs and book sessions in advance.`
-                  : 'Your private workspace for weekly materials, Tuesday–Thursday mentoring, Friday workshops, and partner support.'}
+                  ? `Starts Mon ${formatFullDate(participant.startDate)}. Private workspace ready.`
+                  : 'Private workspace for weekly materials, bookings & partner support.'}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-border bg-surface-stone/70 p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-4">
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Programme Journey
-                </span>
-                <span className="font-mono text-lg font-bold text-teal tabular-nums">
-                  {overallProgress.overallPercent}%
-                </span>
+            {/* Crisp Visual Highlights Row */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="rounded-2xl border border-sky-500/30 bg-sky-500/10 p-3">
+                <div className="flex items-center gap-2">
+                  <span className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 text-white">
+                    <Sparkles className="size-3.5" />
+                  </span>
+                  <span className="font-mono text-base font-bold text-foreground tabular-nums">
+                    {overallProgress.overallPercent}%
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">Core Progress</p>
               </div>
-              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-background">
-                <div
-                  className="h-full rounded-full bg-teal transition-all duration-500"
-                  style={{ width: `${overallProgress.overallPercent}%` }}
-                />
+
+              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+                <div className="flex items-center gap-2">
+                  <span className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white">
+                    <Layers className="size-3.5" />
+                  </span>
+                  <span className="font-mono text-base font-bold text-foreground tabular-nums">
+                    {unlockedCount}/8
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">Weeks Open</p>
               </div>
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span>
-                  Lead Advisor: <strong className="text-foreground">{participant.leadAdvisor}</strong>
-                </span>
-                <span>{activeBookingsCount} Confirmed Bookings</span>
+
+              <div className="rounded-2xl border border-violet-500/30 bg-violet-500/10 p-3">
+                <div className="flex items-center gap-2">
+                  <span className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white">
+                    <CalendarDays className="size-3.5" />
+                  </span>
+                  <span className="font-mono text-base font-bold text-foreground tabular-nums">
+                    {activeBookingsCount}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">Booked Sessions</p>
+              </div>
+
+              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3">
+                <div className="flex items-center gap-2">
+                  <span className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-white">
+                    <Award className="size-3.5" />
+                  </span>
+                  <span className="text-xs font-bold text-foreground truncate">
+                    {participant.leadAdvisor}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">Lead Advisor</p>
               </div>
             </div>
           </div>
 
-          <div className="relative min-h-[220px] lg:col-span-5 border-t lg:border-t-0 lg:border-l border-border">
+          <div className="relative min-h-[210px] lg:col-span-5 border-t lg:border-t-0 lg:border-l border-border">
             <img
               src="/media/hero-mayfair-salon.jpg"
-              alt="Eupnea Mayfair advisory studio"
+              alt="Eupnea Mayfair studio"
               className="h-full w-full object-cover"
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628]/80 via-[#0A1628]/20 to-transparent" />
-            <div className="absolute bottom-4 left-4 right-4 text-white">
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-amber-300">
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060B18]/85 via-[#060B18]/25 to-transparent" />
+            <div className="absolute bottom-4 left-5 right-5 text-white">
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-amber-300">
                 Eupnea Atelier · London
               </p>
-              <p className="font-serif text-base font-semibold leading-snug">
-                Executive Advisory, Strategy &amp; Partner Support
+              <p className="font-serif text-lg font-semibold leading-snug">
+                Founder Advisory &amp; Partner Hub
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Step 1 & 2: Terms & Conditions + Orientation */}
+      {/* Step 1 & 2: T&Cs + Orientation (Ultra-Clean Visual Cards) */}
       <section className="grid gap-5 md:grid-cols-2">
-        {/* Terms and Conditions for Participation */}
-        <div className="relative overflow-hidden flex flex-col justify-between rounded-2xl border border-indigo-500/30 bg-card p-6 shadow-xs">
+        <div className="card-hover relative overflow-hidden flex flex-col justify-between rounded-2xl border border-indigo-500/30 bg-card p-6 shadow-xs">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 via-sky-500 to-amber-400" />
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+              <span className="inline-flex items-center gap-2 rounded-full bg-indigo-500/15 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
                 <FileCheck2 className="size-3.5" />
-                Participation Agreement
+                Participation T&amp;Cs
               </span>
               {participant.termsAcceptedAt ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
@@ -189,135 +229,129 @@ function OverviewContent() {
                 </span>
               ) : (
                 <span className="rounded-full bg-amber-500/15 border border-amber-500/35 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                  Action Required
+                  Pending
                 </span>
               )}
             </div>
             <h2 className="font-serif text-xl font-bold text-foreground">
               Terms and Conditions for Participation
             </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Open or download the official Terms and Conditions PDF, then accept below to continue.
+            <p className="text-xs text-muted-foreground">
+              Review the official 4-page PDF and record your agreement.
             </p>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          <div className="mt-5 flex flex-wrap items-center gap-2.5">
             <a
               href="/api/downloads/terms"
               onClick={() => setTimeout(() => void refresh(), 700)}
               className="inline-flex items-center gap-2 rounded-xl border border-indigo-400/40 bg-indigo-500/10 px-4 py-2 text-xs font-bold text-indigo-800 dark:text-indigo-200 transition-colors hover:bg-indigo-500/20"
             >
               <Download className="size-3.5 text-indigo-500 dark:text-indigo-300" />
-              Download T&amp;Cs (PDF)
+              Official T&amp;Cs (PDF)
             </a>
             {!participant.termsAcceptedAt && (
               <button
                 type="button"
                 disabled={acceptingTerms}
                 onClick={() => void handleAcceptTerms()}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60 cursor-pointer"
               >
                 <CheckCircle2 className="size-3.5" />
-                {acceptingTerms ? 'Recording...' : 'Acknowledge & Accept Terms'}
+                {acceptingTerms ? 'Saving...' : 'Accept Terms'}
               </button>
             )}
           </div>
         </div>
 
-        {/* Program Orientation with Editorial Photo Header */}
-        <div className="overflow-hidden flex flex-col justify-between rounded-2xl border border-border bg-card shadow-xs">
-          <div className="relative h-36 overflow-hidden border-b border-border">
+        <div className="card-hover overflow-hidden flex flex-col justify-between rounded-2xl border border-emerald-500/30 bg-card shadow-xs">
+          <div className="relative h-32 overflow-hidden border-b border-border">
             <img
               src="/media/advisory-salon-dialogue.jpg"
-              alt="Founder and mentor discussion in Mayfair atrium"
+              alt="Mayfair atrium advisory discussion"
               className="h-full w-full object-cover"
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628]/60 via-transparent to-transparent" />
-            <span className="absolute bottom-3 left-5 inline-flex items-center gap-1.5 rounded-full border border-[#D4AF6A]/45 bg-[#0A1628]/88 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#F2ECE1] backdrop-blur-md shadow-xs">
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060B18]/70 via-transparent to-transparent" />
+            <span className="absolute bottom-3 left-5 inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-[#0A1628]/88 px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#F2ECE1] backdrop-blur-md">
               <Compass className="size-3 text-amber-300" />
               Start Here
             </span>
           </div>
-          <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
-            <div className="space-y-2">
+          <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-3.5">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-serif text-xl font-bold text-foreground">
-                  Orientation
+                  Orientation Guide
                 </h2>
                 {participant.orientationCompletedAt ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-teal/15 px-2.5 py-0.5 text-[11px] font-bold text-teal">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                     <CheckCircle2 className="size-3" />
                     Completed
                   </span>
                 ) : (
-                  <span className="rounded-full bg-surface-mist px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-                    Recommended First
+                  <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                    Quick Read
                   </span>
                 )}
               </div>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                How weekly Monday unlocks, Tue–Thu mentoring, Friday workshops, and partner introductions work.
+              <p className="text-xs text-muted-foreground">
+                Monday unlocks, Tue–Thu mentoring, Friday workshops &amp; partners.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 href="/orientation"
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90"
               >
-                Open Program Orientation
+                Open Orientation
                 <ArrowRight className="size-3.5" />
               </Link>
               <a
                 href="/api/downloads/orientation"
-                className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2 text-xs font-bold text-foreground transition-colors hover:bg-muted"
+                className="inline-flex items-center gap-2 rounded-xl border border-border bg-background/60 px-4 py-2 text-xs font-bold text-foreground transition-colors hover:bg-muted"
               >
                 <Download className="size-3.5 text-primary" />
-                Orientation Pack (PDF)
+                Pack (PDF)
               </a>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Program Weeks 1 to 8 (Multi-Colour Curriculum Roadmap with Weekly Schedule & Mentoring) */}
+      {/* Program Weeks 1 to 8 */}
       <section className="space-y-4">
-        <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-xs space-y-3">
+        <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-xs flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 via-violet-500 via-amber-500 to-emerald-500" />
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <p className="font-mono text-xs font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-300">
-                8-Week Accelerator Curriculum
-              </p>
-              <h2 className="font-serif text-2xl font-bold text-foreground sm:text-3xl">
-                Program Weeks 1–8
-              </h2>
-            </div>
-
-            {nextAction ? (
-              <Link
-                href={`/weeks/${nextAction.weekNumber}`}
-                className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-sky-400/40 bg-sky-500/12 px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-sky-400"
-              >
-                <span className="rounded bg-gradient-to-r from-sky-500 to-indigo-600 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
-                  NEXT · WEEK {nextAction.weekNumber}
-                </span>
-                <span>
-                  {nextAction.tileLabel} (Week {nextAction.weekNumber} · due {formatShortDate(nextAction.dueDate)})
-                </span>
-                <ArrowRight className="size-3.5 text-sky-500" />
-              </Link>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                <CheckCircle2 className="size-4" />
-                All Core Activities Complete
-              </span>
-            )}
+          <div>
+            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-300">
+              8-Week Curriculum
+            </p>
+            <h2 className="font-serif text-2xl font-bold text-foreground sm:text-3xl">
+              Program Weeks 1–8
+            </h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Materials unlock each Monday · Future mentoring &amp; workshops bookable now
+            </p>
           </div>
 
-          <p className="text-xs text-muted-foreground">
-            Current-week materials unlock each Monday; future sessions can be booked in advance.
-          </p>
+          {nextAction ? (
+            <Link
+              href={`/weeks/${nextAction.weekNumber}`}
+              className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-sky-400/40 bg-sky-500/12 px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-sky-400 self-start lg:self-auto"
+            >
+              <span className="rounded bg-gradient-to-r from-sky-500 to-indigo-600 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                NEXT · W{nextAction.weekNumber}
+              </span>
+              <span>{nextAction.tileLabel}</span>
+              <ArrowRight className="size-3.5 text-sky-500" />
+            </Link>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+              <CheckCircle2 className="size-4" />
+              All Complete
+            </span>
+          )}
         </div>
 
         <div className="space-y-3">
@@ -331,45 +365,48 @@ function OverviewContent() {
             return (
               <article
                 key={week.weekNumber}
-                className={`relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-xs transition-all hover:shadow-md ${theme.borderHover}`}
+                className={`card-hover relative overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-xs ${theme.borderHover}`}
               >
                 <div className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${theme.stripe}`} />
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold ${theme.badge}`}>
-                        Week {week.weekNumber}
-                      </span>
-                      {isUnlocked ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                          <CheckCircle2 className="size-3" />
-                          Materials Unlocked
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/35 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                          <Lock className="size-3" />
-                          Unlocks {formatShortDate(week.weekStartDate)}
-                        </span>
-                      )}
-                      {isUnlocked && (
-                        <span className="font-mono text-[11px] font-bold text-primary">
-                          {week.progress.percent}% ({week.progress.completedCoreCount}/{week.progress.totalCoreCount} steps)
-                        </span>
-                      )}
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    {/* Jewel Medallion Week Number */}
+                    <div
+                      className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${theme.num} font-mono text-sm font-extrabold text-white shadow-md`}
+                    >
+                      0{week.weekNumber}
                     </div>
 
-                    <h3 className="font-serif text-xl font-bold text-foreground">
-                      <Link
-                        href={`/weeks/${week.weekNumber}`}
-                        className="inline-flex items-center gap-2 hover:text-primary transition-colors"
-                      >
-                        <span>
-                          Week {week.weekNumber}: {week.title}
-                        </span>
-                        <ArrowRight className="size-4 shrink-0 text-primary" />
-                      </Link>
-                    </h3>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {isUnlocked ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                            <CheckCircle2 className="size-3" />
+                            Unlocked
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/35 px-2.5 py-0.5 text-[10.5px] font-bold text-amber-800 dark:text-amber-300">
+                            <Lock className="size-3" />
+                            Mon {formatShortDate(week.weekStartDate).replace(/^[A-Za-z]+\s/, '')}
+                          </span>
+                        )}
+                        {isUnlocked && (
+                          <span className={`rounded-full border px-2 py-0.5 font-mono text-[10.5px] font-bold ${theme.badge}`}>
+                            {week.progress.percent}% ({week.progress.completedCoreCount}/{week.progress.totalCoreCount})
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="font-serif text-lg sm:text-xl font-bold text-foreground truncate">
+                        <Link
+                          href={`/weeks/${week.weekNumber}`}
+                          className="hover:text-primary transition-colors"
+                        >
+                          {week.title}
+                        </Link>
+                      </h3>
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -377,31 +414,31 @@ function OverviewContent() {
                       href={`/weeks/${week.weekNumber}#sessions`}
                       className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-colors ${
                         mentoringBooked
-                          ? 'border-violet-500/50 bg-violet-500/15 text-violet-900 dark:text-violet-200'
+                          ? 'border-violet-500/50 bg-violet-500/18 text-violet-900 dark:text-violet-200'
                           : 'border-violet-400/35 bg-violet-500/10 text-violet-800 dark:text-violet-300 hover:border-violet-400'
                       }`}
                     >
                       <Users className="size-3.5" />
-                      {mentoringBooked ? 'Mentoring Booked ✓' : 'Mentoring · Tue–Thu'}
+                      {mentoringBooked ? 'Mentoring ✓' : 'Mentoring · Tue–Thu'}
                     </Link>
 
                     <Link
                       href={`/weeks/${week.weekNumber}#sessions`}
                       className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-colors ${
                         workshopBooked
-                          ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-900 dark:text-emerald-200'
+                          ? 'border-emerald-500/50 bg-emerald-500/18 text-emerald-900 dark:text-emerald-200'
                           : 'border-emerald-400/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 hover:border-emerald-400'
                       }`}
                     >
                       <Video className="size-3.5" />
-                      {workshopBooked ? 'Friday Confirmed ✓' : `Workshop · ${formatShortDate(fridayDate)}`}
+                      {workshopBooked ? 'Workshop ✓' : `Fri · ${formatShortDate(fridayDate).replace(/^[A-Za-z]+\s/, '')}`}
                     </Link>
 
                     <Link
                       href={`/weeks/${week.weekNumber}`}
-                      className="rounded-xl bg-gradient-to-r from-sky-500/15 to-indigo-500/15 border border-primary/35 px-3.5 py-1.5 text-xs font-bold text-foreground transition-colors hover:border-primary hover:from-sky-500 hover:to-indigo-600 hover:text-white"
+                      className={`rounded-xl bg-gradient-to-r ${theme.num} px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:opacity-95 transition-opacity`}
                     >
-                      {isUnlocked ? `Open Week ${week.weekNumber} →` : `Book Sessions →`}
+                      {isUnlocked ? 'Open →' : 'Book →'}
                     </Link>
                   </div>
                 </div>
@@ -409,7 +446,7 @@ function OverviewContent() {
                 {isUnlocked && (
                   <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-300/60 dark:bg-slate-800/80">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-sky-500 via-indigo-500 via-amber-500 to-emerald-500 transition-all duration-500"
+                      className={`h-full rounded-full bg-gradient-to-r ${theme.stripe} transition-all duration-500`}
                       style={{ width: `${week.progress.percent}%` }}
                     />
                   </div>
@@ -420,32 +457,31 @@ function OverviewContent() {
         </div>
       </section>
 
-      {/* Calendar, Partners, Final Survey & Certificate Showcase */}
+      {/* Bottom Dashboard Showcase */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Upcoming Calendar & Participant Bookings */}
-        <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card lg:col-span-6 flex flex-col justify-between shadow-xs">
+        <div className="card-hover min-w-0 overflow-hidden rounded-2xl border border-sky-500/30 bg-card lg:col-span-6 flex flex-col justify-between shadow-xs">
           <div>
-            <div className="relative h-36 overflow-hidden border-b border-border">
+            <div className="relative h-32 overflow-hidden border-b border-border">
               <img
                 src="/media/calendar-bespoke-desk.jpg"
-                alt="Editorial linen planner and schedule desk"
+                alt="Editorial linen planner"
                 className="h-full w-full object-cover"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628]/70 via-[#0A1628]/15 to-transparent" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060B18]/75 via-[#060B18]/20 to-transparent" />
               <div className="absolute bottom-3 left-5 right-5 flex items-center justify-between gap-2 text-white">
                 <div className="flex items-center gap-2">
                   <CalendarDays className="size-4 text-sky-300" />
                   <h2 className="font-serif text-xl font-bold">Calendar &amp; Bookings</h2>
                 </div>
-                <span className="rounded-full border border-[#D4AF6A]/45 bg-[#0A1628]/88 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#F2ECE1] backdrop-blur-md">
+                <span className="rounded-full border border-sky-400/50 bg-[#0A1628]/88 px-2.5 py-0.5 font-mono text-[11px] font-bold text-sky-200 backdrop-blur-md">
                   {activeBookingsCount} Booked
                 </span>
               </div>
             </div>
 
-            <div className="p-5 sm:p-6 space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Book Friday workshops with preferred time slots and Tuesday–Thursday mentoring sessions in advance, and confirm guest speaker attendance.
+            <div className="p-5 space-y-3">
+              <p className="text-xs text-muted-foreground">
+                Reserve Friday workshops, Tue–Thu mentoring &amp; guest speaker seats.
               </p>
 
               <div className="space-y-2">
@@ -456,7 +492,7 @@ function OverviewContent() {
                   return (
                     <div
                       key={evt.id}
-                      className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 rounded-xl border border-border/80 bg-background/60 px-3.5 py-2.5 text-xs"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/60 px-3.5 py-2.5 text-xs"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-bold text-foreground">{evt.title}</p>
@@ -465,11 +501,11 @@ function OverviewContent() {
                         </p>
                       </div>
                       {isBooked ? (
-                        <span className="self-start sm:self-center shrink-0 rounded-full bg-teal/15 px-2.5 py-0.5 text-[10px] font-bold text-teal">
+                        <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-300">
                           Confirmed
                         </span>
                       ) : (
-                        <span className="self-start sm:self-center shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground capitalize">
+                        <span className="shrink-0 rounded-full bg-sky-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300 capitalize">
                           {evt.category.replace('_', ' ')}
                         </span>
                       )}
@@ -480,96 +516,95 @@ function OverviewContent() {
             </div>
           </div>
 
-          <div className="px-5 pb-5 sm:px-6 sm:pb-6">
+          <div className="px-5 pb-5">
             <Link
               href="/calendar"
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:opacity-90"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-4 py-2 text-xs font-bold text-white hover:opacity-95"
             >
-              Open Calendar &amp; Book Sessions
+              Open Calendar
               <ArrowRight className="size-3.5" />
             </Link>
           </div>
         </div>
 
-        {/* Partners, Final Program Survey & Completion Certificate */}
         <div className="min-w-0 space-y-4 lg:col-span-6">
-          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+          <div className="card-hover overflow-hidden rounded-2xl border border-amber-500/30 bg-card shadow-xs">
             <div className="relative h-28 overflow-hidden border-b border-border">
               <img
                 src="/media/partners-city-atrium.jpg"
-                alt="City of London golden hour executive lounge"
+                alt="London partner atrium lounge"
                 className="h-full w-full object-cover"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628]/75 via-[#0A1628]/20 to-transparent" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060B18]/80 via-[#060B18]/20 to-transparent" />
               <span className="absolute bottom-3 left-5 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300">
                 <MessageSquareHeart className="size-3.5" />
-                Partner Ecosystem &amp; Support
+                Partners &amp; Support
               </span>
             </div>
-            <div className="p-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-              <div className="min-w-0 space-y-1.5">
+            <div className="p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 space-y-1">
                 <h2 className="font-serif text-lg font-bold text-foreground">
-                  Delivery Team, Speakers &amp; Program Partners
+                  HubSpot, IWG, WISE &amp; papayaglobal
                 </h2>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  Message our Delivery Team privately, submit your GTM Partner Support Request, and contact HubSpot, IWG, WISE &amp; papayaglobal directly.
+                <p className="text-xs text-muted-foreground">
+                  Request GTM partner introductions or message our Delivery Team.
                 </p>
               </div>
               <Link
                 href="/community"
-                className="self-start shrink-0 rounded-xl border border-border bg-background px-3.5 py-2 text-xs font-bold text-foreground hover:border-primary hover:text-primary"
+                className="self-start sm:self-center shrink-0 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 py-2 text-xs font-bold text-white hover:opacity-95"
               >
-                Open Partners →
+                Partners →
               </Link>
             </div>
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl border border-violet-500/30 bg-card p-5 shadow-xs">
+          <div className="card-hover relative overflow-hidden rounded-2xl border border-violet-500/30 bg-card p-5 shadow-xs">
             <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 to-fuchsia-500" />
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-              <div className="min-w-0 space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-300">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 space-y-1">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-violet-600 dark:text-violet-300">
                   <ClipboardCheck className="size-3.5" />
-                  Week 8 Wrap-Up
+                  Cohort Feedback
                 </span>
                 <h2 className="font-serif text-lg font-bold text-foreground">
                   Final Program Survey
                 </h2>
-                <p className="text-xs leading-relaxed text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {finalSurvey
-                    ? `Submitted on ${formatShortDate(finalSurvey.submittedAt.slice(0, 10))}. Thank you for sharing your program evaluation.`
-                    : 'Share your end-of-cohort reflections across curriculum, mentoring, workshops, and platform experience.'}
+                    ? `Submitted ${formatShortDate(finalSurvey.submittedAt.slice(0, 10))}.`
+                    : 'Quick end-of-program rating before graduation.'}
                 </p>
               </div>
               <Link
                 href="/survey"
-                className="self-start shrink-0 rounded-xl border border-violet-400/40 bg-violet-500/12 px-3.5 py-2 text-xs font-bold text-violet-800 dark:text-violet-200 hover:bg-violet-500 hover:text-white transition-colors"
+                className="self-start sm:self-center shrink-0 rounded-xl border border-violet-400/40 bg-violet-500/15 px-3.5 py-2 text-xs font-bold text-violet-800 dark:text-violet-200 hover:bg-violet-500 hover:text-white transition-colors"
               >
-                {finalSurvey ? 'View Survey' : 'Complete Survey →'}
+                {finalSurvey ? 'View →' : 'Survey →'}
               </Link>
             </div>
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl border border-amber-500/35 bg-card p-5 shadow-xs">
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-500 via-yellow-500 to-emerald-500" />
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-              <div className="min-w-0 space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-300">
+          <div className="card-hover relative overflow-hidden rounded-2xl border border-emerald-500/30 bg-card p-5 shadow-xs">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-emerald-500 to-teal-500" />
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 space-y-1">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-300">
                   <Award className="size-3.5" />
                   Graduation
                 </span>
                 <h2 className="font-serif text-lg font-bold text-foreground">
                   Completion and Certificate
                 </h2>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  Confirm your final presentation &amp; final day panel attendance and download your personalised Eupnea Accelerator Certificate.
+                <p className="text-xs text-muted-foreground">
+                  Download your personalised official Eupnea Certificate.
                 </p>
               </div>
               <Link
                 href="/certificate"
-                className="self-start shrink-0 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:opacity-90"
+                className="self-start sm:self-center shrink-0 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:opacity-95"
               >
-                View Certificate →
+                Certificate →
               </Link>
             </div>
           </div>

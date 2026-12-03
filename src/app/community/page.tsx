@@ -377,15 +377,15 @@ function CommunityContent() {
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div className="p-6 sm:p-8 lg:col-span-7 flex flex-col justify-between space-y-5">
             <div className="space-y-2 max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary">
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-300">
                 <Users className="size-4" />
-                Program Partners, Speakers &amp; Delivery Support
+                Partners, Speakers &amp; Team
               </span>
               <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">
-                Delivery Team, Guest Speakers &amp; Program Partners
+                Delivery Team &amp; Program Partners
               </h1>
               <p className="text-sm text-muted-foreground">
-                Request GTM support from our strategic business partners, respond to released guest speaker sessions, or connect privately with our Delivery Team.
+                Request partner GTM support, confirm guest speakers, or message us privately.
               </p>
             </div>
 
@@ -462,15 +462,16 @@ function CommunityContent() {
 
       {activeTab === 'speakers' && (
         <section className="space-y-4">
-          <div className="rounded-2xl border border-border bg-card p-5 space-y-2 text-xs">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
-              Guest Speaker Coordination Policy
+          <div className="relative overflow-hidden rounded-2xl border border-amber-500/35 bg-card p-5 space-y-1.5 text-xs">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-500 to-orange-500" />
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-300">
+              1–2 Weeks Prior Notice
             </span>
             <h2 className="font-serif text-xl font-bold text-foreground">
-              Upcoming &amp; Released Guest Speaker Sessions
+              Guest Speaker Sessions
             </h2>
-            <p className="text-muted-foreground leading-relaxed">
-              We do not publish guest speaker details far in advance on the platform. Guest speaker Q&amp;A sessions are announced <strong>1–2 weeks prior</strong>, creating a pending attendance confirmation directly inside your <strong>Calendar</strong>. For non-Q&amp;A 1-to-1 sessions, our Accelerator Program Manager or Delivery Team will message you to agree a convenient time and then add the confirmed meeting to your Calendar.
+            <p className="text-muted-foreground">
+              Sessions appear here and in your Calendar 1–2 weeks before the event for attendance confirmation.
             </p>
           </div>
 
@@ -623,15 +624,23 @@ function CommunityContent() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {filteredPartners.map((p) => {
+              {filteredPartners.map((p, pidx) => {
                 const alreadyExpressed = (data.partnerInterests ?? []).some(
                   (i) => i.partnerId === p.id
                 )
+                const partnerStripes = [
+                  'from-orange-500 to-rose-500 border-orange-500/35',
+                  'from-sky-500 to-indigo-500 border-sky-500/35',
+                  'from-emerald-500 to-teal-500 border-emerald-500/35',
+                  'from-violet-500 to-fuchsia-500 border-violet-500/35',
+                ]
+                const pTheme = partnerStripes[pidx % partnerStripes.length]
                 return (
                   <div
                     key={p.id}
-                    className="min-w-0 rounded-2xl border border-border bg-card p-5 flex flex-col justify-between space-y-4 shadow-xs"
+                    className={`card-hover relative overflow-hidden min-w-0 rounded-2xl border bg-card p-5 flex flex-col justify-between space-y-4 shadow-xs ${pTheme.split(' ').pop()}`}
                   >
+                    <div className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${pTheme.split(' ').slice(0, 2).join(' ')}`} />
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="rounded-lg bg-[#EAE1CF] px-2.5 py-1.5 border border-[#D4AF6A]/45">
@@ -648,7 +657,7 @@ function CommunityContent() {
 
                       <h3 className="font-serif text-lg font-bold text-foreground">{p.name}</h3>
                       <p className="text-xs text-muted-foreground leading-relaxed">{p.description}</p>
-                      <p className="text-xs font-semibold text-foreground">Support Focus: {p.perks}</p>
+                      <p className="text-xs font-semibold text-foreground">Focus: {p.perks}</p>
                       <p className="font-mono text-[11px] text-teal">
                         {p.contactLead} · {p.officeHours}
                       </p>

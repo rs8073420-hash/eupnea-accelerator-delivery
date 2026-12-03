@@ -367,9 +367,9 @@ function WeekDetailContent() {
                 </div>
               </>
             ) : (
-              <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                Week {week.weekNumber} materials, syllabus tasks, and assignments unlock automatically on{' '}
-                <strong className="text-foreground">Monday {formatFullDate(week.weekStartDate)}</strong>. You can still reserve your optional Tuesday–Thursday mentoring session and Friday Workshop time slot in advance below.
+              <p className="max-w-xl text-sm text-muted-foreground">
+                Materials &amp; tasks unlock on{' '}
+                <strong className="text-foreground">Mon {formatFullDate(week.weekStartDate)}</strong>. Advance bookings are open below.
               </p>
             )}
           </div>
@@ -415,13 +415,13 @@ function WeekDetailContent() {
       </section>
 
       {isLockedFutureWeek ? (
-        <section className="rounded-2xl border border-amber-300/80 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/25 p-5 sm:p-6 text-sm text-amber-950 dark:text-amber-200 space-y-1.5">
-          <p className="font-serif text-lg font-bold">
-            Week {week.weekNumber} Details &amp; Materials Unlock on Monday {formatFullDate(week.weekStartDate)}
+        <section className="rounded-2xl border border-amber-500/40 bg-amber-500/12 p-5 text-sm text-amber-950 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
+          <p className="font-serif text-base sm:text-lg font-bold">
+            Week {week.weekNumber} Unlocks Mon {formatFullDate(week.weekStartDate)}
           </p>
-          <p className="text-xs leading-relaxed">
-            To keep each week focused, future week readings, assignments, questionnaires, and syllabus briefings remain locked until their start Monday. Advance session bookings below remain open so you can secure your preferred Friday workshop time slot and optional Tuesday–Thursday mentoring ahead of schedule.
-          </p>
+          <span className="text-xs font-medium">
+            Advance mentoring &amp; Friday workshop booking open below.
+          </span>
         </section>
       ) : (
         <>

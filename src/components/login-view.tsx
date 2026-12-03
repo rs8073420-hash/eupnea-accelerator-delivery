@@ -161,8 +161,8 @@ export function LoginView() {
               <h1 className="font-serif text-3xl font-bold leading-[1.15] tracking-tight text-white">
                 Where Strategy Meets Disciplined Growth.
               </h1>
-              <p className="text-sm leading-relaxed text-slate-200/90">
-                Your private workspace for weekly materials, workshop &amp; mentoring bookings, partner introductions, and completion certification.
+              <p className="text-sm text-slate-200/90">
+                Your isolated workspace for weekly materials, bookings &amp; partners.
               </p>
             </div>
 
