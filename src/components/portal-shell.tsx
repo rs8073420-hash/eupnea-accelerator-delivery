@@ -1,0 +1,290 @@
+'use client'
+
+import React, { useState } from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { useTheme } from 'next-themes'
+import {
+  Award,
+  BookOpen,
+  CalendarDays,
+  CheckCircle2,
+  ClipboardCheck,
+  Compass,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquareHeart,
+  Moon,
+  Settings2,
+  Sun,
+  X,
+} from 'lucide-react'
+import { usePortal } from './portal-context'
+import { LoginView } from './login-view'
+import { formatShortDate } from '@/lib/progress'
+
+export function PortalShell({ children }: { children: React.ReactNode }) {
+  const { data, loading, logout } = usePortal()
+  const pathname = usePathname()
+  const { resolvedTheme, setTheme } = useTheme()
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <img src="/media/eupnea-logo.png" alt="Eupnea" className="size-11 rounded-xl object-contain animate-pulse" />
+          <p className="font-serif text-lg font-semibold">Opening Eupnea Accelerator...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!data) {
+    return <LoginView />
+  }
+
+  const { participant, weeks, currentWeek, overallProgress, settings, referenceDate } = data
+  const isAdmin = participant.role === 'admin'
+
+  const primaryNav = [
+    { href: '/', label: 'Program Overview', icon: LayoutDashboard },
+    { href: '/orientation', label: 'Orientation & T&Cs', icon: Compass },
+    { href: '/calendar', label: 'Calendar & Bookings', icon: CalendarDays },
+    { href: '/community', label: 'Network & Discussions', icon: MessageSquareHeart },
+    { href: '/survey', label: 'Final Program Survey', icon: ClipboardCheck },
+    { href: '/certificate', label: 'Completion & Certificate', icon: Award },
+  ]
+
+  const sidebarBody = (
+    <div className="flex h-full flex-col justify-between px-3.5 py-5">
+      <div className="space-y-5 overflow-y-auto pr-1">
+        {/* Brand lockup */}
+        <Link
+          href="/"
+          onClick={() => setMobileNavOpen(false)}
+          className="flex items-center gap-2.5 px-2"
+        >
+          <img
+            src="/media/eupnea-logo.png"
+            alt="Eupnea"
+            className="size-9 rounded-xl object-contain border border-border bg-white p-0.5"
+          />
+          <div className="leading-tight">
+            <p className="font-serif text-lg font-bold tracking-tight text-foreground">EUPNEA</p>
+            <p className="font-mono text-[10px] uppercase tracking-wider text-primary">
+              Accelerator Portal
+            </p>
+          </div>
+        </Link>
+
+        {/* Core Navigation */}
+        <div className="space-y-1">
+          <p className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Program Workspace
+          </p>
+          {primaryNav.map((item) => {
+            const Icon = item.icon
+            const active = pathname === item.href
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileNavOpen(false)}
+                className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+                  active
+                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    : 'text-foreground/80 hover:bg-muted hover:text-foreground'
+                }`}
+              >
+                <Icon className="size-4 shrink-0" />
+                <span>{item.label}</span>
+              </Link>
+            )
+          })}
+
+          {isAdmin && (
+            <Link
+              href="/admin"
+              onClick={() => setMobileNavOpen(false)}
+              className={`mt-2 flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                pathname === '/admin'
+                  ? 'border-teal bg-teal text-white shadow-xs'
+                  : 'border-teal/35 bg-surface-sage text-teal hover:bg-teal/15'
+              }`}
+            >
+              <Settings2 className="size-4 shrink-0" />
+              <span>Sree &amp; Team Console</span>
+            </Link>
+          )}
+        </div>
+
+        {/* Weeks 1-8 direct jumper */}
+        <div className="space-y-1">
+          <div className="flex items-center justify-between px-2.5 pb-1">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Program Weeks 1–8
+            </span>
+            <span className="font-mono text-[10px] font-bold text-teal">
+              {overallProgress.overallPercent}%
+            </span>
+          </div>
+          {weeks.map((w) => {
+            const href = `/weeks/${w.weekNumber}`
+            const active = pathname === href
+            return (
+              <Link
+                key={w.weekNumber}
+                href={href}
+                onClick={() => setMobileNavOpen(false)}
+                className={`flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-xs transition-colors ${
+                  active
+                    ? 'bg-primary/14 font-bold text-primary'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                }`}
+              >
+                <span className="flex items-center gap-2 truncate">
+                  <BookOpen className="size-3.5 shrink-0" />
+                  <span className="truncate">
+                    W{w.weekNumber}: {w.consultingPillar}
+                  </span>
+                </span>
+                {w.progress.percent === 100 ? (
+                  <CheckCircle2 className="size-3.5 shrink-0 text-teal" />
+                ) : (
+                  <span className="font-mono text-[10px] font-semibold">
+                    {w.progress.percent}%
+                  </span>
+                )}
+              </Link>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Bottom founder profile & Sree support badge */}
+      <div className="mt-4 space-y-2.5 border-t border-border pt-3.5">
+        <div className="rounded-xl border border-border bg-background/70 p-2.5 text-xs">
+          <p className="font-bold text-foreground truncate">{participant.name}</p>
+          <p className="text-[11px] text-muted-foreground truncate">
+            {participant.company} · {participant.cohort}
+          </p>
+          <Link
+            href="/community?tab=dm"
+            onClick={() => setMobileNavOpen(false)}
+            className="mt-1.5 inline-block text-[11px] font-semibold text-primary hover:underline"
+          >
+            Message Sree (Operations) →
+          </Link>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void logout()}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <LogOut className="size-3.5" />
+          Sign Out
+        </button>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="min-h-screen flex bg-background text-foreground">
+      {/* Desktop Sidebar */}
+      <aside className="no-print hidden w-64 shrink-0 border-r border-border bg-card lg:block sticky top-0 h-screen">
+        {sidebarBody}
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileNavOpen && (
+        <div className="no-print fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/50"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-card border-r border-border h-full">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(false)}
+              aria-label="Close navigation"
+              className="absolute right-3 top-3 rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
+            >
+              <X className="size-4" />
+            </button>
+            {sidebarBody}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top Utility Header */}
+        <header className="no-print sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur-md">
+          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(true)}
+                aria-label="Open menu"
+                className="rounded-lg border border-border p-1.5 text-foreground lg:hidden"
+              >
+                <Menu className="size-4" />
+              </button>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="hidden rounded-full bg-surface-mist px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary sm:inline-block">
+                  {isAdmin ? 'Program Operations Mode' : `Cohort Week ${currentWeek} of 8`}
+                </span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {participant.startDate > referenceDate
+                    ? `Starts ${formatShortDate(participant.startDate)} · Pre-Onboarding`
+                    : `Cohort Date: ${formatShortDate(referenceDate)}`}
+                </span>
+                {settings.referenceDateOverride && (
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
+                    Simulated Date: {settings.referenceDateOverride}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              {isAdmin ? (
+                <Link
+                  href="/admin"
+                  className="hidden rounded-full border border-teal/40 bg-surface-sage px-3 py-1 text-xs font-bold text-teal hover:bg-teal/15 sm:inline-flex items-center gap-1.5"
+                >
+                  <Settings2 className="size-3.5" />
+                  Operations Console
+                </Link>
+              ) : (
+                <Link
+                  href="/calendar"
+                  className="hidden rounded-full border border-border px-3 py-1 text-xs font-semibold text-foreground hover:bg-muted sm:inline-flex items-center gap-1.5"
+                >
+                  <CalendarDays className="size-3.5 text-primary" />
+                  {data.bookings.filter((b) => b.status === 'Confirmed').length} Bookings
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+                aria-label="Toggle color theme"
+                className="rounded-full border border-border p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <Sun className="hidden size-3.5 dark:block" />
+                <Moon className="block size-3.5 dark:hidden" />
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  )
+}

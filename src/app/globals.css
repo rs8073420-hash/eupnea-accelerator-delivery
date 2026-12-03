@@ -1,0 +1,77 @@
+@import 'tailwindcss';
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-teal: var(--teal);
+  --color-surface-stone: var(--surface-stone);
+  --color-surface-mist: var(--surface-mist);
+  --color-surface-sage: var(--surface-sage);
+}
+
+@layer base {
+  :root {
+    --background: #f5f2eb;
+    --foreground: #0c1a2e;
+    --card: #fdfcf9;
+    --card-foreground: #0c1a2e;
+    --muted: #eae4d7;
+    --muted-foreground: #4c5b70;
+    --border: #ddd5c5;
+    --primary: #0166a8;
+    --primary-foreground: #f8fafc;
+    --secondary: #e2ebf4;
+    --secondary-foreground: #0c1a2e;
+    --teal: #0d7a6f;
+    --surface-stone: #ece6d9;
+    --surface-mist: #e7f0f8;
+    --surface-sage: #e6f2ef;
+  }
+
+  .dark {
+    --background: #070e1a;
+    --foreground: #edf2f7;
+    --card: #0e192b;
+    --card-foreground: #edf2f7;
+    --muted: #162339;
+    --muted-foreground: #9fb0c7;
+    --border: rgba(255, 255, 255, 0.12);
+    --primary: #38bdf8;
+    --primary-foreground: #070e1a;
+    --secondary: #142640;
+    --secondary-foreground: #edf2f7;
+    --teal: #2dd4bf;
+    --surface-stone: #0b1525;
+    --surface-mist: #0e1f36;
+    --surface-sage: #0c1f21;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0c1a2e !important;
+  }
+}

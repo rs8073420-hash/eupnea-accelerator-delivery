@@ -1,0 +1,263 @@
+export type UserRole = 'founder' | 'admin'
+
+export interface Participant {
+  id: string
+  role: UserRole
+  name: string
+  title: string
+  email: string
+  accessCode: string
+  company: string
+  sector: string
+  stage: string
+  cohort: string
+  startDate: string // ISO YYYY-MM-DD (Monday of Week 1)
+  bio: string
+  leadAdvisor: string
+  termsAcceptedAt: string | null
+  termsDownloadedAt: string | null
+  orientationCompletedAt: string | null
+  createdAt: string
+}
+
+export interface WeekDownloadItem {
+  id: string
+  title: string
+  description: string
+  fileType: 'PDF Guide' | 'Workbook' | 'Deck Template' | 'Checklist'
+  fileSize: string
+  isCoreMaterial: boolean // Downloading any core material completes XDD
+}
+
+export interface QuestionnaireQuestion {
+  id: string
+  prompt: string
+  type: 'familiarity' | 'reflection'
+  helperText?: string
+}
+
+export interface MentoringSlot {
+  id: string
+  mentorName: string
+  mentorRole: string
+  dayLabel: string // e.g., "Tuesday" or "Wednesday"
+  timeLabel: string
+  topicFocus: string
+}
+
+export interface ProgramWeek {
+  weekNumber: number
+  title: string
+  consultingPillar: string
+  briefDescription: string
+  learningOutcomes: string[]
+  downloads: WeekDownloadItem[]
+  questionnaire: QuestionnaireQuestion[]
+  assignment: {
+    title: string
+    brief: string
+    deliverables: string[]
+    dueDayLabel: string
+  }
+  mentoringSlots: MentoringSlot[]
+  workshop: {
+    title: string
+    facilitator: string
+    timeLabel: string
+    format: string
+    summary: string
+    joinLink: string
+  }
+}
+
+export interface AssignmentSubmission {
+  id: string
+  title: string
+  notes: string
+  presentationUrl: string
+  fileName: string | null
+  storedFileName: string | null
+  fileSize: number | null
+  submittedAt: string
+  status: 'Submitted' | 'Under Review' | 'Reviewed'
+  reviewerNote?: string
+}
+
+export interface ConsultingRecommendation {
+  summary: string
+  strengths: string[]
+  priorityActions: string[]
+  advisorName: string
+  publishedAt: string
+}
+
+export interface QuestionnaireResponse {
+  submittedAt: string
+  answers: Record<string, string | number>
+  averageFamiliarity: number
+}
+
+export interface WeeklyFeedback {
+  submittedAt: string
+  materialRating: number
+  sessionRating: number
+  clarityRating: number
+  highlights: string
+  improvements: string
+}
+
+export interface ParticipantWeekRecord {
+  participantId: string
+  weekNumber: number
+  downloadedMaterialIds: string[]
+  ddCompletedAt: string | null
+  bmBookedAt: string | null
+  bmSlotId: string | null
+  mAttended: boolean
+  mAttendedAt: string | null
+  saSubmittedAt: string | null
+  bwBookedAt: string | null
+  wAttended: boolean
+  wAttendedAt: string | null
+  rPublishedAt: string | null
+  recommendation: ConsultingRecommendation | null
+  questionnaireResponse: QuestionnaireResponse | null
+  submissions: AssignmentSubmission[]
+  feedback: WeeklyFeedback | null
+}
+
+export type CalendarCategory =
+  | 'program_milestone'
+  | 'deadline'
+  | 'mentoring'
+  | 'workshop'
+  | 'guest_speaker'
+  | 'partner_clinic'
+
+export interface CalendarEvent {
+  id: string
+  title: string
+  category: CalendarCategory
+  weekNumber: number | null
+  dayOffsetFromStart: number // Days from participant's Week 1 Monday (or fixed cohort date)
+  date?: string // Optional fixed ISO date for guest speakers / special clinics
+  startTime: string
+  endTime: string
+  host: string
+  description: string
+  locationOrLink: string
+  bookable: boolean
+}
+
+export interface ParticipantBooking {
+  id: string
+  participantId: string
+  eventId: string | null
+  weekNumber: number | null
+  bookingType: 'mentoring' | 'workshop' | 'guest_speaker' | 'partner_clinic'
+  title: string
+  date: string
+  timeLabel: string
+  hostName: string
+  topicNotes: string
+  status: 'Confirmed' | 'Attended' | 'Cancelled'
+  createdAt: string
+}
+
+export type CommunityChannel = 'announcements' | 'team' | 'speakers' | 'partners' | 'peers'
+
+export interface CommunityReply {
+  id: string
+  authorId: string
+  authorName: string
+  authorRoleLabel: string
+  body: string
+  createdAt: string
+}
+
+export interface CommunityPost {
+  id: string
+  channel: CommunityChannel
+  authorId: string
+  authorName: string
+  authorRoleLabel: string
+  authorCompany: string
+  title: string
+  body: string
+  tags: string[]
+  createdAt: string
+  replies: CommunityReply[]
+}
+
+export interface DirectMessage {
+  id: string
+  participantId: string
+  senderId: string
+  senderName: string
+  senderRole: UserRole
+  body: string
+  createdAt: string
+}
+
+export interface FinalSurveySubmission {
+  participantId: string
+  submittedAt: string
+  overallRating: number
+  curriculumScore: number
+  mentoringScore: number
+  workshopsScore: number
+  platformUsabilityScore: number
+  mostValuableWeek: string
+  keyMilestonesAchieved: string
+  wouldRecommendNps: number
+  testimonialConsent: boolean
+  additionalComments: string
+}
+
+export interface SystemSettings {
+  cohortName: string
+  referenceDateOverride: string | null // YYYY-MM-DD override for testing Day tiles in review calls
+  termsVersion: string
+  updatedAt: string
+}
+
+export interface AcceleratorDatabase {
+  settings: SystemSettings
+  participants: Participant[]
+  weeks: ProgramWeek[]
+  weekRecords: ParticipantWeekRecord[]
+  calendarEvents: CalendarEvent[]
+  bookings: ParticipantBooking[]
+  communityPosts: CommunityPost[]
+  directMessages: DirectMessage[]
+  finalSurveys: FinalSurveySubmission[]
+}
+
+// Computed Tile representation for UI
+export type TileKind = 'day' | 'core' | 'opt_in'
+
+export interface ProgressTile {
+  key: string // e.g., "1D-mon", "1DD", "1BM*", ...
+  code: string // e.g., "1D", "1DD", "1BM*", "1M*", "1SA", "1BW", "1W", "1R"
+  kind: TileKind
+  countedInPercent: boolean
+  dayGroup: 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Following Tuesday'
+  label: string
+  description: string
+  dueDate: string // YYYY-MM-DD
+  completed: boolean
+  isToday: boolean
+  completedAt: string | null
+  actionAnchor?: string
+}
+
+export interface WeekProgressSummary {
+  weekNumber: number
+  tiles: ProgressTile[]
+  completedCoreCount: number
+  totalCoreCount: number // Always 5 (DD, SA, BW, W, R)
+  percent: number // 0..100 (100% when all 5 core activities completed; BM* & M* excluded)
+  completedDayCount: number
+  totalDayCount: number // Always 6
+  optInCompletedCount: number
+}

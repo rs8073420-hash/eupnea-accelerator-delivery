@@ -1,0 +1,133 @@
+import { NextResponse } from 'next/server'
+import { getCurrentParticipant } from '@/lib/auth'
+import { readDb, sanitizeParticipant, updateDb } from '@/lib/db'
+import {
+  addDaysIso,
+  computeOverallProgramPercent,
+  getParticipantCurrentWeek,
+  getTodayIso,
+} from '@/lib/progress'
+import { EUPNEA_PARTNERS, GUEST_SPEAKERS } from '@/lib/seed-data'
+
+export async function GET() {
+  const participant = await getCurrentParticipant()
+  if (!participant) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const db = readDb()
+  const referenceDate = getTodayIso(db.settings.referenceDateOverride)
+  const overall = computeOverallProgramPercent(participant, db.weekRecords, referenceDate)
+  const currentWeek = getParticipantCurrentWeek(participant, referenceDate)
+
+  const weeks = db.weeks.map((week, idx) => {
+    const record =
+      db.weekRecords.find(
+        (r) => r.participantId === participant.id && r.weekNumber === week.weekNumber
+      ) ?? null
+    return {
+      ...week,
+      record,
+      progress: overall.weeks[idx],
+      weekStartDate: addDaysIso(participant.startDate, (week.weekNumber - 1) * 7),
+    }
+  })
+
+  const calendarEvents = db.calendarEvents
+    .map((evt) => ({
+      ...evt,
+      resolvedDate: evt.date ?? addDaysIso(participant.startDate, evt.dayOffsetFromStart),
+    }))
+    .sort((a, b) => a.resolvedDate.localeCompare(b.resolvedDate) || a.startTime.localeCompare(b.startTime))
+
+  const bookings = db.bookings.filter((b) => b.participantId === participant.id)
+  const directMessages = db.directMessages.filter((m) => m.participantId === participant.id)
+  const finalSurvey = db.finalSurveys.find((s) => s.participantId === participant.id) ?? null
+
+  const peers = db.participants
+    .filter((p) => p.role === 'founder')
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      title: p.title,
+      company: p.company,
+      sector: p.sector,
+      stage: p.stage,
+      cohort: p.cohort,
+      bio: p.bio,
+    }))
+
+  const payload: Record<string, unknown> = {
+    participant: sanitizeParticipant(participant),
+    settings: db.settings,
+    referenceDate,
+    currentWeek,
+    overallProgress: {
+      overallPercent: overall.overallPercent,
+      completedWeeksCount: overall.completedWeeksCount,
+    },
+    weeks,
+    calendarEvents,
+    bookings,
+    communityPosts: db.communityPosts,
+    directMessages,
+    finalSurvey,
+    peers,
+    partners: EUPNEA_PARTNERS,
+    guestSpeakers: GUEST_SPEAKERS,
+  }
+
+  if (participant.role === 'admin') {
+    const founders = db.participants.filter((p) => p.role === 'founder')
+    payload.adminData = {
+      founders: founders.map((f) => {
+        const founderProgress = computeOverallProgramPercent(f, db.weekRecords, referenceDate)
+        return {
+          ...sanitizeParticipant(f),
+          currentWeek: getParticipantCurrentWeek(f, referenceDate),
+          overallPercent: founderProgress.overallPercent,
+          completedWeeksCount: founderProgress.completedWeeksCount,
+          weekSummaries: founderProgress.weeks,
+        }
+      }),
+      allWeekRecords: db.weekRecords,
+      allBookings: db.bookings,
+      allDirectMessages: db.directMessages,
+      allFinalSurveys: db.finalSurveys,
+    }
+  }
+
+  return NextResponse.json(payload)
+}
+
+export async function PATCH(request: Request) {
+  const participant = await getCurrentParticipant()
+  if (!participant) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const body = (await request.json()) as {
+    action?: 'accept_terms' | 'complete_orientation' | 'update_profile'
+    bio?: string
+    title?: string
+    sector?: string
+  }
+
+  const now = new Date().toISOString()
+
+  updateDb((db) => {
+    const target = db.participants.find((p) => p.id === participant.id)
+    if (!target) return
+    if (body.action === 'accept_terms') {
+      target.termsAcceptedAt = target.termsAcceptedAt ?? now
+    } else if (body.action === 'complete_orientation') {
+      target.orientationCompletedAt = target.orientationCompletedAt ?? now
+    } else if (body.action === 'update_profile') {
+      if (typeof body.bio === 'string') target.bio = body.bio.trim()
+      if (typeof body.title === 'string' && body.title.trim()) target.title = body.title.trim()
+      if (typeof body.sector === 'string' && body.sector.trim()) target.sector = body.sector.trim()
+    }
+  })
+
+  return NextResponse.json({ ok: true })
+}

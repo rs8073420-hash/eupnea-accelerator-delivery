@@ -1,0 +1,86 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { createInitialDatabase } from './seed-data'
+import type { AcceleratorDatabase, Participant, ParticipantWeekRecord } from './types'
+
+const DATA_DIR = path.join(process.cwd(), 'data')
+const DB_PATH = path.join(DATA_DIR, 'accelerator-db.json')
+export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads')
+
+function ensureDirectories() {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true })
+  }
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true })
+  }
+}
+
+export function readDb(): AcceleratorDatabase {
+  ensureDirectories()
+  if (!fs.existsSync(DB_PATH)) {
+    const initial = createInitialDatabase()
+    fs.writeFileSync(DB_PATH, JSON.stringify(initial, null, 2), 'utf-8')
+    return initial
+  }
+  try {
+    const raw = fs.readFileSync(DB_PATH, 'utf-8')
+    return JSON.parse(raw) as AcceleratorDatabase
+  } catch {
+    const fallback = createInitialDatabase()
+    fs.writeFileSync(DB_PATH, JSON.stringify(fallback, null, 2), 'utf-8')
+    return fallback
+  }
+}
+
+export function writeDb(db: AcceleratorDatabase): void {
+  ensureDirectories()
+  const tmpPath = `${DB_PATH}.tmp`
+  fs.writeFileSync(tmpPath, JSON.stringify(db, null, 2), 'utf-8')
+  fs.renameSync(tmpPath, DB_PATH)
+}
+
+export function updateDb<T>(mutator: (db: AcceleratorDatabase) => T): T {
+  const db = readDb()
+  const result = mutator(db)
+  writeDb(db)
+  return result
+}
+
+export function getOrCreateWeekRecord(
+  db: AcceleratorDatabase,
+  participantId: string,
+  weekNumber: number
+): ParticipantWeekRecord {
+  let rec = db.weekRecords.find(
+    (r) => r.participantId === participantId && r.weekNumber === weekNumber
+  )
+  if (!rec) {
+    rec = {
+      participantId,
+      weekNumber,
+      downloadedMaterialIds: [],
+      ddCompletedAt: null,
+      bmBookedAt: null,
+      bmSlotId: null,
+      mAttended: false,
+      mAttendedAt: null,
+      saSubmittedAt: null,
+      bwBookedAt: null,
+      wAttended: false,
+      wAttendedAt: null,
+      rPublishedAt: null,
+      recommendation: null,
+      questionnaireResponse: null,
+      submissions: [],
+      feedback: null,
+    }
+    db.weekRecords.push(rec)
+  }
+  return rec
+}
+
+export function sanitizeParticipant(p: Participant): Omit<Participant, 'accessCode'> {
+  const { accessCode: _omit, ...rest } = p
+  return rest
+}
