@@ -147,6 +147,7 @@ export interface CalendarEvent {
   description: string
   locationOrLink: string
   bookable: boolean
+  sessionFormat?: 'qa' | 'one_on_one'
 }
 
 export interface ParticipantBooking {
@@ -160,8 +161,40 @@ export interface ParticipantBooking {
   timeLabel: string
   hostName: string
   topicNotes: string
-  status: 'Confirmed' | 'Attended' | 'Cancelled'
+  status: 'PendingConfirmation' | 'Confirmed' | 'Attended' | 'Cancelled'
   createdAt: string
+}
+
+export interface GuestSpeakerAnnouncement {
+  id: string
+  name: string
+  role: string
+  topic: string
+  weekFocus: number | null
+  sessionDate: string
+  timeLabel: string
+  bio: string
+  sessionFormat: 'qa' | 'one_on_one'
+  meetingLink?: string
+  releasedAt: string
+}
+
+export interface PartnerSupportRequest {
+  id: string
+  participantId: string
+  supportAreas: string[]
+  otherSpecify: string
+  notes: string
+  submittedAt: string
+}
+
+export interface PartnerInterestExpression {
+  id: string
+  participantId: string
+  partnerId: string
+  partnerName: string
+  note: string
+  expressedAt: string
 }
 
 export type CommunityChannel = 'announcements' | 'team' | 'speakers' | 'partners' | 'peers'
@@ -218,6 +251,8 @@ export interface SystemSettings {
   cohortName: string
   referenceDateOverride: string | null // YYYY-MM-DD override for testing Day tiles in review calls
   termsVersion: string
+  workshopBookingLink: string
+  mentoringBookingLink: string
   updatedAt: string
 }
 
@@ -231,6 +266,9 @@ export interface AcceleratorDatabase {
   communityPosts: CommunityPost[]
   directMessages: DirectMessage[]
   finalSurveys: FinalSurveySubmission[]
+  guestSpeakers: GuestSpeakerAnnouncement[]
+  partnerSupportRequests: PartnerSupportRequest[]
+  partnerInterests: PartnerInterestExpression[]
 }
 
 // Computed Tile representation for UI

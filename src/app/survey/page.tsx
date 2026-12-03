@@ -15,7 +15,7 @@ function SurveyContent() {
   const [mentoringScore, setMentoringScore] = useState(5)
   const [workshopsScore, setWorkshopsScore] = useState(5)
   const [platformUsabilityScore, setPlatformUsabilityScore] = useState(5)
-  const [mostValuableWeek, setMostValuableWeek] = useState('Week 1: Strategic Foundation & Value Architecture')
+  const [mostValuableWeek, setMostValuableWeek] = useState('Week 1: Discovery & Diagnostics')
   const [keyMilestonesAchieved, setKeyMilestonesAchieved] = useState('')
   const [wouldRecommendNps, setWouldRecommendNps] = useState(9)
   const [testimonialConsent, setTestimonialConsent] = useState(true)

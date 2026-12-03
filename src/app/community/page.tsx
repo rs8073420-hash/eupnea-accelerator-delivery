@@ -26,6 +26,7 @@ import {
 } from '@/components/filter-panel'
 import { matchesSearch } from '@/lib/filters'
 import { formatShortDate } from '@/lib/progress'
+import { PARTNER_SUPPORT_AREAS, PARTNER_SUPPORT_DESCRIPTION } from '@/lib/seed-data'
 import type { CommunityChannel } from '@/lib/types'
 
 type CommunityTab = 'dm' | 'team' | 'speakers' | 'partners' | 'peers'
@@ -68,6 +69,82 @@ function CommunityContent() {
   // Direct message state
   const [dmBody, setDmBody] = useState('')
   const [dmSending, setDmSending] = useState(false)
+
+  // Program Partner Support Form & Express Interest state
+  const [selectedAreas, setSelectedAreas] = useState<string[]>([])
+  const [otherChecked, setOtherChecked] = useState(false)
+  const [otherSpecify, setOtherSpecify] = useState('')
+  const [supportNotes, setSupportNotes] = useState('')
+  const [supportSaving, setSupportSaving] = useState(false)
+  const [supportSavedMsg, setSupportSavedMsg] = useState('')
+  const [interestBusyId, setInterestBusyId] = useState<string | null>(null)
+  const [interestNotice, setInterestNotice] = useState('')
+
+  useEffect(() => {
+    const req = data?.partnerSupportRequest
+    if (!req) return
+    setSelectedAreas(req.supportAreas || [])
+    if (req.otherSpecify) {
+      setOtherChecked(true)
+      setOtherSpecify(req.otherSpecify)
+    }
+    setSupportNotes(req.notes || '')
+  }, [data?.partnerSupportRequest])
+
+  const handleToggleArea = (area: string) => {
+    setSelectedAreas((prev) =>
+      prev.includes(area) ? prev.filter((a) => a !== area) : [...prev, area]
+    )
+  }
+
+  const handleSubmitPartnerSupport = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSupportSaving(true)
+    setSupportSavedMsg('')
+    try {
+      const res = await fetch('/api/community', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'submit_partner_support',
+          supportAreas: selectedAreas,
+          otherSpecify: otherChecked ? otherSpecify : '',
+          notes: supportNotes,
+        }),
+      })
+      const json = (await res.json()) as { error?: string }
+      if (!res.ok) {
+        setSupportSavedMsg(json.error || 'Please select at least one support area.')
+      } else {
+        setSupportSavedMsg('Partner support request saved and sent to Sree & our team.')
+        await refresh()
+      }
+    } finally {
+      setSupportSaving(false)
+    }
+  }
+
+  const handleExpressPartnerInterest = async (partnerId: string, partnerName: string) => {
+    setInterestBusyId(partnerId)
+    setInterestNotice('')
+    try {
+      const res = await fetch('/api/community', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'express_partner_interest',
+          partnerId,
+          partnerName,
+        }),
+      })
+      if (res.ok) {
+        setInterestNotice(`Your interest to interact with ${partnerName} has been shared with Sree!`)
+        await refresh()
+      }
+    } finally {
+      setInterestBusyId(null)
+    }
+  }
 
   const communityPosts = useMemo(() => data?.communityPosts ?? [], [data?.communityPosts])
   const peersList = useMemo(() => data?.peers ?? [], [data?.peers])
@@ -502,43 +579,221 @@ function CommunityContent() {
       )}
 
       {activeTab === 'speakers' && (
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {filteredSpeakers.map((sp) => (
-            <div key={sp.id} className="min-w-0 rounded-2xl border border-border bg-card p-5 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="rounded-full bg-surface-mist px-2.5 py-0.5 font-mono text-[10px] font-bold text-primary">
-                  Week {sp.weekFocus} · {formatShortDate(sp.sessionDate)}
-                </span>
-                <span className="font-mono text-[11px] text-muted-foreground">{sp.timeLabel}</span>
-              </div>
-              <h2 className="font-serif text-lg font-bold text-foreground">{sp.name}</h2>
-              <p className="text-xs font-semibold text-primary">{sp.role}</p>
-              <p className="text-xs font-bold text-foreground">Topic: {sp.topic}</p>
-              <p className="text-xs leading-relaxed text-muted-foreground">{sp.bio}</p>
-              <Link href="/calendar" className="inline-flex items-center gap-1.5 pt-1 text-xs font-bold text-teal hover:underline">
-                <CalendarDays className="size-3.5" />
-                Reserve Seat in Calendar →
-              </Link>
+        <section className="space-y-4">
+          <div className="rounded-2xl border border-border bg-card p-5 space-y-2 text-xs">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
+              Guest Speaker Coordination Policy
+            </span>
+            <h2 className="font-serif text-xl font-bold text-foreground">
+              Upcoming &amp; Released Guest Speaker Sessions
+            </h2>
+            <p className="text-muted-foreground leading-relaxed">
+              We do not publish guest speaker details far in advance on the platform. Guest speaker Q&amp;A sessions are announced <strong>1–2 weeks prior</strong>, creating a pending attendance confirmation directly inside your <strong>Calendar</strong>. For non-Q&amp;A 1-to-1 sessions, Sree or Panagiotis will message you to agree a convenient time and then add the confirmed meeting to your Calendar.
+            </p>
+          </div>
+
+          {filteredSpeakers.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border bg-card p-6 text-center text-xs text-muted-foreground">
+              No guest speaker sessions have been released yet for your upcoming 1–2 week window. When a session is released, you will see it here and in your Calendar for attendance confirmation.
             </div>
-          ))}
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {filteredSpeakers.map((sp) => (
+                <div key={sp.id} className="min-w-0 rounded-2xl border border-border bg-card p-5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-full bg-surface-mist px-2.5 py-0.5 font-mono text-[10px] font-bold text-primary">
+                      {sp.sessionFormat === 'qa' ? 'Q&A Session' : '1-to-1 Meeting'} · {formatShortDate(sp.sessionDate)}
+                    </span>
+                    <span className="font-mono text-[11px] text-muted-foreground">{sp.timeLabel}</span>
+                  </div>
+                  <h2 className="font-serif text-lg font-bold text-foreground">{sp.name}</h2>
+                  <p className="text-xs font-semibold text-primary">{sp.role}</p>
+                  <p className="text-xs font-bold text-foreground">Topic: {sp.topic}</p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">{sp.bio}</p>
+                  <Link href="/calendar" className="inline-flex items-center gap-1.5 pt-1 text-xs font-bold text-teal hover:underline">
+                    <CalendarDays className="size-3.5" />
+                    Confirm Attendance / View in Calendar →
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
 
       {activeTab === 'partners' && (
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredPartners.map((p) => (
-            <div key={p.id} className="min-w-0 rounded-2xl border border-border bg-card p-5 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-serif text-lg font-bold text-foreground">{p.name}</h2>
-                <span className="rounded-full bg-surface-stone px-2 py-0.5 text-[10px] font-semibold">
-                  {p.category}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">{p.description}</p>
-              <p className="text-xs font-semibold text-foreground">Perks: {p.perks}</p>
-              <p className="font-mono text-[11px] text-teal">{p.contactLead} · {p.officeHours}</p>
+        <section className="space-y-6">
+          {/* Exact Partner Overview Description + Partner Support Needs Form */}
+          <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-4 shadow-xs">
+            <div className="space-y-2">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
+                Program Partners &amp; GTM Support
+              </span>
+              <h2 className="font-serif text-xl font-bold text-foreground">
+                Request Support From Our Program Partners
+              </h2>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {PARTNER_SUPPORT_DESCRIPTION}
+              </p>
             </div>
-          ))}
+
+            <form onSubmit={handleSubmitPartnerSupport} className="space-y-4 border-t border-border pt-4">
+              <div>
+                <p className="mb-2 text-xs font-bold text-foreground">
+                  Select the areas where your startup needs support from a program partner:
+                </p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  {PARTNER_SUPPORT_AREAS.map((area) => {
+                    const checked = selectedAreas.includes(area)
+                    return (
+                      <label
+                        key={area}
+                        className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs font-medium transition-colors ${
+                          checked
+                            ? 'border-primary bg-surface-mist/60 text-foreground'
+                            : 'border-border bg-background/60 text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => handleToggleArea(area)}
+                          className="rounded border-border text-primary"
+                        />
+                        <span>{area}</span>
+                      </label>
+                    )
+                  })}
+                  <label
+                    className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs font-medium transition-colors ${
+                      otherChecked
+                        ? 'border-primary bg-surface-mist/60 text-foreground'
+                        : 'border-border bg-background/60 text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={otherChecked}
+                      onChange={(e) => setOtherChecked(e.target.checked)}
+                      className="rounded border-border text-primary"
+                    />
+                    <span>Other (Specify)</span>
+                  </label>
+                </div>
+              </div>
+
+              {otherChecked && (
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-foreground">
+                    Other (Specify) — Describe the specific support area needed
+                  </label>
+                  <input
+                    type="text"
+                    required={otherChecked}
+                    value={otherSpecify}
+                    onChange={(e) => setOtherSpecify(e.target.value)}
+                    placeholder="Specify any other partner or GTM support area..."
+                    className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-foreground">
+                  Additional Context / Timeline (Optional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={supportNotes}
+                  onChange={(e) => setSupportNotes(e.target.value)}
+                  placeholder="Any target launch dates, regional office needs, team hiring locations, or banking/CRM requirements..."
+                  className="w-full rounded-xl border border-border bg-background p-3 text-xs text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={supportSaving}
+                  className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-60 cursor-pointer"
+                >
+                  <Handshake className="size-3.5" />
+                  {supportSaving ? 'Submitting...' : 'Submit Partner Support Request'}
+                </button>
+                {supportSavedMsg && (
+                  <span className="text-xs font-bold text-teal">{supportSavedMsg}</span>
+                )}
+              </div>
+            </form>
+          </div>
+
+          {/* Exact Heading + Key Partner Logos, Descriptions & Express Interest Button */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-serif text-xl font-bold text-foreground">
+                Some of our key program partners are
+              </h2>
+              {interestNotice && (
+                <span className="rounded-full bg-teal/15 px-3 py-1 text-xs font-bold text-teal">
+                  {interestNotice}
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {filteredPartners.map((p) => {
+                const alreadyExpressed = (data.partnerInterests ?? []).some(
+                  (i) => i.partnerId === p.id
+                )
+                return (
+                  <div
+                    key={p.id}
+                    className="min-w-0 rounded-2xl border border-border bg-card p-5 flex flex-col justify-between space-y-4 shadow-xs"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="rounded-lg bg-white px-2.5 py-1.5 border border-border/70">
+                          <img
+                            src={p.logoUrl}
+                            alt={`${p.name} logo`}
+                            className="h-7 w-auto object-contain"
+                          />
+                        </div>
+                        <span className="rounded-full bg-surface-stone px-2.5 py-0.5 text-[10px] font-semibold text-foreground">
+                          {p.category}
+                        </span>
+                      </div>
+
+                      <h3 className="font-serif text-lg font-bold text-foreground">{p.name}</h3>
+                      <p className="text-xs text-muted-foreground leading-relaxed">{p.description}</p>
+                      <p className="text-xs font-semibold text-foreground">Support Focus: {p.perks}</p>
+                      <p className="font-mono text-[11px] text-teal">
+                        {p.contactLead} · {p.officeHours}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={interestBusyId === p.id}
+                      onClick={() => void handleExpressPartnerInterest(p.id, p.name)}
+                      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition cursor-pointer ${
+                        alreadyExpressed
+                          ? 'border border-teal bg-surface-sage text-teal'
+                          : 'bg-primary text-primary-foreground hover:opacity-90'
+                      }`}
+                    >
+                      <Handshake className="size-3.5" />
+                      {interestBusyId === p.id
+                        ? 'Sending...'
+                        : alreadyExpressed
+                          ? `Interest Expressed (${p.name}) ✓`
+                          : `Express Interest to Interact with ${p.name}`}
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
         </section>
       )}
 

@@ -10,13 +10,24 @@ export async function POST(request: Request) {
   }
 
   const body = (await request.json()) as {
-    action?: 'create_post' | 'reply_post' | 'send_dm'
+    action?:
+      | 'create_post'
+      | 'reply_post'
+      | 'send_dm'
+      | 'submit_partner_support'
+      | 'express_partner_interest'
     channel?: CommunityChannel
     title?: string
     body?: string
     tags?: string[]
     postId?: string
     targetParticipantId?: string
+    supportAreas?: string[]
+    otherSpecify?: string
+    notes?: string
+    partnerId?: string
+    partnerName?: string
+    note?: string
   }
 
   const now = new Date().toISOString()
@@ -95,6 +106,65 @@ export async function POST(request: Request) {
         body: content,
         createdAt: now,
       })
+    })
+    return NextResponse.json({ ok: true })
+  }
+
+  if (body.action === 'submit_partner_support') {
+    const areas = Array.isArray(body.supportAreas)
+      ? body.supportAreas.map((a) => String(a).trim()).filter(Boolean)
+      : []
+    const otherSpecify = String(body.otherSpecify || '').trim()
+    const notes = String(body.notes || '').trim()
+
+    if (areas.length === 0 && !otherSpecify) {
+      return NextResponse.json(
+        { error: 'Please select at least one support area or specify under Other.' },
+        { status: 400 }
+      )
+    }
+
+    updateDb((db) => {
+      db.partnerSupportRequests = db.partnerSupportRequests.filter(
+        (r) => r.participantId !== participant.id
+      )
+      db.partnerSupportRequests.unshift({
+        id: `psup-${Date.now()}`,
+        participantId: participant.id,
+        supportAreas: areas,
+        otherSpecify,
+        notes,
+        submittedAt: now,
+      })
+    })
+    return NextResponse.json({ ok: true })
+  }
+
+  if (body.action === 'express_partner_interest') {
+    const partnerId = String(body.partnerId || '').trim()
+    const partnerName = String(body.partnerName || '').trim()
+    const note = String(body.note || '').trim()
+    if (!partnerId || !partnerName) {
+      return NextResponse.json({ error: 'Partner details are required.' }, { status: 400 })
+    }
+
+    updateDb((db) => {
+      const existing = db.partnerInterests.find(
+        (i) => i.participantId === participant.id && i.partnerId === partnerId
+      )
+      if (existing) {
+        existing.note = note || existing.note
+        existing.expressedAt = now
+      } else {
+        db.partnerInterests.unshift({
+          id: `pint-${Date.now()}`,
+          participantId: participant.id,
+          partnerId,
+          partnerName,
+          note: note || `Requested interaction with ${partnerName}`,
+          expressedAt: now,
+        })
+      }
     })
     return NextResponse.json({ ok: true })
   }

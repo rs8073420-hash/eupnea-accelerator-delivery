@@ -21,7 +21,7 @@ import {
 import { PortalShell } from '@/components/portal-shell'
 import { usePortal } from '@/components/portal-context'
 import { CoreProgressBar } from '@/components/core-progress-bar'
-import { formatFullDate, formatShortDate } from '@/lib/progress'
+import { addDaysIso, formatFullDate, formatShortDate } from '@/lib/progress'
 
 function WeekDetailContent() {
   const params = useParams<{ weekNumber: string }>()
@@ -45,8 +45,10 @@ function WeekDetailContent() {
 
   // Mentoring & Workshop booking state
   const [selectedSlotId, setSelectedSlotId] = useState('')
+  const [selectedMentoringDate, setSelectedMentoringDate] = useState('')
   const [mentorNotes, setMentorNotes] = useState('')
   const [bookingBusy, setBookingBusy] = useState(false)
+  const [bookingMsg, setBookingMsg] = useState('')
 
   // Feedback state
   const [matRating, setMatRating] = useState(5)
@@ -203,17 +205,29 @@ function WeekDetailContent() {
 
   const handleBookMentoring = async () => {
     setBookingBusy(true)
+    setBookingMsg('')
     try {
-      await fetch(`/api/weeks/${week.weekNumber}`, {
+      const slotObj = week.mentoringSlots.find((s) => s.id === selectedSlotId)
+      const defaultDayDate = slotObj?.dayLabel.toLowerCase().includes('thu')
+        ? addDaysIso(week.weekStartDate, 3)
+        : addDaysIso(week.weekStartDate, 2)
+      const res = await fetch(`/api/weeks/${week.weekNumber}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'book_mentoring',
           slotId: selectedSlotId,
+          selectedDate: selectedMentoringDate || defaultDayDate,
           topicNotes: mentorNotes,
         }),
       })
-      await refresh()
+      const json = (await res.json()) as { error?: string }
+      if (!res.ok) {
+        setBookingMsg(json.error || 'Could not book mentoring slot.')
+      } else {
+        setBookingMsg('Mentoring session confirmed on scheduled Wednesday/Thursday.')
+        await refresh()
+      }
     } finally {
       setBookingBusy(false)
     }
@@ -221,13 +235,24 @@ function WeekDetailContent() {
 
   const handleBookWorkshop = async () => {
     setBookingBusy(true)
+    setBookingMsg('')
     try {
-      await fetch(`/api/weeks/${week.weekNumber}`, {
+      const fridayIso = addDaysIso(week.weekStartDate, 4)
+      const res = await fetch(`/api/weeks/${week.weekNumber}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'book_workshop' }),
+        body: JSON.stringify({
+          action: 'book_workshop',
+          selectedDate: fridayIso,
+        }),
       })
-      await refresh()
+      const json = (await res.json()) as { error?: string }
+      if (!res.ok) {
+        setBookingMsg(json.error || 'Could not confirm workshop booking.')
+      } else {
+        setBookingMsg(`Friday Workshop (${formatShortDate(fridayIso)}) seat confirmed!`)
+        await refresh()
+      }
     } finally {
       setBookingBusy(false)
     }
@@ -331,6 +356,7 @@ function WeekDetailContent() {
         {/* Sticky Quick Jump Pills */}
         <div className="flex flex-wrap gap-2 border-t border-border/70 pt-4">
           {[
+            { href: '#week-schedule', label: 'Schedule & Deadlines' },
             { href: '#downloads', label: '1. Downloads' },
             { href: '#questionnaire', label: '2. Questionnaire' },
             { href: '#assignment', label: '3. Weekly Assignment' },
@@ -346,6 +372,46 @@ function WeekDetailContent() {
               {pill.label}
             </a>
           ))}
+        </div>
+      </section>
+
+      {/* Week Schedule & Deadlines (Moved directly into each week per Panagiotis) */}
+      <section id="week-schedule" className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
+              Week {week.weekNumber} Timeline
+            </p>
+            <h2 className="font-serif text-xl font-bold text-foreground">
+              Week {week.weekNumber} Schedule &amp; Deadlines
+            </h2>
+          </div>
+          <span className="rounded-full bg-surface-stone px-3 py-1 font-mono text-[11px] text-foreground">
+            {formatShortDate(week.weekStartDate)} – {formatShortDate(addDaysIso(week.weekStartDate, 8))}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
+          {data.calendarEvents
+            .filter((e) => e.weekNumber === week.weekNumber)
+            .map((evt) => (
+              <div
+                key={evt.id}
+                className="min-w-0 rounded-xl border border-border/80 bg-background/60 p-3.5 text-xs space-y-1.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="rounded bg-surface-mist px-2 py-0.5 font-mono text-[10px] font-bold text-primary">
+                    {formatShortDate(evt.resolvedDate)} · {evt.startTime} GMT
+                  </span>
+                  <span className="rounded-full border border-border px-2 py-0.5 text-[10px] capitalize text-muted-foreground">
+                    {evt.category.replace('_', ' ')}
+                  </span>
+                </div>
+                <p className="font-bold text-foreground">{evt.title}</p>
+                <p className="text-[11px] leading-relaxed text-muted-foreground">{evt.description}</p>
+                <p className="text-[10px] font-mono text-muted-foreground">Host: {evt.host}</p>
+              </div>
+            ))}
         </div>
       </section>
 
@@ -477,13 +543,13 @@ function WeekDetailContent() {
       </section>
 
       {/* Weekly Bookings & Attendance (BM*, M*, BW, W) */}
-      <section id="sessions" className="grid gap-5 lg:grid-cols-2">
-        {/* Opt-in Mentoring */}
-        <div className="rounded-2xl border border-border bg-card p-6 space-y-4 shadow-xs">
+      <section id="sessions" className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {/* Opt-in Mentoring (Wednesdays & Thursdays ONLY) */}
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-6 space-y-4 shadow-xs">
           <div className="flex items-start justify-between gap-3">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-amber-500 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                {week.weekNumber}BM* &amp; {week.weekNumber}M* · Opt-in (Not counted in %)
+                {week.weekNumber}BM* &amp; {week.weekNumber}M* · Opt-in (Wed / Thu Only)
               </span>
               <h2 className="mt-2 font-serif text-xl font-bold text-foreground">
                 Weekly Mentoring Session
@@ -497,36 +563,77 @@ function WeekDetailContent() {
           </div>
 
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Book an optional 45-minute 1-to-1 clinic normally by Tuesday. Skipping mentoring does not affect your 100% core progress score.
+            Mentoring sessions may only be booked on <strong>Wednesdays and Thursdays</strong> based on your program schedule (Wed{' '}
+            {formatShortDate(addDaysIso(week.weekStartDate, 2))} or Thu{' '}
+            {formatShortDate(addDaysIso(week.weekStartDate, 3))}). Skipping opt-in mentoring does not affect your 100% score.
           </p>
 
+          <div className="rounded-xl border border-primary/25 bg-surface-mist/50 p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-foreground">Sree’s Mentoring Scheduling Link (Wed &amp; Thu Only)</span>
+            <a
+              href={data.settings.mentoringBookingLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-bold text-primary hover:underline"
+            >
+              Open Mentoring Booking Link
+              <ExternalLink className="size-3" />
+            </a>
+          </div>
+
           <div className="space-y-2">
-            {week.mentoringSlots.map((slot) => (
-              <label
-                key={slot.id}
-                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-xs transition-colors ${
-                  selectedSlotId === slot.id
-                    ? 'border-primary bg-surface-mist/50'
-                    : 'border-border bg-background/50 hover:bg-muted/50'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name={`mentoring-slot-${week.weekNumber}`}
-                  checked={selectedSlotId === slot.id}
-                  onChange={() => setSelectedSlotId(slot.id)}
-                  className="mt-0.5"
-                />
-                <div className="space-y-0.5">
-                  <p className="font-bold text-foreground">
-                    {slot.dayLabel} · {slot.timeLabel} — {slot.mentorName}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {slot.mentorRole} · {slot.topicFocus}
-                  </p>
-                </div>
-              </label>
-            ))}
+            {week.mentoringSlots.map((slot) => {
+              const slotIso = slot.dayLabel.toLowerCase().includes('thu')
+                ? addDaysIso(week.weekStartDate, 3)
+                : addDaysIso(week.weekStartDate, 2)
+              return (
+                <label
+                  key={slot.id}
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-xs transition-colors ${
+                    selectedSlotId === slot.id
+                      ? 'border-primary bg-surface-mist/50'
+                      : 'border-border bg-background/50 hover:bg-muted/50'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name={`mentoring-slot-${week.weekNumber}`}
+                    checked={selectedSlotId === slot.id}
+                    onChange={() => {
+                      setSelectedSlotId(slot.id)
+                      setSelectedMentoringDate(slotIso)
+                    }}
+                    className="mt-0.5"
+                  />
+                  <div className="space-y-0.5">
+                    <p className="font-bold text-foreground">
+                      {slot.dayLabel} ({formatShortDate(slotIso)}) · {slot.timeLabel} — {slot.mentorName}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {slot.mentorRole} · {slot.topicFocus}
+                    </p>
+                  </div>
+                </label>
+              )
+            })}
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-semibold text-foreground">
+              Allowed Mentoring Date (Wednesday or Thursday Only)
+            </label>
+            <select
+              value={selectedMentoringDate || addDaysIso(week.weekStartDate, 2)}
+              onChange={(e) => setSelectedMentoringDate(e.target.value)}
+              className="w-full rounded-xl border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
+            >
+              <option value={addDaysIso(week.weekStartDate, 2)}>
+                Wednesday · {formatFullDate(addDaysIso(week.weekStartDate, 2))}
+              </option>
+              <option value={addDaysIso(week.weekStartDate, 3)}>
+                Thursday · {formatFullDate(addDaysIso(week.weekStartDate, 3))}
+              </option>
+            </select>
           </div>
 
           <input
@@ -546,15 +653,16 @@ function WeekDetailContent() {
             <CalendarCheck2 className="size-3.5" />
             {record?.bmBookedAt ? 'Update Mentoring Slot' : `Book Opt-in Mentoring (${week.weekNumber}BM*)`}
           </button>
+          {bookingMsg && <p className="text-xs font-semibold text-teal">{bookingMsg}</p>}
         </div>
 
-        {/* Friday Workshop */}
-        <div className="rounded-2xl border border-border bg-card p-6 flex flex-col justify-between space-y-4 shadow-xs">
+        {/* Friday Workshop (Scheduled Fridays ONLY) */}
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-6 flex flex-col justify-between space-y-4 shadow-xs">
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-mist px-2.5 py-0.5 font-mono text-[10px] font-bold text-primary">
-                  {week.weekNumber}BW (Book Thu) &amp; {week.weekNumber}W (Attend Fri)
+                  {week.weekNumber}BW (Fridays Only Schedule) &amp; {week.weekNumber}W (Attend Fri)
                 </span>
                 <h2 className="mt-2 font-serif text-xl font-bold text-foreground">
                   {week.workshop.title}
@@ -575,9 +683,23 @@ function WeekDetailContent() {
               {week.workshop.summary}
             </p>
 
+            <div className="rounded-xl border border-primary/25 bg-surface-mist/50 p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-foreground">Sree’s Workshop Scheduling Link (Fridays Only)</span>
+              <a
+                href={data.settings.workshopBookingLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-bold text-primary hover:underline"
+              >
+                Open Workshop Booking Link
+                <ExternalLink className="size-3" />
+              </a>
+            </div>
+
             <div className="rounded-xl border border-border/80 bg-background/60 p-3.5 text-xs space-y-1">
               <p>
-                <strong className="text-foreground">Schedule:</strong> {week.workshop.timeLabel}
+                <strong className="text-foreground">Scheduled Friday Date:</strong>{' '}
+                {formatFullDate(addDaysIso(week.weekStartDate, 4))} ({week.workshop.timeLabel})
               </p>
               <p>
                 <strong className="text-foreground">Facilitator:</strong> {week.workshop.facilitator}
@@ -597,7 +719,7 @@ function WeekDetailContent() {
                 className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-60"
               >
                 <CalendarCheck2 className="size-3.5" />
-                Confirm Friday Workshop Seat ({week.weekNumber}BW)
+                Confirm Friday {formatShortDate(addDaysIso(week.weekStartDate, 4))} Seat ({week.weekNumber}BW)
               </button>
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-teal/15 px-3.5 py-2 text-xs font-bold text-teal">

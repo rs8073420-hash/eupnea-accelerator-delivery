@@ -115,6 +115,20 @@ function AdminContent() {
   const [dmReplyTarget, setDmReplyTarget] = useState('')
   const [dmReplyBody, setDmReplyBody] = useState('')
 
+  // Sree Separate Booking Links & Guest Speaker release state
+  const [wsLink, setWsLink] = useState('')
+  const [mtLink, setMtLink] = useState('')
+  const [linksSavedMsg, setLinksSavedMsg] = useState('')
+  const [spkName, setSpkName] = useState('')
+  const [spkRole, setSpkRole] = useState('')
+  const [spkTopic, setSpkTopic] = useState('')
+  const [spkDate, setSpkDate] = useState('2026-12-17')
+  const [spkStart, setSpkStart] = useState('16:00')
+  const [spkEnd, setSpkEnd] = useState('17:00')
+  const [spkTarget, setSpkTarget] = useState('all')
+  const [spkFormat, setSpkFormat] = useState<'qa' | 'one_on_one'>('qa')
+  const [spkMsgText, setSpkMsgText] = useState('')
+
   // Date simulator
   const [simDate, setSimDate] = useState('')
 
@@ -131,6 +145,14 @@ function AdminContent() {
     () => data?.adminData?.allFinalSurveys ?? [],
     [data?.adminData?.allFinalSurveys]
   )
+  const allPartnerRequests = data?.adminData?.allPartnerSupportRequests ?? []
+  const allPartnerInterests = data?.adminData?.allPartnerInterests ?? []
+
+  useEffect(() => {
+    if (!data?.settings) return
+    setWsLink(data.settings.workshopBookingLink || '')
+    setMtLink(data.settings.mentoringBookingLink || '')
+  }, [data?.settings])
   const weeksCatalog = useMemo(() => data?.weeks ?? [], [data?.weeks])
 
   const surveyFounderIds = useMemo(
@@ -562,6 +584,94 @@ function AdminContent() {
       setMatDesc('')
       setMatFile(null)
       setCurrMsg(`Added material to Week ${editWeekNum} Downloads.`)
+      await refresh()
+    }
+  }
+
+  const handleSaveBookingLinks = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLinksSavedMsg('')
+    const res = await fetch('/api/admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'update_booking_links',
+        workshopBookingLink: wsLink,
+        mentoringBookingLink: mtLink,
+      }),
+    })
+    if (res.ok) {
+      setLinksSavedMsg('Booking links updated for all founders.')
+      await refresh()
+    }
+  }
+
+  const handleReleaseGuestSpeaker = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSpkMsgText('')
+    if (spkFormat === 'qa') {
+      const res = await fetch('/api/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'release_guest_speaker_qa',
+          name: spkName,
+          role: spkRole || 'Guest Speaker',
+          topic: spkTopic,
+          date: spkDate,
+          startTime: spkStart,
+          endTime: spkEnd,
+          targetParticipantId: spkTarget,
+        }),
+      })
+      if (res.ok) {
+        setSpkMsgText('Released Q&A session — Pending Calendar Confirmation added for founder(s).')
+        setSpkName('')
+        setSpkTopic('')
+        await refresh()
+      }
+    } else {
+      const targetId = spkTarget === 'all' ? founders[0]?.id : spkTarget
+      if (!targetId) return
+      const res = await fetch('/api/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'schedule_agreed_speaker_meeting',
+          targetParticipantId: targetId,
+          name: spkName,
+          role: spkRole || 'Guest Speaker',
+          topic: spkTopic,
+          date: spkDate,
+          startTime: spkStart,
+          endTime: spkEnd,
+        }),
+      })
+      if (res.ok) {
+        setSpkMsgText('Confirmed 1-to-1 Guest Speaker meeting added directly to founder Calendar.')
+        setSpkName('')
+        setSpkTopic('')
+        await refresh()
+      }
+    }
+  }
+
+  const handleSendSpeakerTimeMessage = async () => {
+    const targetId = spkTarget === 'all' ? founders[0]?.id : spkTarget
+    if (!targetId || !spkName.trim()) return
+    const res = await fetch('/api/admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'send_speaker_time_request',
+        targetParticipantId: targetId,
+        name: spkName,
+        topic: spkTopic,
+        proposedTimes: `${spkDate} (${spkStart}–${spkEnd} GMT)`,
+      }),
+    })
+    if (res.ok) {
+      setSpkMsgText('Sent Direct Message proposing convenient Guest Speaker times to founder.')
       await refresh()
     }
   }
@@ -1466,6 +1576,150 @@ function AdminContent() {
                 </button>
               </form>
 
+              {/* Sree Separate Booking Links Manager */}
+              <form
+                onSubmit={handleSaveBookingLinks}
+                className="rounded-2xl border border-border bg-card p-6 space-y-3"
+              >
+                <h2 className="font-serif text-lg font-bold text-foreground">
+                  Sree’s Separate Booking Links (Fridays &amp; Wed/Thu)
+                </h2>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold">
+                    Workshop Booking Link (Specific Fridays Only)
+                  </label>
+                  <input
+                    type="url"
+                    required
+                    value={wsLink}
+                    onChange={(e) => setWsLink(e.target.value)}
+                    className="w-full rounded-xl border border-border bg-background px-3 py-2 font-mono text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold">
+                    Mentoring Booking Link (Wednesdays &amp; Thursdays Only)
+                  </label>
+                  <input
+                    type="url"
+                    required
+                    value={mtLink}
+                    onChange={(e) => setMtLink(e.target.value)}
+                    className="w-full rounded-xl border border-border bg-background px-3 py-2 font-mono text-xs"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground cursor-pointer"
+                  >
+                    Save Booking Links
+                  </button>
+                  {linksSavedMsg && <span className="text-xs font-bold text-teal">{linksSavedMsg}</span>}
+                </div>
+              </form>
+
+              {/* Guest Speaker Release & Agreed 1-to-1 Coordination */}
+              <form
+                onSubmit={handleReleaseGuestSpeaker}
+                className="rounded-2xl border border-border bg-card p-6 space-y-3"
+              >
+                <h2 className="inline-flex items-center gap-2 font-serif text-lg font-bold">
+                  <CalendarPlus className="size-4 text-teal" />
+                  Release Guest Speaker Session (1–2 Weeks Prior)
+                </h2>
+                <p className="text-[11px] text-muted-foreground">
+                  Choose <strong>Q&amp;A Session</strong> to push a Pending Attendance confirmation into founders’ calendars, or use <strong>1-to-1 Meeting</strong> to message a founder for convenient times and book once agreed.
+                </p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <select
+                    value={spkFormat}
+                    onChange={(e) => setSpkFormat(e.target.value as 'qa' | 'one_on_one')}
+                    className="rounded-xl border border-border bg-background px-3 py-2 text-xs"
+                  >
+                    <option value="qa">Q&amp;A Session (Pending Calendar Confirm)</option>
+                    <option value="one_on_one">Non-Q&amp;A 1-to-1 Meeting (Agreed Time)</option>
+                  </select>
+                  <select
+                    value={spkTarget}
+                    onChange={(e) => setSpkTarget(e.target.value)}
+                    className="rounded-xl border border-border bg-background px-3 py-2 text-xs"
+                  >
+                    {spkFormat === 'qa' && <option value="all">All Active Cohort Founders</option>}
+                    {founders.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name} ({f.company})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    required
+                    value={spkName}
+                    onChange={(e) => setSpkName(e.target.value)}
+                    placeholder="Guest Speaker Full Name"
+                    className="rounded-xl border border-border bg-background px-3 py-2 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={spkRole}
+                    onChange={(e) => setSpkRole(e.target.value)}
+                    placeholder="Role / Company"
+                    className="rounded-xl border border-border bg-background px-3 py-2 text-xs"
+                  />
+                </div>
+                <input
+                  type="text"
+                  required
+                  value={spkTopic}
+                  onChange={(e) => setSpkTopic(e.target.value)}
+                  placeholder="Guest Speaker Session Topic..."
+                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
+                />
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="date"
+                    value={spkDate}
+                    onChange={(e) => setSpkDate(e.target.value)}
+                    className="rounded-xl border border-border bg-background px-2.5 py-2 font-mono text-xs"
+                  />
+                  <input
+                    type="time"
+                    value={spkStart}
+                    onChange={(e) => setSpkStart(e.target.value)}
+                    className="rounded-xl border border-border bg-background px-2.5 py-2 font-mono text-xs"
+                  />
+                  <input
+                    type="time"
+                    value={spkEnd}
+                    onChange={(e) => setSpkEnd(e.target.value)}
+                    className="rounded-xl border border-border bg-background px-2.5 py-2 font-mono text-xs"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-teal px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                  >
+                    {spkFormat === 'qa'
+                      ? 'Release Q&A (Add Pending Booking)'
+                      : 'Add Agreed 1-to-1 Booking to Calendar'}
+                  </button>
+                  {spkFormat === 'one_on_one' && (
+                    <button
+                      type="button"
+                      onClick={() => void handleSendSpeakerTimeMessage()}
+                      className="rounded-xl border border-primary bg-surface-mist px-3 py-2 text-xs font-bold text-primary cursor-pointer"
+                    >
+                      Message Founder First
+                    </button>
+                  )}
+                </div>
+                {spkMsgText && <p className="text-xs font-bold text-teal">{spkMsgText}</p>}
+              </form>
+
               <form
                 onSubmit={handleAddCalendarEvent}
                 className="rounded-2xl border border-border bg-card p-6 space-y-3"
@@ -1696,6 +1950,49 @@ function AdminContent() {
                             Final Program Survey · {founder?.name} (Overall {s.overallRating}/5 · NPS {s.wouldRecommendNps}/10)
                           </p>
                           <p className="text-foreground">{s.keyMilestonesAchieved || s.additionalComments}</p>
+                        </div>
+                      )
+                    })}
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Founder Partner Support Requests & Partner Interest Inbox */}
+            <div className="rounded-2xl border border-border bg-card p-6 space-y-3">
+              <h2 className="font-serif text-xl font-bold">
+                Program Partner Support Requests ({allPartnerRequests.length}) &amp; Partner Interests ({allPartnerInterests.length})
+              </h2>
+              <div className="space-y-2 max-h-64 overflow-y-auto pr-1 text-xs">
+                {allPartnerRequests.length === 0 && allPartnerInterests.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-border p-4 text-muted-foreground">
+                    No partner support forms or partner interactions submitted yet.
+                  </p>
+                ) : (
+                  <>
+                    {allPartnerRequests.map((req) => {
+                      const founder = founders.find((f) => f.id === req.participantId)
+                      return (
+                        <div key={req.id} className="rounded-xl border border-primary/25 bg-surface-mist/40 p-3 space-y-1">
+                          <p className="font-bold text-foreground">
+                            GTM Support Areas · {founder?.name} ({founder?.company})
+                          </p>
+                          <p className="text-primary font-semibold">
+                            {req.supportAreas.join(', ')}
+                            {req.otherSpecify ? ` | Other: ${req.otherSpecify}` : ''}
+                          </p>
+                          {req.notes && <p className="text-muted-foreground">{req.notes}</p>}
+                        </div>
+                      )
+                    })}
+                    {allPartnerInterests.map((pi) => {
+                      const founder = founders.find((f) => f.id === pi.participantId)
+                      return (
+                        <div key={pi.id} className="rounded-xl border border-teal/35 bg-surface-sage/40 p-3">
+                          <p className="font-bold text-teal">
+                            Partner Interest: {pi.partnerName} · {founder?.name} ({founder?.company})
+                          </p>
+                          <p className="text-muted-foreground text-[11px]">{pi.note}</p>
                         </div>
                       )
                     })}

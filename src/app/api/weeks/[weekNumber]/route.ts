@@ -96,6 +96,7 @@ export async function POST(
 
   if (action === 'book_mentoring') {
     const slotId = String(body.slotId || '')
+    const requestedDate = typeof body.selectedDate === 'string' ? body.selectedDate.trim() : ''
     const topicNotes = String(body.topicNotes || '').trim()
     const db = readDb()
     const week = db.weeks.find((w) => w.weekNumber === weekNumber)
@@ -105,9 +106,23 @@ export async function POST(
     }
 
     const monday = addDaysIso(participant.startDate, (weekNumber - 1) * 7)
-    const slotDate = slot.dayLabel.toLowerCase().includes('wed')
-      ? addDaysIso(monday, 2)
-      : addDaysIso(monday, 1)
+    const wednesday = addDaysIso(monday, 2)
+    const thursday = addDaysIso(monday, 3)
+
+    const derivedDate = slot.dayLabel.toLowerCase().includes('thu') ? thursday : wednesday
+    const slotDate = requestedDate || derivedDate
+
+    // Strict Wednesday / Thursday schedule validation per Panagiotis specification
+    const utcDay = new Date(`${slotDate}T12:00:00Z`).getUTCDay()
+    if (utcDay !== 3 && utcDay !== 4) {
+      return NextResponse.json(
+        {
+          error:
+            'Mentoring sessions can only be booked on scheduled Wednesdays or Thursdays based on program schedule.',
+        },
+        { status: 400 }
+      )
+    }
 
     updateDb((draft) => {
       const rec = getOrCreateWeekRecord(draft, participant.id, weekNumber)
@@ -130,7 +145,7 @@ export async function POST(
         eventId: `evt-w${weekNumber}-bm-deadline`,
         weekNumber,
         bookingType: 'mentoring',
-        title: `Week ${weekNumber} Mentoring · ${slot.mentorName}`,
+        title: `Week ${weekNumber} Mentoring · ${slot.mentorName} (${utcDay === 3 ? 'Wednesday' : 'Thursday'})`,
         date: slotDate,
         timeLabel: slot.timeLabel,
         hostName: slot.mentorName,
@@ -150,7 +165,19 @@ export async function POST(
     }
     const topicNotes = String(body.topicNotes || '').trim()
     const monday = addDaysIso(participant.startDate, (weekNumber - 1) * 7)
-    const friday = addDaysIso(monday, 4)
+    const scheduledFriday = addDaysIso(monday, 4)
+    const requestedDate = typeof body.selectedDate === 'string' ? body.selectedDate.trim() : scheduledFriday
+
+    // Strict scheduled Friday enforcement per Panagiotis specification
+    const utcDay = new Date(`${requestedDate}T12:00:00Z`).getUTCDay()
+    if (utcDay !== 5 || requestedDate !== scheduledFriday) {
+      return NextResponse.json(
+        {
+          error: `Workshops may only be booked on your scheduled Week ${weekNumber} Friday (${scheduledFriday}).`,
+        },
+        { status: 400 }
+      )
+    }
 
     updateDb((draft) => {
       const rec = getOrCreateWeekRecord(draft, participant.id, weekNumber)
@@ -170,7 +197,7 @@ export async function POST(
           weekNumber,
           bookingType: 'workshop',
           title: week.workshop.title,
-          date: friday,
+          date: scheduledFriday,
           timeLabel: week.workshop.timeLabel,
           hostName: week.workshop.facilitator,
           topicNotes: topicNotes || 'Confirmed Friday Workshop seat',

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 48" fill="none">
+  <rect width="40" height="40" x="4" y="4" rx="10" fill="#9FE870"/>
+  <path d="M13 18L19.5 18L16 24L22 24L18.5 32L31 16L24.5 16L27.5 11L13 18Z" fill="#163300"/>
+  <text x="54" y="31" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" letter-spacing="1.2" fill="#163300">WISE</text>
+</svg>

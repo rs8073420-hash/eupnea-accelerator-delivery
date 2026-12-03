@@ -6,9 +6,12 @@ import type {
   CommunityPost,
   DirectMessage,
   FinalSurveySubmission,
+  GuestSpeakerAnnouncement,
   Participant,
   ParticipantBooking,
   ParticipantWeekRecord,
+  PartnerInterestExpression,
+  PartnerSupportRequest,
   ProgramWeek,
   SystemSettings,
   WeekProgressSummary,
@@ -59,28 +62,24 @@ export interface PortalState {
   partners: Array<{
     id: string
     name: string
+    logoUrl: string
     category: string
     perks: string
     contactLead: string
     officeHours: string
     description: string
   }>
-  guestSpeakers: Array<{
-    id: string
-    name: string
-    role: string
-    topic: string
-    weekFocus: number
-    sessionDate: string
-    timeLabel: string
-    bio: string
-  }>
+  partnerSupportRequest: PartnerSupportRequest | null
+  partnerInterests: PartnerInterestExpression[]
+  guestSpeakers: GuestSpeakerAnnouncement[]
   adminData?: {
     founders: AdminFounderOverview[]
     allWeekRecords: ParticipantWeekRecord[]
     allBookings: ParticipantBooking[]
     allDirectMessages: DirectMessage[]
     allFinalSurveys: FinalSurveySubmission[]
+    allPartnerSupportRequests: PartnerSupportRequest[]
+    allPartnerInterests: PartnerInterestExpression[]
   }
 }
 

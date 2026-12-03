@@ -25,7 +25,17 @@ export function readDb(): AcceleratorDatabase {
   }
   try {
     const raw = fs.readFileSync(DB_PATH, 'utf-8')
-    return JSON.parse(raw) as AcceleratorDatabase
+    const parsed = JSON.parse(raw) as AcceleratorDatabase
+    if (!parsed.settings.workshopBookingLink) {
+      parsed.settings.workshopBookingLink = 'https://calendly.com/sree-eupnea/friday-workshops'
+    }
+    if (!parsed.settings.mentoringBookingLink) {
+      parsed.settings.mentoringBookingLink = 'https://calendly.com/sree-eupnea/mentoring-wed-thu'
+    }
+    if (!Array.isArray(parsed.guestSpeakers)) parsed.guestSpeakers = []
+    if (!Array.isArray(parsed.partnerSupportRequests)) parsed.partnerSupportRequests = []
+    if (!Array.isArray(parsed.partnerInterests)) parsed.partnerInterests = []
+    return parsed
   } catch {
     const fallback = createInitialDatabase()
     fs.writeFileSync(DB_PATH, JSON.stringify(fallback, null, 2), 'utf-8')

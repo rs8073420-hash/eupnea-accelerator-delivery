@@ -10,13 +10,30 @@ export async function POST(request: Request) {
   }
 
   const body = (await request.json()) as {
-    action?: 'book' | 'cancel'
+    action?: 'book' | 'cancel' | 'confirm_pending'
     eventId?: string
     bookingId?: string
+    selectedDate?: string
     topicNotes?: string
   }
 
   const now = new Date().toISOString()
+
+  if (body.action === 'confirm_pending' && body.bookingId) {
+    let found = false
+    updateDb((db) => {
+      const booking = db.bookings.find(
+        (b) => b.id === body.bookingId && b.participantId === participant.id
+      )
+      if (!booking) return
+      found = true
+      booking.status = 'Confirmed'
+    })
+    if (!found) {
+      return NextResponse.json({ error: 'Pending booking not found.' }, { status: 404 })
+    }
+    return NextResponse.json({ ok: true })
+  }
 
   if (body.action === 'cancel' && body.bookingId) {
     updateDb((db) => {
@@ -45,9 +62,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Calendar event not found.' }, { status: 404 })
   }
 
-  const resolvedDate = evt.date ?? addDaysIso(participant.startDate, evt.dayOffsetFromStart)
+  const baseResolvedDate = evt.date ?? addDaysIso(participant.startDate, evt.dayOffsetFromStart)
+  const resolvedDate = body.selectedDate?.trim() || baseResolvedDate
   const bookingType =
-    evt.category === 'mentoring'
+    evt.category === 'mentoring' || evt.id.includes('bm-')
       ? 'mentoring'
       : evt.category === 'workshop' || evt.id.includes('bw-deadline')
         ? 'workshop'
@@ -56,6 +74,26 @@ export async function POST(request: Request) {
           : evt.category === 'partner_clinic'
             ? 'partner_clinic'
             : 'mentoring'
+
+  if (bookingType === 'workshop') {
+    const day = new Date(`${resolvedDate}T12:00:00Z`).getUTCDay()
+    if (day !== 5) {
+      return NextResponse.json(
+        { error: 'Workshops can only be booked on scheduled Fridays.' },
+        { status: 400 }
+      )
+    }
+  }
+
+  if (bookingType === 'mentoring') {
+    const day = new Date(`${resolvedDate}T12:00:00Z`).getUTCDay()
+    if (day !== 3 && day !== 4) {
+      return NextResponse.json(
+        { error: 'Mentoring sessions can only be booked on scheduled Wednesdays or Thursdays.' },
+        { status: 400 }
+      )
+    }
+  }
 
   updateDb((draft) => {
     const existing = draft.bookings.find(

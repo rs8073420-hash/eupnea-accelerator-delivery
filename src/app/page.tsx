@@ -11,210 +11,22 @@ import {
   Compass,
   Download,
   FileCheck2,
-  Filter,
   MessageSquareHeart,
-  RotateCcw,
   Sparkles,
 } from 'lucide-react'
 import { PortalShell } from '@/components/portal-shell'
 import { usePortal } from '@/components/portal-context'
 import { CoreProgressBar } from '@/components/core-progress-bar'
-import {
-  ActiveFiltersSummary,
-  FilterField,
-  FilterGroupCard,
-  FilterSearchInput,
-  FilterSelect,
-  QueueTabsBar,
-  type ActiveFilterChip,
-  type QueueTabItem,
-} from '@/components/filter-panel'
-import {
-  computeFounderMetrics,
-  getNextPendingAction,
-  isTilePendingByCode,
-  matchesSearch,
-  type TileFilterCode,
-} from '@/lib/filters'
+import { computeFounderMetrics, getNextPendingAction } from '@/lib/filters'
 import { formatFullDate, formatShortDate } from '@/lib/progress'
-
-type WeekQueueTab = 'all' | 'needs_action' | 'recommendations_ready' | 'opt_in_open' | 'complete'
 
 function OverviewContent() {
   const { data, refresh } = usePortal()
   const [acceptingTerms, setAcceptingTerms] = useState(false)
 
-  // Detailed multi-facet filters (Eupnea 3-Group + Queue Tabs standard)
-  const [queueTab, setQueueTab] = useState<WeekQueueTab>('all')
-  const [searchQuery, setSearchQuery] = useState('')
-  const [pillarFilter, setPillarFilter] = useState('all')
-  const [phaseFilter, setPhaseFilter] = useState<'all' | 'foundations' | 'scale'>('all')
-  const [tilePendingFilter, setTilePendingFilter] = useState<TileFilterCode>('all')
-  const [familiarityFilter, setFamiliarityFilter] = useState<
-    'all' | 'low' | 'solid' | 'unanswered'
-  >('all')
-  const [minCompletion, setMinCompletion] = useState<number>(0)
-  const [sortBy, setSortBy] = useState<
-    'week_asc' | 'percent_asc' | 'percent_desc' | 'recs_first'
-  >('week_asc')
-  const [showDetailedFilters, setShowDetailedFilters] = useState(true)
-
   const weeksList = useMemo(() => data?.weeks ?? [], [data?.weeks])
-
-  const pillars = useMemo(
-    () => Array.from(new Set(weeksList.map((w) => w.consultingPillar))),
-    [weeksList]
-  )
-
   const metrics = useMemo(() => computeFounderMetrics(weeksList), [weeksList])
   const nextAction = useMemo(() => getNextPendingAction(weeksList), [weeksList])
-
-  const queueCounts = useMemo(
-    () => ({
-      all: weeksList.length,
-      needs_action: weeksList.filter((w) => w.progress.percent < 100).length,
-      recommendations_ready: weeksList.filter((w) => Boolean(w.record?.recommendation)).length,
-      opt_in_open: weeksList.filter((w) => isTilePendingByCode(w, 'OPT_IN')).length,
-      complete: weeksList.filter((w) => w.progress.percent === 100).length,
-    }),
-    [weeksList]
-  )
-
-  const filteredWeeks = useMemo(() => {
-    const matched = weeksList.filter((week) => {
-      if (queueTab === 'needs_action' && week.progress.percent === 100) return false
-      if (queueTab === 'recommendations_ready' && !week.record?.recommendation) return false
-      if (queueTab === 'opt_in_open' && !isTilePendingByCode(week, 'OPT_IN')) return false
-      if (queueTab === 'complete' && week.progress.percent < 100) return false
-
-      if (pillarFilter !== 'all' && week.consultingPillar !== pillarFilter) return false
-      if (phaseFilter === 'foundations' && week.weekNumber > 4) return false
-      if (phaseFilter === 'scale' && week.weekNumber <= 4) return false
-
-      if (tilePendingFilter !== 'all' && !isTilePendingByCode(week, tilePendingFilter)) {
-        return false
-      }
-
-      const fam = week.record?.questionnaireResponse?.averageFamiliarity ?? null
-      if (familiarityFilter === 'low' && (fam === null || fam >= 3.5)) return false
-      if (familiarityFilter === 'solid' && (fam === null || fam < 3.5)) return false
-      if (familiarityFilter === 'unanswered' && fam !== null) return false
-
-      if (week.progress.percent < minCompletion) return false
-
-      if (searchQuery.trim()) {
-        const hit = matchesSearch(searchQuery, [
-          `Week ${week.weekNumber}`,
-          week.title,
-          week.consultingPillar,
-          week.briefDescription,
-          week.learningOutcomes.join(' '),
-          week.assignment.title,
-          week.assignment.brief,
-          week.downloads.map((d) => `${d.title} ${d.description}`).join(' '),
-          week.workshop.title,
-        ])
-        if (!hit) return false
-      }
-      return true
-    })
-
-    return [...matched].sort((a, b) => {
-      if (sortBy === 'percent_asc') return a.progress.percent - b.progress.percent || a.weekNumber - b.weekNumber
-      if (sortBy === 'percent_desc') return b.progress.percent - a.progress.percent || a.weekNumber - b.weekNumber
-      if (sortBy === 'recs_first') {
-        const ra = a.record?.recommendation ? 1 : 0
-        const rb = b.record?.recommendation ? 1 : 0
-        return rb - ra || a.weekNumber - b.weekNumber
-      }
-      return a.weekNumber - b.weekNumber
-    })
-  }, [
-    weeksList,
-    queueTab,
-    pillarFilter,
-    phaseFilter,
-    tilePendingFilter,
-    familiarityFilter,
-    minCompletion,
-    searchQuery,
-    sortBy,
-  ])
-
-  const resetAllFilters = () => {
-    setQueueTab('all')
-    setSearchQuery('')
-    setPillarFilter('all')
-    setPhaseFilter('all')
-    setTilePendingFilter('all')
-    setFamiliarityFilter('all')
-    setMinCompletion(0)
-    setSortBy('week_asc')
-  }
-
-  const activeChips: ActiveFilterChip[] = []
-  if (queueTab !== 'all') {
-    const labelMap: Record<Exclude<WeekQueueTab, 'all'>, string> = {
-      needs_action: 'Needs Action',
-      recommendations_ready: '1R Recommendations Ready',
-      opt_in_open: 'Opt-In BM*/M* Open',
-      complete: '100% Complete',
-    }
-    activeChips.push({
-      key: 'queueTab',
-      label: `View: ${labelMap[queueTab]}`,
-      onClear: () => setQueueTab('all'),
-    })
-  }
-  if (searchQuery.trim()) {
-    activeChips.push({
-      key: 'search',
-      label: `Search: "${searchQuery.trim()}"`,
-      onClear: () => setSearchQuery(''),
-    })
-  }
-  if (pillarFilter !== 'all') {
-    activeChips.push({
-      key: 'pillar',
-      label: `Pillar: ${pillarFilter}`,
-      onClear: () => setPillarFilter('all'),
-    })
-  }
-  if (phaseFilter !== 'all') {
-    activeChips.push({
-      key: 'phase',
-      label: phaseFilter === 'foundations' ? 'Weeks 1–4 Foundations' : 'Weeks 5–8 Scale',
-      onClear: () => setPhaseFilter('all'),
-    })
-  }
-  if (tilePendingFilter !== 'all') {
-    activeChips.push({
-      key: 'tile',
-      label: `Pending Tile: ${tilePendingFilter}`,
-      onClear: () => setTilePendingFilter('all'),
-    })
-  }
-  if (familiarityFilter !== 'all') {
-    activeChips.push({
-      key: 'fam',
-      label: `Familiarity: ${familiarityFilter}`,
-      onClear: () => setFamiliarityFilter('all'),
-    })
-  }
-  if (minCompletion > 0) {
-    activeChips.push({
-      key: 'minPct',
-      label: `Min Completion: ≥ ${minCompletion}%`,
-      onClear: () => setMinCompletion(0),
-    })
-  }
-  if (sortBy !== 'week_asc') {
-    activeChips.push({
-      key: 'sort',
-      label: `Sort: ${sortBy}`,
-      onClear: () => setSortBy('week_asc'),
-    })
-  }
 
   if (!data) return null
 
@@ -387,14 +199,14 @@ function OverviewContent() {
         </div>
       </section>
 
-      {/* Program Weeks 1 to 8 + Detailed Multi-Facet Explorer */}
+      {/* Program Weeks 1 to 8 + Program Readiness Statistics */}
       <section className="space-y-4">
         {/* Program Readiness KPI Strip & Next Best Action */}
         <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-xs space-y-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
-                8-Week Accelerator Curriculum &amp; Filter Engine
+                8-Week Accelerator Curriculum
               </p>
               <h2 className="font-serif text-2xl font-bold text-foreground sm:text-3xl">
                 Program Weeks 1–8
@@ -480,187 +292,13 @@ function OverviewContent() {
             </div>
           </div>
 
-          {/* Queue Tabs + Toggle Button */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <QueueTabsBar<WeekQueueTab>
-              active={queueTab}
-              onChange={setQueueTab}
-              tabs={
-                [
-                  { id: 'all', label: 'All Weeks', count: queueCounts.all, tone: 'cerulean' },
-                  { id: 'needs_action', label: 'Needs Action', count: queueCounts.needs_action, tone: 'amber' },
-                  { id: 'recommendations_ready', label: '1R Recommendations', count: queueCounts.recommendations_ready, tone: 'teal' },
-                  { id: 'opt_in_open', label: 'Opt-In BM*/M* Open', count: queueCounts.opt_in_open, tone: 'neutral' },
-                  { id: 'complete', label: '100% Complete', count: queueCounts.complete, tone: 'teal' },
-                ] as QueueTabItem<WeekQueueTab>[]
-              }
-            />
-
-            <button
-              type="button"
-              onClick={() => setShowDetailedFilters((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:border-primary transition cursor-pointer"
-            >
-              <Filter className="size-3.5 text-primary" />
-              {showDetailedFilters ? 'Hide Detailed Filters' : 'Show Detailed Filters'}
-            </button>
-          </div>
-
-          {/* 3-Group Detailed Filter Console */}
-          {showDetailedFilters && (
-            <div className="grid grid-cols-1 gap-3 pt-1 lg:grid-cols-3">
-              <FilterGroupCard
-                stepLabel="1. Curriculum"
-                title="Topic & Phase"
-                subtitle="Search & Pillar"
-                accent="cerulean"
-              >
-                <FilterField label="Keyword Search (Title, Brief, Outcomes, Materials)">
-                  <FilterSearchInput
-                    value={searchQuery}
-                    onChange={setSearchQuery}
-                    placeholder="e.g. Value Proposition, pricing, cashflow, CRM..."
-                  />
-                </FilterField>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <FilterField label="Consulting Pillar">
-                    <FilterSelect
-                      value={pillarFilter}
-                      onChange={setPillarFilter}
-                      options={[
-                        { value: 'all', label: 'All 8 Consulting Pillars' },
-                        ...pillars.map((p) => ({ value: p, label: p })),
-                      ]}
-                    />
-                  </FilterField>
-                  <FilterField label="Program Phase">
-                    <FilterSelect
-                      value={phaseFilter}
-                      onChange={(v) => setPhaseFilter(v as 'all' | 'foundations' | 'scale')}
-                      options={[
-                        { value: 'all', label: 'Weeks 1–8 (Full Program)' },
-                        { value: 'foundations', label: 'Weeks 1–4 (Foundations)' },
-                        { value: 'scale', label: 'Weeks 5–8 (Commercial Scale)' },
-                      ]}
-                    />
-                  </FilterField>
-                </div>
-              </FilterGroupCard>
-
-              <FilterGroupCard
-                stepLabel="2. Progress Tiles"
-                title="Core & Opt-In Action"
-                subtitle="13-Tile Filter"
-                accent="teal"
-              >
-                <FilterField label="Pending Core / Opt-In Activity">
-                  <FilterSelect
-                    value={tilePendingFilter}
-                    onChange={(v) => setTilePendingFilter(v as TileFilterCode)}
-                    options={[
-                      { value: 'all', label: 'Any Tile State (All Weeks)' },
-                      { value: 'DD', label: 'DD · Program Material Not Downloaded' },
-                      { value: 'SA', label: 'SA · Weekly Assignment Pending' },
-                      { value: 'BW', label: 'BW · Workshop Booking Pending' },
-                      { value: 'W', label: 'W · Friday Workshop Pending' },
-                      { value: 'R', label: 'R · Awaiting Consulting Recommendations' },
-                      { value: 'OPT_IN', label: 'BM* / M* · Opt-In Mentoring Open' },
-                    ]}
-                  />
-                </FilterField>
-                <FilterField label="Familiarity Questionnaire Calibration">
-                  <FilterSelect
-                    value={familiarityFilter}
-                    onChange={(v) =>
-                      setFamiliarityFilter(v as 'all' | 'low' | 'solid' | 'unanswered')
-                    }
-                    options={[
-                      { value: 'all', label: 'Any Familiarity Score' },
-                      { value: 'low', label: 'Needs Depth (< 3.5 / 5 Score)' },
-                      { value: 'solid', label: 'Solid Confidence (3.5+ / 5)' },
-                      { value: 'unanswered', label: 'Questionnaire Not Submitted' },
-                    ]}
-                  />
-                </FilterField>
-              </FilterGroupCard>
-
-              <FilterGroupCard
-                stepLabel="3. Thresholds"
-                title="Readiness & Order"
-                subtitle="Score Slider & Sort"
-                accent="ink"
-              >
-                <FilterField label={`Minimum Core Completion: ${minCompletion}%`}>
-                  <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-1.5">
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={20}
-                      value={minCompletion}
-                      onChange={(e) => setMinCompletion(Number(e.target.value))}
-                      aria-label="Minimum core completion percentage"
-                      className="w-full accent-[#0166A8] cursor-pointer"
-                    />
-                    <span className="w-10 shrink-0 text-right font-mono text-xs font-bold text-primary">
-                      {minCompletion}%
-                    </span>
-                  </div>
-                </FilterField>
-                <FilterField label="Sort Weeks By">
-                  <FilterSelect
-                    value={sortBy}
-                    onChange={(v) =>
-                      setSortBy(
-                        v as 'week_asc' | 'percent_asc' | 'percent_desc' | 'recs_first'
-                      )
-                    }
-                    options={[
-                      { value: 'week_asc', label: 'Curriculum Order (Week 1 → 8)' },
-                      { value: 'percent_asc', label: 'Lowest % First (Priority Action)' },
-                      { value: 'percent_desc', label: 'Highest % First (Completed)' },
-                      { value: 'recs_first', label: 'Recommendations Ready First' },
-                    ]}
-                  />
-                </FilterField>
-              </FilterGroupCard>
-            </div>
-          )}
-
-          <ActiveFiltersSummary
-            matchedCount={filteredWeeks.length}
-            totalCount={weeksList.length}
-            entityLabel="Program Weeks"
-            chips={activeChips}
-            onResetAll={resetAllFilters}
-            rightExtra={
-              <span className="text-[11px] text-muted-foreground">
-                Click any week or individual tile (`1D`–`1R`) to inspect &amp; complete.
-              </span>
-            }
-          />
+          <p className="text-[11px] text-muted-foreground">
+            Click any week title to open its Schedule &amp; Deadlines, Questionnaire, Weekly Assignment, Downloads &amp; Feedback. Click any tile (`1D`–`1R`) for details.
+          </p>
         </div>
 
         <div className="space-y-4">
-          {filteredWeeks.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center space-y-3">
-              <p className="font-serif text-lg font-bold text-foreground">
-                No program weeks match your active filters
-              </p>
-              <p className="mx-auto max-w-md text-xs text-muted-foreground">
-                Clear one or more constraints (for example minimum completion slider, pending tile filter, or search text) to view matching weeks.
-              </p>
-              <button
-                type="button"
-                onClick={resetAllFilters}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 cursor-pointer"
-              >
-                <RotateCcw className="size-3.5" />
-                Reset All Filters
-              </button>
-            </div>
-          ) : (
-            filteredWeeks.map((week) => (
+          {weeks.map((week) => (
             <article
               key={week.weekNumber}
               className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs transition-colors hover:border-primary/40"
@@ -719,8 +357,7 @@ function OverviewContent() {
                 />
               </div>
             </article>
-            ))
-          )}
+          ))}
         </div>
       </section>
 
@@ -797,7 +434,7 @@ function OverviewContent() {
                   Interact with Team, Speakers, Partners &amp; Peers
                 </h2>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Direct message Sree &amp; Panagiotis, ask questions to guest speakers, book Microsoft / Adobe / HubSpot / Celonis / Informatica clinics, and collaborate with cohort peers.
+                  Direct message Sree &amp; Panagiotis, submit your GTM Partner Support Request, express interest in HubSpot, IWG, WISE &amp; papayaglobal, and collaborate with cohort peers.
                 </p>
               </div>
               <Link

@@ -57,6 +57,11 @@ function CalendarContent() {
     const now = new Date()
     return { year: now.getUTCFullYear(), month: now.getUTCMonth() }
   })
+  const [selectedDateIso, setSelectedDateIso] = useState<string>('')
+  const [bookWeekNum, setBookWeekNum] = useState<number>(1)
+  const [selectedMentoringDay, setSelectedMentoringDay] = useState<'wed' | 'thu'>('wed')
+  const [selectedSlotId, setSelectedSlotId] = useState<string>('')
+  const [bookingMsg, setBookingMsg] = useState<string>('')
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const events = useMemo(() => data?.calendarEvents ?? [], [data?.calendarEvents])
@@ -263,6 +268,20 @@ function CalendarContent() {
     }
   }
 
+  const handleConfirmPending = async (bookingId: string) => {
+    setBusyId(bookingId)
+    try {
+      await fetch('/api/calendar/book', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'confirm_pending', bookingId }),
+      })
+      await refresh()
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   const handleCancel = async (bookingId: string) => {
     setBusyId(bookingId)
     try {
@@ -272,6 +291,72 @@ function CalendarContent() {
         body: JSON.stringify({ action: 'cancel', bookingId }),
       })
       await refresh()
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const selectedWeekObj = data.weeks.find((w) => w.weekNumber === bookWeekNum) ?? data.weeks[0]
+  const weekMonday = selectedWeekObj?.weekStartDate ?? data.participant.startDate
+  const allowedWedIso = addDaysIso(weekMonday, 2)
+  const allowedThuIso = addDaysIso(weekMonday, 3)
+  const allowedFriIso = addDaysIso(weekMonday, 4)
+
+  const filteredMentoringSlots = (selectedWeekObj?.mentoringSlots ?? []).filter((slot) =>
+    selectedMentoringDay === 'thu'
+      ? slot.dayLabel.toLowerCase().includes('thu')
+      : slot.dayLabel.toLowerCase().includes('wed')
+  )
+  const activeMentoringSlot =
+    filteredMentoringSlots.find((s) => s.id === selectedSlotId) ??
+    filteredMentoringSlots[0] ??
+    selectedWeekObj?.mentoringSlots[0]
+
+  const handleBookScheduledWorkshop = async () => {
+    setBusyId('sched-ws')
+    setBookingMsg('')
+    try {
+      const res = await fetch(`/api/weeks/${bookWeekNum}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'book_workshop', selectedDate: allowedFriIso }),
+      })
+      const json = (await res.json()) as { error?: string }
+      if (!res.ok) {
+        setBookingMsg(json.error || 'Could not confirm workshop.')
+      } else {
+        setBookingMsg(`Confirmed Week ${bookWeekNum} Friday Workshop (${formatShortDate(allowedFriIso)}).`)
+        await refresh()
+      }
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const handleBookScheduledMentoring = async () => {
+    if (!activeMentoringSlot) return
+    setBusyId('sched-mt')
+    setBookingMsg('')
+    const targetIso = selectedMentoringDay === 'thu' ? allowedThuIso : allowedWedIso
+    try {
+      const res = await fetch(`/api/weeks/${bookWeekNum}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'book_mentoring',
+          slotId: activeMentoringSlot.id,
+          selectedDate: targetIso,
+        }),
+      })
+      const json = (await res.json()) as { error?: string }
+      if (!res.ok) {
+        setBookingMsg(json.error || 'Could not book mentoring slot.')
+      } else {
+        setBookingMsg(
+          `Confirmed Week ${bookWeekNum} Mentoring on ${selectedMentoringDay === 'thu' ? 'Thursday' : 'Wednesday'} (${formatShortDate(targetIso)}).`
+        )
+        await refresh()
+      }
     } finally {
       setBusyId(null)
     }
@@ -302,7 +387,12 @@ function CalendarContent() {
     URL.revokeObjectURL(url)
   }
 
-  const activeBookings = bookings.filter((b) => b.status !== 'Cancelled')
+  const pendingSpeakerBookings = bookings.filter((b) => b.status === 'PendingConfirmation')
+  const activeBookings = bookings.filter(
+    (b) => b.status === 'Confirmed' || b.status === 'Attended'
+  )
+  const inspectedDate = selectedDateIso || data.referenceDate
+  const inspectedDayEvents = filteredEvents.filter((e) => e.resolvedDate === inspectedDate)
 
   return (
     <div className="space-y-7">
@@ -483,6 +573,201 @@ function CalendarContent() {
         </div>
       </section>
 
+      {/* Sree Dedicated Meeting Booking Links (Fridays Workshops & Wed/Thu Mentoring) */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* Workshop Bookings (Specific Fridays ONLY) */}
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-5 space-y-3.5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="rounded-full bg-surface-mist px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-primary">
+                Workshops · Specific Fridays Only
+              </span>
+              <h2 className="mt-1.5 font-serif text-lg font-bold text-foreground">
+                Book Friday Workshop Session
+              </h2>
+            </div>
+            <a
+              href={data.settings.workshopBookingLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-primary/40 bg-surface-mist px-3 py-1.5 text-xs font-bold text-primary hover:border-primary"
+            >
+              Sree’s Workshop Booking Link
+              <ExternalLink className="size-3" />
+            </a>
+          </div>
+
+          <p className="text-xs text-muted-foreground">
+            Only scheduled <strong>Fridays</strong> from your 8-week cohort calendar may be booked for Workshops.
+          </p>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-foreground">
+                Select Program Week
+              </label>
+              <select
+                value={bookWeekNum}
+                onChange={(e) => setBookWeekNum(Number(e.target.value))}
+                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
+              >
+                {data.weeks.map((w) => (
+                  <option key={w.weekNumber} value={w.weekNumber}>
+                    Week {w.weekNumber}: {w.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-foreground">
+                Allowed Friday Date
+              </label>
+              <div className="rounded-xl border border-border bg-surface-stone/60 px-3 py-2 font-mono text-xs font-bold text-foreground">
+                Fri · {formatFullDate(allowedFriIso)}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={busyId === 'sched-ws'}
+            onClick={() => void handleBookScheduledWorkshop()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-60 cursor-pointer"
+          >
+            <CalendarCheck2 className="size-3.5" />
+            Confirm Week {bookWeekNum} Friday Workshop ({formatShortDate(allowedFriIso)})
+          </button>
+        </div>
+
+        {/* Mentoring Bookings (Wednesdays & Thursdays ONLY) */}
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-5 space-y-3.5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="rounded-full border border-dashed border-amber-500 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-800 dark:text-amber-300">
+                Mentoring · Wednesdays &amp; Thursdays Only
+              </span>
+              <h2 className="mt-1.5 font-serif text-lg font-bold text-foreground">
+                Book 1-to-1 Mentoring Session
+              </h2>
+            </div>
+            <a
+              href={data.settings.mentoringBookingLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-teal/40 bg-surface-sage/60 px-3 py-1.5 text-xs font-bold text-teal hover:border-teal"
+            >
+              Sree’s Mentoring Booking Link
+              <ExternalLink className="size-3" />
+            </a>
+          </div>
+
+          <p className="text-xs text-muted-foreground">
+            Only scheduled <strong>Wednesdays and Thursdays</strong> may be booked for Mentoring sessions (Week {bookWeekNum}:{' '}
+            {formatShortDate(allowedWedIso)} or {formatShortDate(allowedThuIso)}).
+          </p>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-foreground">
+                Select Allowed Day (Wed / Thu)
+              </label>
+              <select
+                value={selectedMentoringDay}
+                onChange={(e) => setSelectedMentoringDay(e.target.value as 'wed' | 'thu')}
+                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
+              >
+                <option value="wed">Wednesday · {formatFullDate(allowedWedIso)}</option>
+                <option value="thu">Thursday · {formatFullDate(allowedThuIso)}</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-foreground">
+                Select Mentor &amp; Time
+              </label>
+              <select
+                value={activeMentoringSlot?.id ?? ''}
+                onChange={(e) => setSelectedSlotId(e.target.value)}
+                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
+              >
+                {(filteredMentoringSlots.length
+                  ? filteredMentoringSlots
+                  : selectedWeekObj?.mentoringSlots ?? []
+                ).map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.timeLabel} · {s.mentorName}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={busyId === 'sched-mt'}
+            onClick={() => void handleBookScheduledMentoring()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-primary bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground transition-colors disabled:opacity-60 cursor-pointer"
+          >
+            <CalendarCheck2 className="size-3.5" />
+            Book {selectedMentoringDay === 'thu' ? 'Thursday' : 'Wednesday'} Mentoring Slot
+          </button>
+        </div>
+      </section>
+
+      {bookingMsg && (
+        <div className="rounded-xl border border-teal/40 bg-surface-sage/60 px-4 py-2.5 text-xs font-bold text-teal">
+          {bookingMsg}
+        </div>
+      )}
+
+      {/* Pending Guest Speaker Q&A Confirmations */}
+      {pendingSpeakerBookings.length > 0 && (
+        <section className="rounded-2xl border border-amber-400/60 bg-amber-50/70 dark:bg-amber-950/25 p-5 sm:p-6 space-y-3">
+          <div>
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+              Action Required · Released 1–2 Weeks Ahead
+            </span>
+            <h2 className="font-serif text-xl font-bold text-foreground">
+              Pending Guest Speaker Attendance Confirmation ({pendingSpeakerBookings.length})
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {pendingSpeakerBookings.map((b) => (
+              <div
+                key={b.id}
+                className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-xs sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="space-y-1 min-w-0">
+                  <span className="inline-block rounded-full bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-800 dark:text-amber-200">
+                    Pending Confirmation · {formatShortDate(b.date)} · {b.timeLabel}
+                  </span>
+                  <p className="text-sm font-bold text-foreground">{b.title}</p>
+                  <p className="text-muted-foreground">{b.hostName} · {b.topicNotes}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={busyId === b.id}
+                    onClick={() => void handleConfirmPending(b.id)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-teal px-3 py-1.5 text-xs font-bold text-white hover:opacity-90 cursor-pointer"
+                  >
+                    <CalendarCheck2 className="size-3.5" />
+                    Confirm Attendance
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === b.id}
+                    onClick={() => void handleCancel(b.id)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer"
+                  >
+                    Decline
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Active Participant Bookings Summary */}
       {activeBookings.length > 0 && (
         <section className="rounded-2xl border border-teal/35 bg-surface-sage/50 p-5 sm:p-6 space-y-3">
@@ -593,12 +878,16 @@ function CalendarContent() {
             const dayEvents = filteredEvents.filter((e) => e.resolvedDate === cell.iso)
             const isToday = cell.iso === data.referenceDate
             return (
-              <div
+              <button
+                type="button"
                 key={cell.iso}
-                className={`min-h-[82px] rounded-xl border p-1.5 text-left transition-colors ${
-                  isToday
-                    ? 'border-primary bg-surface-mist/60'
-                    : 'border-border/70 bg-background/50'
+                onClick={() => setSelectedDateIso(cell.iso!)}
+                className={`min-h-[82px] rounded-xl border p-1.5 text-left transition-colors cursor-pointer flex flex-col justify-start ${
+                  cell.iso === inspectedDate
+                    ? 'border-primary ring-1 ring-primary bg-surface-mist/70'
+                    : isToday
+                      ? 'border-primary/60 bg-surface-mist/40'
+                      : 'border-border/70 bg-background/50 hover:border-primary/40'
                 }`}
               >
                 <div className="flex items-center justify-between px-1">
@@ -643,104 +932,91 @@ function CalendarContent() {
                     </p>
                   )}
                 </div>
-              </div>
+              </button>
             )
           })}
         </div>
-      </section>
 
-      {/* Full Chronological Agenda with Direct Booking */}
-      <section className="space-y-3">
-        <h2 className="font-serif text-2xl font-bold text-foreground">
-          Detailed Program Schedule &amp; Deadlines
-        </h2>
+        {/* Interactive Selected Date Inspector (Per-week schedules live in /weeks/[n]) */}
+        <div className="border-t border-border pt-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-serif text-lg font-bold text-foreground">
+              Events on {formatFullDate(inspectedDate)} ({inspectedDayEvents.length})
+            </h3>
+            <span className="text-[11px] text-muted-foreground">
+              Full week-by-week deadlines &amp; materials are available inside each Program Week page (`Week 1–8`).
+            </span>
+          </div>
 
-        <div className="space-y-2.5">
-          {filteredEvents.map((evt) => {
-            const booked = activeBookingsByEventId.get(evt.id)
-            return (
-              <div
-                key={evt.id}
-                className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between shadow-xs"
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-surface-stone px-2.5 py-0.5 font-mono text-[11px] font-bold text-foreground">
-                      {formatShortDate(evt.resolvedDate)}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
-                      <Clock className="size-3" />
-                      {evt.startTime}–{evt.endTime} GMT
-                    </span>
-                    <span className="rounded-full bg-surface-mist px-2.5 py-0.5 text-[10px] font-semibold capitalize text-primary">
-                      {evt.category.replace('_', ' ')}
-                    </span>
-                    {evt.weekNumber && (
-                      <Link
-                        href={`/weeks/${evt.weekNumber}`}
-                        className="text-[11px] font-bold text-primary hover:underline"
-                      >
-                        Week {evt.weekNumber} →
-                      </Link>
-                    )}
-                  </div>
-                  <h3 className="text-sm font-bold text-foreground sm:text-base">{evt.title}</h3>
-                  <p className="text-xs text-muted-foreground">
-                    {evt.description} · <strong className="text-foreground">{evt.host}</strong>
-                  </p>
-                </div>
-
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      downloadIcs({
-                        title: evt.title,
-                        date: evt.resolvedDate,
-                        startTime: evt.startTime,
-                        endTime: evt.endTime,
-                        description: evt.description,
-                      })
-                    }
-                    className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted"
+          {inspectedDayEvents.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border p-4 text-xs text-muted-foreground">
+              No scheduled sessions or cutoffs on {formatShortDate(inspectedDate)}. Click any highlighted date in the calendar grid above to inspect that day’s events.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+              {inspectedDayEvents.map((evt) => {
+                const booked = activeBookingsByEventId.get(evt.id)
+                return (
+                  <div
+                    key={evt.id}
+                    className="flex flex-col gap-2 rounded-xl border border-border bg-background/60 p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <Download className="size-3.5" />
-                    .ics
-                  </button>
-
-                  {evt.bookable && !booked && (
-                    <button
-                      type="button"
-                      disabled={busyId === evt.id}
-                      onClick={() => void handleBook(evt)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-60"
-                    >
-                      <CalendarCheck2 className="size-3.5" />
-                      Book Attendance
-                    </button>
-                  )}
-
-                  {booked && (
-                    <span className="inline-flex items-center gap-1 rounded-xl bg-teal/15 px-3 py-1.5 text-xs font-bold text-teal">
-                      Booked
-                    </span>
-                  )}
-
-                  {evt.locationOrLink.startsWith('http') && (
-                    <a
-                      href={evt.locationOrLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted"
-                    >
-                      Join
-                      <ExternalLink className="size-3" />
-                    </a>
-                  )}
-                </div>
-              </div>
-            )
-          })}
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-primary">
+                          <Clock className="size-3" />
+                          {evt.startTime}–{evt.endTime} GMT
+                        </span>
+                        {evt.weekNumber && (
+                          <Link
+                            href={`/weeks/${evt.weekNumber}`}
+                            className="font-bold text-primary hover:underline"
+                          >
+                            Week {evt.weekNumber} →
+                          </Link>
+                        )}
+                      </div>
+                      <p className="font-bold text-foreground">{evt.title}</p>
+                      <p className="text-[11px] text-muted-foreground">{evt.host}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadIcs({
+                            title: evt.title,
+                            date: evt.resolvedDate,
+                            startTime: evt.startTime,
+                            endTime: evt.endTime,
+                            description: evt.description,
+                          })
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-[11px] font-semibold hover:bg-muted"
+                      >
+                        <Download className="size-3" />
+                        .ics
+                      </button>
+                      {evt.bookable && !booked && (
+                        <button
+                          type="button"
+                          disabled={busyId === evt.id}
+                          onClick={() => void handleBook(evt)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-bold text-primary-foreground cursor-pointer"
+                        >
+                          Book
+                        </button>
+                      )}
+                      {booked && (
+                        <span className="rounded-lg bg-teal/15 px-2.5 py-1 text-[11px] font-bold text-teal">
+                          {booked.status === 'PendingConfirmation' ? 'Pending Confirm' : 'Booked'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </div>
       </section>
     </div>

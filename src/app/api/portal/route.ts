@@ -7,7 +7,7 @@ import {
   getParticipantCurrentWeek,
   getTodayIso,
 } from '@/lib/progress'
-import { EUPNEA_PARTNERS, GUEST_SPEAKERS } from '@/lib/seed-data'
+import { EUPNEA_PARTNERS } from '@/lib/seed-data'
 
 export async function GET() {
   const participant = await getCurrentParticipant()
@@ -74,7 +74,10 @@ export async function GET() {
     finalSurvey,
     peers,
     partners: EUPNEA_PARTNERS,
-    guestSpeakers: GUEST_SPEAKERS,
+    partnerSupportRequest:
+      db.partnerSupportRequests.find((r) => r.participantId === participant.id) ?? null,
+    partnerInterests: db.partnerInterests.filter((i) => i.participantId === participant.id),
+    guestSpeakers: db.guestSpeakers ?? [],
   }
 
   if (participant.role === 'admin') {
@@ -94,6 +97,8 @@ export async function GET() {
       allBookings: db.bookings,
       allDirectMessages: db.directMessages,
       allFinalSurveys: db.finalSurveys,
+      allPartnerSupportRequests: db.partnerSupportRequests,
+      allPartnerInterests: db.partnerInterests,
     }
   }
 

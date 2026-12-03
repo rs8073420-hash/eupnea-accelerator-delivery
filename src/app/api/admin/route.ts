@@ -233,6 +233,175 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true })
   }
 
+  if (action === 'update_booking_links') {
+    const workshopBookingLink = String(body.workshopBookingLink || '').trim()
+    const mentoringBookingLink = String(body.mentoringBookingLink || '').trim()
+    if (!workshopBookingLink || !mentoringBookingLink) {
+      return NextResponse.json(
+        { error: 'Both workshop and mentoring booking links are required.' },
+        { status: 400 }
+      )
+    }
+    updateDb((db) => {
+      db.settings.workshopBookingLink = workshopBookingLink
+      db.settings.mentoringBookingLink = mentoringBookingLink
+      db.settings.updatedAt = now
+    })
+    return NextResponse.json({ ok: true })
+  }
+
+  if (action === 'release_guest_speaker_qa') {
+    const name = String(body.name || '').trim()
+    const role = String(body.role || 'Guest Speaker').trim()
+    const topic = String(body.topic || '').trim()
+    const bio = String(body.bio || '').trim()
+    const date = String(body.date || '').trim()
+    const startTime = String(body.startTime || '16:00').trim()
+    const endTime = String(body.endTime || '17:00').trim()
+    const weekFocus = body.weekNumber ? Number(body.weekNumber) : null
+    const meetingLink = String(body.meetingLink || 'https://meet.eupnea.co.uk/guest-qa').trim()
+    const targetId = typeof body.targetParticipantId === 'string' ? body.targetParticipantId.trim() : 'all'
+
+    if (!name || !topic || !date) {
+      return NextResponse.json(
+        { error: 'Speaker name, session topic, and date are required.' },
+        { status: 400 }
+      )
+    }
+
+    const speakerId = `speaker-${Date.now()}`
+    const eventId = `evt-${speakerId}`
+
+    updateDb((db) => {
+      db.guestSpeakers.unshift({
+        id: speakerId,
+        name,
+        role,
+        topic,
+        weekFocus,
+        sessionDate: date,
+        timeLabel: `${startTime}–${endTime} GMT`,
+        bio: bio || `${topic} — Released for participating founders ahead of live Q&A.`,
+        sessionFormat: 'qa',
+        meetingLink,
+        releasedAt: now,
+      })
+
+      db.calendarEvents.push({
+        id: eventId,
+        title: `Guest Speaker Q&A: ${name} (${role})`,
+        category: 'guest_speaker',
+        weekNumber: weekFocus,
+        dayOffsetFromStart: 0,
+        date,
+        startTime,
+        endTime,
+        host: `${name} · ${role}`,
+        description: topic,
+        locationOrLink: meetingLink,
+        bookable: true,
+        sessionFormat: 'qa',
+      })
+
+      const targets = db.participants.filter(
+        (p) => p.role === 'founder' && (targetId === 'all' || !targetId || p.id === targetId)
+      )
+      for (const f of targets) {
+        db.bookings.push({
+          id: `bk-qa-${Date.now()}-${f.id}`,
+          participantId: f.id,
+          eventId,
+          weekNumber: weekFocus,
+          bookingType: 'guest_speaker',
+          title: `Guest Speaker Q&A: ${name} — ${topic}`,
+          date,
+          timeLabel: `${startTime}–${endTime} GMT`,
+          hostName: `${name} (${role})`,
+          topicNotes: 'Q&A invitation released — please click Confirm Attendance on your calendar.',
+          status: 'PendingConfirmation',
+          createdAt: now,
+        })
+      }
+    })
+    return NextResponse.json({ ok: true })
+  }
+
+  if (action === 'send_speaker_time_request') {
+    const targetId = String(body.targetParticipantId || '').trim()
+    const speakerName = String(body.name || '').trim()
+    const topic = String(body.topic || '').trim()
+    const proposedTimes = String(body.proposedTimes || '').trim()
+    if (!targetId || !speakerName || !proposedTimes) {
+      return NextResponse.json(
+        { error: 'Participant, speaker name, and proposed meeting windows are required.' },
+        { status: 400 }
+      )
+    }
+
+    updateDb((db) => {
+      db.directMessages.push({
+        id: `dm-spk-${Date.now()}`,
+        participantId: targetId,
+        senderId: participant.id,
+        senderName: participant.name,
+        senderRole: 'admin',
+        body: `Guest Speaker 1-to-1 Request (${speakerName}${topic ? ` — ${topic}` : ''}): Please reply here to let us know a convenient time to meet from: ${proposedTimes}. Once agreed, we will add the confirmed booking directly to your calendar.`,
+        createdAt: now,
+      })
+    })
+    return NextResponse.json({ ok: true })
+  }
+
+  if (action === 'schedule_agreed_speaker_meeting') {
+    const targetId = String(body.targetParticipantId || '').trim()
+    const speakerName = String(body.name || '').trim()
+    const role = String(body.role || 'Guest Speaker').trim()
+    const topic = String(body.topic || '').trim()
+    const date = String(body.date || '').trim()
+    const startTime = String(body.startTime || '16:00').trim()
+    const endTime = String(body.endTime || '16:45').trim()
+    const meetingLink = String(body.meetingLink || 'https://meet.eupnea.co.uk/speaker-1on1').trim()
+    if (!targetId || !speakerName || !date) {
+      return NextResponse.json(
+        { error: 'Participant, speaker name, and agreed date are required.' },
+        { status: 400 }
+      )
+    }
+
+    const eventId = `evt-spk-1on1-${Date.now()}`
+    updateDb((db) => {
+      db.guestSpeakers.unshift({
+        id: `spk-1on1-${Date.now()}`,
+        name: speakerName,
+        role,
+        topic: topic || 'Private Guest Speaker Session',
+        weekFocus: body.weekNumber ? Number(body.weekNumber) : null,
+        sessionDate: date,
+        timeLabel: `${startTime}–${endTime} GMT`,
+        bio: `Coordinated 1-to-1 Guest Speaker meeting scheduled via program team messaging.`,
+        sessionFormat: 'one_on_one',
+        meetingLink,
+        releasedAt: now,
+      })
+
+      db.bookings.push({
+        id: `bk-spk-${Date.now()}`,
+        participantId: targetId,
+        eventId,
+        weekNumber: body.weekNumber ? Number(body.weekNumber) : null,
+        bookingType: 'guest_speaker',
+        title: `Guest Speaker Meeting: ${speakerName}${topic ? ` — ${topic}` : ''}`,
+        date,
+        timeLabel: `${startTime}–${endTime} GMT`,
+        hostName: `${speakerName} (${role})`,
+        topicNotes: `Agreed via team messaging (${meetingLink})`,
+        status: 'Confirmed',
+        createdAt: now,
+      })
+    })
+    return NextResponse.json({ ok: true })
+  }
+
   if (action === 'add_calendar_event') {
     const title = String(body.title || '').trim()
     const date = String(body.date || '').trim()

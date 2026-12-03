@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 48" fill="none">
+  <rect width="40" height="40" x="4" y="4" rx="10" fill="#4F46E5"/>
+  <circle cx="24" cy="24" r="10.5" stroke="#FFFFFF" stroke-width="2.2"/>
+  <ellipse cx="24" cy="24" rx="5" ry="10.5" stroke="#FFFFFF" stroke-width="1.8"/>
+  <line x1="13.5" y1="24" x2="34.5" y2="24" stroke="#FFFFFF" stroke-width="1.8"/>
+  <text x="52" y="30" font-family="system-ui, -apple-system, sans-serif" font-size="18.5" font-weight="800" letter-spacing="-0.3" fill="#312E81">papayaglobal</text>
+</svg>

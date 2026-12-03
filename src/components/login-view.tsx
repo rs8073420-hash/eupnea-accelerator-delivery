@@ -116,7 +116,7 @@ export function LoginView() {
                 { title: 'Weekly Core Rhythm', desc: 'Mon Material → Wed Assignment → Fri Workshop → Tue Recommendations' },
                 { title: 'Direct Advisory', desc: 'Tailored consulting reviews from Panagiotis & Eupnea practice leads' },
                 { title: 'Live Calendar & Bookings', desc: 'Mentoring slots, Friday workshops, guest speakers & partner clinics' },
-                { title: 'Partner Ecosystem', desc: 'Microsoft, Adobe, HubSpot, Celonis & Informatica office hours' },
+                { title: 'Partner Ecosystem', desc: 'HubSpot, IWG, WISE & papayaglobal GTM support & partner requests' },
               ].map((item) => (
                 <div
                   key={item.title}
