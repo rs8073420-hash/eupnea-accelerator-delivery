@@ -84,15 +84,29 @@ function OverviewContent() {
   if (!data) return null
 
   const { participant, weeks, overallProgress, calendarEvents, bookings, finalSurvey, referenceDate } = data
-  const upcomingEvents = calendarEvents
-    .filter(
-      (e) =>
-        e.resolvedDate >= referenceDate &&
-        (e.category === 'workshop' ||
-          e.category === 'mentoring' ||
-          e.category === 'guest_speaker' ||
-          e.category === 'partner_clinic')
-    )
+  const activeOrPendingBookings = bookings.filter((b) => b.status !== 'Cancelled')
+  const upcomingItems = [
+    ...activeOrPendingBookings.map((b) => ({
+      id: b.id,
+      title: b.title,
+      date: b.date,
+      timeLabel: b.timeLabel,
+      statusLabel: b.status === 'PendingConfirmation' ? 'Pending Confirm' : 'Confirmed',
+      isConfirmed: b.status !== 'PendingConfirmation',
+    })),
+    ...calendarEvents
+      .filter((e) => !activeOrPendingBookings.some((b) => b.eventId === e.id))
+      .map((e) => ({
+        id: e.id,
+        title: e.title,
+        date: e.resolvedDate,
+        timeLabel: `${e.startTime} GMT`,
+        statusLabel: e.category.replace('_', ' '),
+        isConfirmed: false,
+      })),
+  ]
+    .filter((item) => item.date >= referenceDate)
+    .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 4)
 
   const activeBookingsCount = bookings.filter(
@@ -485,33 +499,34 @@ function OverviewContent() {
               </p>
 
               <div className="space-y-2">
-                {upcomingEvents.map((evt) => {
-                  const isBooked = bookings.some(
-                    (b) => b.eventId === evt.id && b.status !== 'Cancelled'
-                  )
-                  return (
+                {upcomingItems.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-border/80 bg-background/40 px-4 py-4 text-xs text-muted-foreground text-center">
+                    No sessions scheduled yet. Reserve a Friday workshop or Tue–Thu mentoring slot in Calendar.
+                  </p>
+                ) : (
+                  upcomingItems.map((item) => (
                     <div
-                      key={evt.id}
+                      key={item.id}
                       className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/60 px-3.5 py-2.5 text-xs"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-bold text-foreground">{evt.title}</p>
+                        <p className="truncate font-bold text-foreground">{item.title}</p>
                         <p className="truncate text-[11px] text-muted-foreground">
-                          {formatShortDate(evt.resolvedDate)} · {evt.startTime} GMT
+                          {formatShortDate(item.date)} · {item.timeLabel}
                         </p>
                       </div>
-                      {isBooked ? (
+                      {item.isConfirmed ? (
                         <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-300">
-                          Confirmed
+                          {item.statusLabel}
                         </span>
                       ) : (
-                        <span className="shrink-0 rounded-full bg-sky-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300 capitalize">
-                          {evt.category.replace('_', ' ')}
+                        <span className="shrink-0 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300 capitalize">
+                          {item.statusLabel}
                         </span>
                       )}
                     </div>
-                  )
-                })}
+                  ))
+                )}
               </div>
             </div>
           </div>

@@ -97,18 +97,35 @@ function CalendarContent() {
     [events]
   )
 
+  const liveBookings = useMemo(
+    () => bookings.filter((b) => b.status !== 'Cancelled'),
+    [bookings]
+  )
+
   const queueCounts = useMemo(
-    () => ({
-      all: events.length,
-      my_bookings: events.filter((e) => activeBookingsByEventId.has(e.id)).length,
-      bookable_now: events.filter((e) => e.bookable && !activeBookingsByEventId.has(e.id)).length,
-      workshop: events.filter((e) => e.category === 'workshop').length,
-      mentoring: events.filter((e) => e.category === 'mentoring' || e.id.includes('-bm-')).length,
-      guest_speaker: events.filter((e) => e.category === 'guest_speaker').length,
-      partner_clinic: events.filter((e) => e.category === 'partner_clinic').length,
-      deadline: events.filter((e) => e.category === 'deadline').length,
-    }),
-    [events, activeBookingsByEventId]
+    () => {
+      const bookingOnlyIds = new Set(liveBookings.map((b) => b.eventId).filter(Boolean))
+      const extraEvents = events.filter((e) => !bookingOnlyIds.has(e.id))
+      return {
+        all: liveBookings.length + extraEvents.length,
+        my_bookings: bookings.filter((b) => b.status === 'Confirmed' || b.status === 'Attended').length,
+        bookable_now: events.filter((e) => e.bookable && !activeBookingsByEventId.has(e.id)).length,
+        workshop:
+          liveBookings.filter((b) => b.bookingType === 'workshop').length +
+          extraEvents.filter((e) => e.category === 'workshop').length,
+        mentoring:
+          liveBookings.filter((b) => b.bookingType === 'mentoring').length +
+          extraEvents.filter((e) => e.category === 'mentoring').length,
+        guest_speaker:
+          liveBookings.filter((b) => b.bookingType === 'guest_speaker').length +
+          extraEvents.filter((e) => e.category === 'guest_speaker').length,
+        partner_clinic:
+          liveBookings.filter((b) => b.bookingType === 'partner_clinic').length +
+          extraEvents.filter((e) => e.category === 'partner_clinic').length,
+        deadline: 0,
+      }
+    },
+    [events, liveBookings, bookings, activeBookingsByEventId]
   )
 
   const filteredEvents = useMemo(() => {

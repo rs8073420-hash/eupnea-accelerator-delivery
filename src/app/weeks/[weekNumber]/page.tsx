@@ -443,42 +443,93 @@ function WeekDetailContent() {
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
-          {data.calendarEvents
-            .filter((e) => e.weekNumber === week.weekNumber)
-            .map((evt) => {
-              const matchingBooking = data.bookings.find(
-                (b) => b.eventId === evt.id && b.status !== 'Cancelled'
-              )
-              return (
-                <div
-                  key={evt.id}
-                  className={`min-w-0 rounded-xl border p-3.5 text-xs space-y-1.5 ${
-                    matchingBooking
-                      ? 'border-teal/50 bg-surface-sage/50'
-                      : 'border-border/80 bg-background/60'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="rounded bg-surface-mist px-2 py-0.5 font-mono text-[10px] font-bold text-primary">
-                      {formatShortDate(matchingBooking?.date ?? evt.resolvedDate)} ·{' '}
-                      {matchingBooking?.timeLabel ?? `${evt.startTime} GMT`}
-                    </span>
-                    <span className="rounded-full border border-border px-2 py-0.5 text-[10px] capitalize text-muted-foreground">
-                      {evt.category === 'mentoring'
-                        ? 'Mentoring (Optional · Excluded from %)'
-                        : evt.category.replace('_', ' ')}
-                    </span>
-                  </div>
-                  <p className="font-bold text-foreground">
-                    {matchingBooking ? `${matchingBooking.title} ✓` : evt.title}
-                  </p>
-                  <p className="text-[11px] leading-relaxed text-muted-foreground">{evt.description}</p>
-                  <p className="text-[10px] font-mono text-muted-foreground">
-                    Host: {matchingBooking?.hostName ?? evt.host}
-                  </p>
+          {[
+            {
+              id: `sched-w${week.weekNumber}-mon`,
+              date: week.weekStartDate,
+              time: '09:00 GMT',
+              badge: 'Core · Monday',
+              title: `Week ${week.weekNumber} Materials Unlock`,
+              description: week.downloads[0]?.title || 'Download Monday core pack & checklist.',
+              host: 'Eupnea Program Desk',
+              booked: Boolean(record?.ddCompletedAt),
+            },
+            {
+              id: `sched-w${week.weekNumber}-men`,
+              date: addDaysIso(week.weekStartDate, 1),
+              time: 'Tue–Thu Slots',
+              badge: 'Optional Mentoring · Excluded from %',
+              title: '1-to-1 Weekly Mentoring (Tue–Thu)',
+              description: 'Optional session bookable Tuesday to Thursday in advance.',
+              host: 'Advisory Team',
+              booked: Boolean(record?.bmBookedAt),
+            },
+            {
+              id: `sched-w${week.weekNumber}-sa`,
+              date: addDaysIso(week.weekStartDate, 2),
+              time: '18:00 GMT',
+              badge: 'Core · Wednesday',
+              title: `Assignment Due: ${week.assignment.title}`,
+              description: 'Submit deck, notes, or file before workshop synthesis.',
+              host: 'Advisory Team',
+              booked: Boolean(record?.saSubmittedAt),
+            },
+            {
+              id: `sched-w${week.weekNumber}-ws`,
+              date: addDaysIso(week.weekStartDate, 4),
+              time: 'Fri · GMT Slots',
+              badge: 'Core · Friday',
+              title: week.workshop.title,
+              description: 'Scheduled Friday live workshop — reserve preferred time slot.',
+              host: 'Founder of Eupnea',
+              booked: Boolean(record?.bwBookedAt),
+            },
+            {
+              id: `sched-w${week.weekNumber}-rec`,
+              date: addDaysIso(week.weekStartDate, 8),
+              time: '12:00 GMT',
+              badge: 'Core · Next Tuesday',
+              title: `Week ${week.weekNumber} Consulting Recommendations`,
+              description: 'Written recommendations published following workshop review.',
+              host: 'Founder of Eupnea',
+              booked: Boolean(record?.rPublishedAt),
+            },
+          ].map((slot) => {
+            const matchingBooking = data.bookings.find(
+              (b) =>
+                b.weekNumber === week.weekNumber &&
+                b.status !== 'Cancelled' &&
+                ((slot.id.endsWith('-men') && b.bookingType === 'mentoring') ||
+                  (slot.id.endsWith('-ws') && b.bookingType === 'workshop'))
+            )
+            return (
+              <div
+                key={slot.id}
+                className={`min-w-0 rounded-xl border p-3.5 text-xs space-y-1.5 ${
+                  matchingBooking || slot.booked
+                    ? 'border-emerald-500/50 bg-emerald-500/10'
+                    : 'border-border/80 bg-background/60'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="rounded bg-surface-mist px-2 py-0.5 font-mono text-[10px] font-bold text-primary">
+                    {formatShortDate(matchingBooking?.date ?? slot.date)} ·{' '}
+                    {matchingBooking?.timeLabel ?? slot.time}
+                  </span>
+                  <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
+                    {slot.badge}
+                  </span>
                 </div>
-              )
-            })}
+                <p className="font-bold text-foreground">
+                  {matchingBooking ? `${matchingBooking.title} ✓` : slot.title}
+                </p>
+                <p className="text-[11px] leading-relaxed text-muted-foreground">{slot.description}</p>
+                <p className="text-[10px] font-mono text-muted-foreground">
+                  Host: {matchingBooking?.hostName ?? slot.host}
+                </p>
+              </div>
+            )
+          })}
         </div>
       </section>
 

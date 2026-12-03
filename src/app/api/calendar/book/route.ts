@@ -57,7 +57,57 @@ export async function POST(request: Request) {
 
   const eventId = String(body.eventId || '')
   const db = readDb()
-  const evt = db.calendarEvents.find((e) => e.id === eventId)
+  let evt = db.calendarEvents.find((e) => e.id === eventId)
+  if (!evt) {
+    // Support standard week/partner virtual event IDs even when initial Calendar starts completely empty
+    const mBm = /^evt-w([1-8])-bm-deadline$/.exec(eventId)
+    const mWs = /^evt-w([1-8])-(workshop|bw-deadline)$/.exec(eventId)
+    if (mBm) {
+      const wn = Number(mBm[1])
+      evt = {
+        id: eventId,
+        title: `Week ${wn} Mentoring Session`,
+        category: 'mentoring',
+        weekNumber: wn,
+        dayOffsetFromStart: (wn - 1) * 7 + 1,
+        startTime: '10:30',
+        endTime: '11:15',
+        host: 'Accelerator Program Manager & Founder of Eupnea',
+        description: `Optional 1-to-1 mentoring session for Week ${wn} (Tuesday to Thursday).`,
+        locationOrLink: `/weeks/${wn}#sessions`,
+        bookable: true,
+      }
+    } else if (mWs) {
+      const wn = Number(mWs[1])
+      evt = {
+        id: eventId,
+        title: `Week ${wn} Friday Live Workshop`,
+        category: 'workshop',
+        weekNumber: wn,
+        dayOffsetFromStart: (wn - 1) * 7 + 4,
+        startTime: '13:00',
+        endTime: '14:30',
+        host: 'Founder of Eupnea & Advisory Team',
+        description: `Scheduled Friday Workshop for Week ${wn}.`,
+        locationOrLink: `/weeks/${wn}#sessions`,
+        bookable: true,
+      }
+    } else if (eventId === 'evt-partner-hubspot') {
+      evt = {
+        id: eventId,
+        title: 'HubSpot Partner Session: Deploy Sales & Marketing Funnel',
+        category: 'partner_clinic',
+        weekNumber: 4,
+        dayOffsetFromStart: 24,
+        startTime: '15:00',
+        endTime: '16:30',
+        host: 'HubSpot for Startups Desk',
+        description: 'Set up scalable deal pipelines and GTM attribution.',
+        locationOrLink: '/community?tab=partners',
+        bookable: true,
+      }
+    }
+  }
   if (!evt) {
     return NextResponse.json({ error: 'Calendar event not found.' }, { status: 404 })
   }

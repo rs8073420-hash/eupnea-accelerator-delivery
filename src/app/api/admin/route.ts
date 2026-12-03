@@ -334,6 +334,7 @@ export async function POST(request: Request) {
 
       db.calendarEvents.push({
         id: eventId,
+        ...(targetId !== 'all' && targetId ? { participantId: targetId } : {}),
         title: `Guest Speaker Q&A: ${name} (${role})`,
         category: 'guest_speaker',
         weekNumber: weekFocus,

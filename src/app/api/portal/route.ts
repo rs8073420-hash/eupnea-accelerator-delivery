@@ -33,14 +33,15 @@ export async function GET() {
     }
   })
 
+  const isAdmin = participant.role === 'admin'
+
   const calendarEvents = db.calendarEvents
+    .filter((evt) => isAdmin || !evt.participantId || evt.participantId === participant.id)
     .map((evt) => ({
       ...evt,
       resolvedDate: evt.date ?? addDaysIso(participant.startDate, evt.dayOffsetFromStart),
     }))
     .sort((a, b) => a.resolvedDate.localeCompare(b.resolvedDate) || a.startTime.localeCompare(b.startTime))
-
-  const isAdmin = participant.role === 'admin'
   const maskRoleName = (senderId: string, fallbackName: string) => {
     if (isAdmin) return fallbackName
     if (senderId === 'admin-sree') return 'Accelerator Program Manager'

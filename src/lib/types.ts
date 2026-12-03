@@ -136,6 +136,7 @@ export type CalendarCategory =
 
 export interface CalendarEvent {
   id: string
+  participantId?: string
   title: string
   category: CalendarCategory
   weekNumber: number | null
