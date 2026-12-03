@@ -157,16 +157,16 @@ function CertificateContent() {
             </div>
 
             <div className="space-y-1.5">
-              <h2 className="font-serif text-2xl font-normal tracking-wide text-[#8F6C2A] sm:text-4xl">
+              <h2 className="font-serif text-xl sm:text-3xl md:text-4xl font-normal tracking-wide text-[#8F6C2A] break-words">
                 CERTIFICATE OF PARTICIPATION
               </h2>
-              <p className="font-sans text-xs tracking-[0.14em] text-[#585C64] uppercase sm:text-sm">
+              <p className="font-sans text-[11px] sm:text-sm tracking-[0.14em] text-[#585C64] uppercase">
                 THIS CERTIFIES THAT
               </p>
             </div>
 
             <div className="space-y-1 py-1">
-              <p className="font-serif text-3xl font-normal tracking-wide text-[#8F6C2A] sm:text-5xl">
+              <p className="font-serif text-2xl sm:text-4xl md:text-5xl font-normal tracking-wide text-[#8F6C2A] break-words">
                 {(participant.company || participant.name).toUpperCase()}
               </p>
               {participant.company && participant.name && participant.name !== participant.company && (

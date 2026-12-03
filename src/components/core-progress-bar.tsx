@@ -179,8 +179,8 @@ export function CoreProgressBar({
         />
       </div>
 
-      {/* Core Progress Tiles + Day Markers (Mentoring intentionally excluded & shown in Weekly Schedule) */}
-      <div className="flex items-stretch gap-1.5 overflow-x-auto pb-1 pt-0.5">
+      {/* Core Progress Tiles + Day Markers (Responsive: horizontal swipe on mobile, full-width proportional track on desktop) */}
+      <div className="flex items-stretch gap-1.5 overflow-x-auto pb-1 pt-0.5 snap-x md:overflow-visible">
         {barTiles.map((tile) => {
           const isSelected = selectedTile?.key === tile.key
           const isDay = tile.kind === 'day'
@@ -192,12 +192,12 @@ export function CoreProgressBar({
               type="button"
               onClick={() => setSelectedTile(isSelected ? null : tile)}
               title={`${tile.dayGroup} (${formatShortDate(tile.dueDate)}) — ${tile.label}`}
-              className={`group relative flex shrink-0 flex-col items-center justify-center rounded-xl border transition-all cursor-pointer ${
+              className={`group relative flex flex-col items-center justify-center rounded-xl border transition-all cursor-pointer snap-start ${
                 isDay
-                  ? 'min-w-[46px] px-2 py-1.5'
+                  ? 'shrink-0 min-w-[44px] px-2 py-1.5 md:flex-[0.65] md:min-w-0 md:px-1.5'
                   : compact
-                    ? 'min-w-[74px] px-2.5 py-1.5'
-                    : 'min-w-[92px] px-3 py-2'
+                    ? 'shrink-0 min-w-[74px] px-2.5 py-1.5 md:flex-1 md:min-w-0 md:px-1.5'
+                    : 'shrink-0 min-w-[92px] px-2.5 py-2 md:flex-[1.3] md:min-w-0 md:px-2'
               } ${getTileClasses(tile, isSelected)}`}
             >
               <div className="flex items-center gap-1">

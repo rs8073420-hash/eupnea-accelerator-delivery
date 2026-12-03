@@ -389,13 +389,13 @@ function CommunityContent() {
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
               {[
                 { id: 'partners' as const, label: 'Program Partners', icon: Handshake },
                 { id: 'speakers' as const, label: 'Guest Speakers', icon: Mic2 },
                 { id: 'team' as const, label: 'Delivery Team', icon: Shield },
-                { id: 'dm' as const, label: 'Message our Delivery Team', icon: MessageSquare },
-                ...(isAdmin ? [{ id: 'peers' as const, label: 'Participants (Admin Only)', icon: Users }] : []),
+                { id: 'dm' as const, label: 'Message Delivery Team', icon: MessageSquare },
+                ...(isAdmin ? [{ id: 'peers' as const, label: 'Participants (Admin)', icon: Users }] : []),
               ].map((tab) => {
                 const Icon = tab.icon
                 return (
@@ -403,14 +403,14 @@ function CommunityContent() {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                    className={`shrink-0 inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
                       activeTab === tab.id
                         ? 'bg-primary text-primary-foreground'
                         : 'border border-border bg-background text-foreground hover:bg-muted'
                     }`}
                   >
                     <Icon className="size-3.5" />
-                    {tab.label}
+                    <span className="whitespace-nowrap">{tab.label}</span>
                   </button>
                 )
               })}

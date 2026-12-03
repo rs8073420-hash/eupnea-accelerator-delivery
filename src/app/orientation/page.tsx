@@ -19,14 +19,13 @@ import { usePortal } from '@/components/portal-context'
 import { formatFullDate } from '@/lib/progress'
 
 const TILE_GUIDE = [
-  { label: 'Day', badge: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200', title: 'Day Elapsed Marker', rule: 'Automatically completed when each scheduled action day ends (Mon, Tue, Wed, Thu, Fri, and Following Tuesday).' },
-  { label: 'Mon', badge: 'bg-teal text-white', title: 'Download Program Material (Monday Unlock)', rule: 'Current-week materials unlock each Monday (future weeks stay locked). Downloading completes this core milestone.' },
-  { label: 'Tue–Thu · Opt-in', badge: 'border border-dashed border-amber-500 text-amber-800 dark:text-amber-300', title: 'Book Mentoring Session (Optional)', rule: 'Optional activity: book Tuesday to Thursday mentoring in advance. Shown in your weekly schedule, excluded from %.' },
-  { label: 'Tue–Thu · Opt-in', badge: 'border border-dashed border-amber-500 text-amber-800 dark:text-amber-300', title: 'Attend Mentoring Session (Optional)', rule: 'Optional activity: attend your booked Tuesday to Thursday mentoring session. Excluded from progress bar %.' },
-  { label: 'Wed', badge: 'bg-teal text-white', title: 'Submit Weekly Assignment', rule: 'Completed when you submit your weekly assignment or pitch presentation by Wednesday (counts toward %).' },
-  { label: 'Thu', badge: 'bg-teal text-white', title: 'Book Friday Workshop', rule: 'Reserve your preferred Friday time slot in advance (required core activity, counts toward %).' },
-  { label: 'Fri', badge: 'bg-teal text-white', title: 'Attend Friday Workshop', rule: 'Completed upon attending Friday’s live interactive workshop (counts toward %).' },
-  { label: 'Tue+1', badge: 'bg-teal text-white', title: 'Consulting Recommendations', rule: 'Completed when Eupnea publishes tailored recommendations reviewing your assignment & Friday workshop work (counts toward %).' },
+  { label: 'Day', badge: 'bg-slate-500/20 text-foreground border border-slate-500/35', title: 'Day Elapsed Marker', rule: 'Marked automatically when Mon, Tue, Wed, Thu, Fri, and Following Tuesday end.' },
+  { label: 'Mon · Pack', badge: 'bg-sky-500 text-white', title: 'Download Material', rule: 'Current-week pack unlocks Monday (future weeks stay locked). Counts toward %.' },
+  { label: 'Wed · Work', badge: 'bg-indigo-500 text-white', title: 'Submit Weekly Work', rule: 'Upload weekly assignment or pitch deck by Wednesday (counts toward %).' },
+  { label: 'Thu · Seat', badge: 'bg-amber-500 text-white', title: 'Book Friday Workshop', rule: 'Choose your Friday time slot in advance (counts toward %).' },
+  { label: 'Fri · Live', badge: 'bg-emerald-600 text-white', title: 'Attend Friday Workshop', rule: 'Live cohort session every Friday (counts toward %).' },
+  { label: 'Tue+1 · Notes', badge: 'bg-rose-500 text-white', title: 'Advisory Notes', rule: 'Tailored guidance from the Founder of Eupnea & Delivery Team (counts toward %).' },
+  { label: 'Tue–Thu · Schedule', badge: 'border border-dashed border-violet-400 bg-violet-500/15 text-violet-700 dark:text-violet-300', title: 'Optional Mentoring (Schedule)', rule: 'Bookable Tuesday–Thursday in Weekly Schedule & Calendar. Excluded from progress bar.' },
 ]
 
 function OrientationContent() {

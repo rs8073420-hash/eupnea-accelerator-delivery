@@ -108,13 +108,13 @@ function SurveyContent() {
           ].map((metric) => (
             <div key={metric.label} className="min-w-0 rounded-xl border border-border bg-background/60 p-4 space-y-2">
               <p className="text-xs font-bold text-foreground">{metric.label}</p>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-5 gap-1.5">
                 {[1, 2, 3, 4, 5].map((num) => (
                   <button
                     key={num}
                     type="button"
                     onClick={() => metric.set(num)}
-                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold ${
+                    className={`inline-flex items-center justify-center gap-1 rounded-lg border py-1.5 text-xs font-bold cursor-pointer ${
                       metric.val >= num
                         ? 'border-amber-400 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
                         : 'border-border bg-card text-muted-foreground'
@@ -131,13 +131,13 @@ function SurveyContent() {
           {/* NPS 0-10 */}
           <div className="rounded-xl border border-border bg-background/60 p-4 space-y-2">
             <p className="text-xs font-bold text-foreground">Recommend Eupnea (0–10)</p>
-            <div className="flex flex-wrap gap-1">
+            <div className="grid grid-cols-5 gap-1.5">
               {[6, 7, 8, 9, 10].map((n) => (
                 <button
                   key={n}
                   type="button"
                   onClick={() => setWouldRecommendNps(n)}
-                  className={`rounded-lg border px-2.5 py-1 font-mono text-xs font-bold ${
+                  className={`rounded-lg border py-1.5 text-center font-mono text-xs font-bold cursor-pointer ${
                     wouldRecommendNps === n
                       ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-border bg-card text-foreground'
@@ -186,7 +186,7 @@ function SurveyContent() {
 
         <div>
           <label className="block text-xs font-bold text-foreground mb-1.5">
-            Additional Reflections or Suggestions for Panagiotis &amp; Sree
+            Additional Reflections or Suggestions for our Accelerator Program Manager &amp; Delivery Team
           </label>
           <textarea
             rows={3}

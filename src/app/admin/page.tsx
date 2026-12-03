@@ -1078,7 +1078,73 @@ function AdminContent() {
                   </button>
                 </div>
               ) : (
-                <table className="w-full min-w-[740px] text-left text-xs">
+                <>
+                  {/* Mobile / Phone Card Stack */}
+                  <div className="space-y-3 md:hidden">
+                    {filteredFounders.map((f) => (
+                      <div
+                        key={`mob-${f.id}`}
+                        className="rounded-xl border border-border bg-background/60 p-3.5 text-xs space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-bold text-foreground truncate">{f.name}</p>
+                            <p className="text-[11px] text-muted-foreground truncate">
+                              {f.company} · {f.email}
+                            </p>
+                            <p className="font-mono text-[10px] text-primary truncate">ID: {f.id}</p>
+                          </div>
+                          <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono text-xs font-bold text-teal">
+                            {f.overallPercent}%
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] text-muted-foreground">
+                            Start: <strong className="text-foreground">{f.startDate}</strong>
+                          </span>
+                          <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                            Code: {f.accessCode ?? 'Hidden'}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-1.5 pt-1">
+                          {f.accessCode && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void copyParticipantInvite(f.id, f.name, f.email, f.accessCode || '')
+                              }
+                              className="inline-flex items-center justify-center gap-1 rounded-lg border border-sky-500/35 bg-sky-500/10 py-1.5 text-[11px] font-bold text-sky-700 dark:text-sky-300 cursor-pointer"
+                            >
+                              {copiedKey === f.id ? <Check className="size-3" /> : <Copy className="size-3" />}
+                              {copiedKey === f.id ? 'Copied' : 'Invite'}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => void handleRegenerateCode(f.id)}
+                            className="inline-flex items-center justify-center gap-1 rounded-lg border border-border bg-card py-1.5 text-[11px] font-semibold cursor-pointer"
+                          >
+                            <KeyRound className="size-3" />
+                            Reset
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteParticipant(f.id)}
+                            className="inline-flex items-center justify-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/10 py-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-300 cursor-pointer"
+                          >
+                            <Trash2 className="size-3" />
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full min-w-[740px] text-left text-xs">
                   <thead>
                     <tr className="border-b border-border text-[11px] font-mono text-muted-foreground">
                       <th className="py-2 pr-3">Founder / Startup &amp; User ID</th>
@@ -1163,6 +1229,8 @@ function AdminContent() {
                     ))}
                   </tbody>
                 </table>
+                  </div>
+                </>
               )}
             </div>
 

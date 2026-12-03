@@ -392,7 +392,7 @@ function WeekDetailContent() {
         </div>
 
         {!isLockedFutureWeek && (
-          <div className="flex flex-wrap gap-2 border-t border-border/70 px-6 py-4 sm:px-8">
+          <div className="flex gap-2 overflow-x-auto border-t border-border/70 px-4 py-3.5 sm:flex-wrap sm:overflow-visible sm:px-8 sm:py-4">
             {[
               { href: '#week-schedule', label: 'Schedule & Deadlines' },
               { href: '#downloads', label: '1. Downloads' },
@@ -405,7 +405,7 @@ function WeekDetailContent() {
               <a
                 key={pill.href}
                 href={pill.href}
-                className="rounded-full border border-border bg-background px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+                className="shrink-0 whitespace-nowrap rounded-full border border-border bg-background px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
               >
                 {pill.label}
               </a>

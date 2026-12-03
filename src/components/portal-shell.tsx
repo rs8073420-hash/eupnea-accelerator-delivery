@@ -205,7 +205,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   )
 
   return (
-    <div className="min-h-screen flex bg-background text-foreground">
+    <div className="min-h-screen w-full overflow-x-hidden flex bg-background text-foreground">
       {/* Desktop Sidebar */}
       <aside className="no-print hidden w-64 shrink-0 border-r border-border bg-card lg:block sticky top-0 h-screen">
         {sidebarBody}
@@ -215,7 +215,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       {mobileNavOpen && (
         <div className="no-print fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/50"
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             onClick={() => setMobileNavOpen(false)}
           />
           <aside className="relative z-10 w-72 max-w-[85vw] bg-card border-r border-border h-full">
@@ -237,12 +237,12 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         {/* Top Utility Header */}
         <header className="no-print sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur-md">
           <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(true)}
                 aria-label="Open menu"
-                className="rounded-lg border border-border p-1.5 text-foreground lg:hidden"
+                className="rounded-lg border border-border p-1.5 text-foreground lg:hidden shrink-0"
               >
                 <Menu className="size-4" />
               </button>
@@ -252,25 +252,26 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
                   {participant.startDate > referenceDate
-                    ? `Programme Commences ${formatShortDate(participant.startDate)}`
+                    ? `Starts ${formatShortDate(participant.startDate)}`
                     : `Week ${currentWeek} · ${formatShortDate(referenceDate)}`}
                 </span>
                 {isAdmin && settings.referenceDateOverride && (
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
-                    Simulated Date: {settings.referenceDateOverride}
+                  <span className="hidden sm:inline-block rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
+                    Sim: {settings.referenceDateOverride}
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2 shrink-0">
               {isAdmin ? (
                 <Link
                   href="/admin"
-                  className="hidden rounded-full border border-teal/40 bg-surface-sage px-3 py-1 text-xs font-bold text-teal hover:bg-teal/15 sm:inline-flex items-center gap-1.5"
+                  className="rounded-full border border-teal/40 bg-surface-sage px-2.5 py-1 text-[11px] sm:text-xs font-bold text-teal hover:bg-teal/15 inline-flex items-center gap-1.5"
                 >
                   <Settings2 className="size-3.5" />
-                  Operations Console
+                  <span className="hidden sm:inline">Operations Console</span>
+                  <span className="sm:hidden">Admin</span>
                 </Link>
               ) : (
                 <Link
@@ -285,7 +286,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
                 aria-label="Toggle color theme"
-                className="rounded-full border border-border p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="rounded-full border border-border p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
               >
                 <Sun className="hidden size-3.5 dark:block" />
                 <Moon className="block size-3.5 dark:hidden" />
@@ -294,9 +295,40 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-3.5 py-5 pb-24 sm:px-6 sm:py-8 lg:pb-10">
           {children}
         </main>
+
+        {/* Mobile Bottom App Dock Navigation (Phone View Only) */}
+        <nav
+          aria-label="Mobile quick navigation"
+          className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur-lg lg:hidden"
+        >
+          <div className="mx-auto grid max-w-md grid-cols-5 px-1 py-1.5">
+            {[
+              { href: '/', label: 'Home', icon: LayoutDashboard, match: (p: string) => p === '/' },
+              { href: `/weeks/${currentWeek}`, label: `Week ${currentWeek}`, icon: BookOpen, match: (p: string) => p.startsWith('/weeks') },
+              { href: '/calendar', label: 'Calendar', icon: CalendarDays, match: (p: string) => p === '/calendar' },
+              { href: '/community', label: 'Partners', icon: MessageSquareHeart, match: (p: string) => p === '/community' },
+              { href: '/certificate', label: 'Cert', icon: Award, match: (p: string) => p === '/certificate' },
+            ].map((item) => {
+              const Icon = item.icon
+              const active = item.match(pathname)
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10px] font-semibold transition-colors ${
+                    active ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <Icon className="size-4" />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              )
+            })}
+          </div>
+        </nav>
       </div>
     </div>
   )

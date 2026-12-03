@@ -794,7 +794,7 @@ function CalendarContent() {
           </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-1.5 text-center font-mono text-[11px] font-semibold text-muted-foreground">
+        <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center font-mono text-[10px] sm:text-[11px] font-semibold text-muted-foreground">
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
             <div key={d} className="py-1">
               {d}
@@ -802,10 +802,10 @@ function CalendarContent() {
           ))}
         </div>
 
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
           {calendarCells.map((cell, idx) => {
             if (!cell.day || !cell.iso) {
-              return <div key={`empty-${idx}`} className="min-h-[82px] rounded-xl bg-muted/25" />
+              return <div key={`empty-${idx}`} className="min-h-[54px] sm:min-h-[90px] rounded-xl bg-muted/25" />
             }
             const dayEvents = filteredEvents.filter((e) => e.resolvedDate === cell.iso)
             const dayBookings = activeBookings.filter((b) => b.date === cell.iso)
@@ -815,7 +815,7 @@ function CalendarContent() {
                 type="button"
                 key={cell.iso}
                 onClick={() => setSelectedDateIso(cell.iso!)}
-                className={`min-h-[82px] rounded-xl border p-1.5 text-left transition-colors cursor-pointer flex flex-col justify-start ${
+                className={`min-h-[54px] sm:min-h-[90px] rounded-xl border p-1 sm:p-1.5 text-left transition-colors cursor-pointer flex flex-col justify-between sm:justify-start ${
                   cell.iso === inspectedDate
                     ? 'border-primary ring-1 ring-primary bg-surface-mist/70'
                     : isToday
@@ -823,7 +823,7 @@ function CalendarContent() {
                       : 'border-border/70 bg-background/50 hover:border-primary/40'
                 }`}
               >
-                <div className="flex items-center justify-between px-1">
+                <div className="flex items-center justify-between px-0.5 sm:px-1">
                   <span
                     className={`font-mono text-[11px] font-bold ${
                       isToday ? 'text-primary' : 'text-foreground'
@@ -840,12 +840,43 @@ function CalendarContent() {
                     </>
                   )}
                 </div>
-                <div className="mt-1 space-y-1">
+
+                {/* Compact dot indicators on narrow phones */}
+                {(dayBookings.length > 0 || dayEvents.length > 0) && (
+                  <div className="mt-1 flex flex-wrap gap-1 px-0.5 sm:hidden">
+                    {dayBookings.slice(0, 3).map((bk) => (
+                      <span
+                        key={`dot-bk-${bk.id}`}
+                        className="size-2 rounded-full bg-emerald-500"
+                        title={bk.title}
+                      />
+                    ))}
+                    {dayEvents
+                      .filter((evt) => !dayBookings.some((bk) => bk.eventId === evt.id))
+                      .slice(0, 3)
+                      .map((evt) => (
+                        <span
+                          key={`dot-evt-${evt.id}`}
+                          className={`size-2 rounded-full ${
+                            evt.category === 'mentoring'
+                              ? 'bg-violet-400'
+                              : evt.category === 'workshop'
+                                ? 'bg-emerald-400'
+                                : 'bg-sky-400'
+                          }`}
+                          title={evt.title}
+                        />
+                      ))}
+                  </div>
+                )}
+
+                {/* Full event badges on tablet & PC */}
+                <div className="mt-1 hidden space-y-1 sm:block">
                   {dayBookings.slice(0, 2).map((bk) => (
                     <div
                       key={`cell-bk-${bk.id}`}
                       title={`Booked · ${bk.timeLabel} · ${bk.title}`}
-                      className="truncate rounded bg-teal px-1.5 py-0.5 text-[9.5px] font-semibold text-white"
+                      className="truncate rounded bg-emerald-600 px-1.5 py-0.5 text-[9.5px] font-semibold text-white"
                     >
                       ✓ {bk.title}
                     </div>
@@ -861,9 +892,9 @@ function CalendarContent() {
                           title={`${evt.startTime} · ${evt.title}`}
                           className={`truncate rounded px-1.5 py-0.5 text-[9.5px] font-semibold ${
                             booked
-                              ? 'bg-teal text-white'
-                              : evt.category === 'deadline'
-                                ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
+                              ? 'bg-emerald-600 text-white'
+                              : evt.category === 'mentoring'
+                                ? 'bg-violet-500/20 text-violet-900 dark:text-violet-200'
                                 : 'bg-surface-mist text-primary'
                           }`}
                         >
