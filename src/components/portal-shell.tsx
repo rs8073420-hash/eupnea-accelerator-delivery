@@ -173,12 +173,15 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      {/* Bottom founder profile & Sree support badge */}
+      {/* Bottom founder profile & isolated User ID badge */}
       <div className="mt-4 space-y-2.5 border-t border-border pt-3.5">
         <div className="rounded-xl border border-border bg-background/70 p-2.5 text-xs">
           <p className="font-bold text-foreground truncate">{participant.name}</p>
           <p className="text-[11px] text-muted-foreground truncate">
-            {participant.company} · {participant.cohort}
+            {participant.company} · {participant.email}
+          </p>
+          <p className="font-mono text-[10px] text-sky-600 dark:text-sky-300 truncate mt-0.5">
+            Private ID: {participant.id}
           </p>
           <Link
             href="/community?tab=dm"

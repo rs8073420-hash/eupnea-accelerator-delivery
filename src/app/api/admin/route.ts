@@ -118,8 +118,8 @@ export async function POST(request: Request) {
     const name = String(body.name || '').trim()
     const email = String(body.email || '').trim().toLowerCase()
     const company = String(body.company || '').trim()
-    const startDate = String(body.startDate || '2026-12-07').trim()
-    const accessCode = String(body.accessCode || '').trim() || `EUPNEA-${Math.floor(1000 + Math.random() * 9000)}`
+    const startDate = String(body.startDate || '2026-11-30').trim()
+    const accessCode = String(body.accessCode || '').trim() || `EUP-${Math.floor(1000 + Math.random() * 9000)}`
 
     if (!name || !email || !company) {
       return NextResponse.json({ error: 'Name, email, and startup name are required.' }, { status: 400 })
@@ -136,16 +136,16 @@ export async function POST(request: Request) {
         id,
         role: 'founder',
         name,
-        title: String(body.title || 'Founder & CEO').trim(),
+        title: String(body.title || 'Founder').trim(),
         email,
         accessCode,
         company,
-        sector: String(body.sector || 'Technology & B2B').trim(),
-        stage: String(body.stage || 'Pre-Seed').trim(),
-        cohort: String(body.cohort || 'December 2026 Intake').trim(),
+        sector: String(body.sector || 'Technology').trim(),
+        stage: String(body.stage || 'Growth').trim(),
+        cohort: String(body.cohort || 'Eupnea Accelerator Program').trim(),
         startDate,
-        bio: String(body.bio || `${company} participating in the Eupnea 8-Week Accelerator Program.`).trim(),
-        leadAdvisor: 'Panagiotis Dimitrelis',
+        bio: String(body.bio || '').trim(),
+        leadAdvisor: 'Founder of Eupnea',
         termsAcceptedAt: null,
         termsDownloadedAt: null,
         orientationCompletedAt: null,
@@ -153,7 +153,52 @@ export async function POST(request: Request) {
       })
     })
 
-    return NextResponse.json({ ok: true, id, accessCode })
+    return NextResponse.json({ ok: true, id, email, accessCode })
+  }
+
+  if (action === 'regenerate_access_code') {
+    const targetId = String(body.participantId || '').trim()
+    const customCode = String(body.accessCode || '').trim()
+    if (!targetId) {
+      return NextResponse.json({ error: 'Participant ID required.' }, { status: 400 })
+    }
+    const newCode = customCode || `EUP-${Math.floor(1000 + Math.random() * 9000)}`
+    let found = false
+    updateDb((db) => {
+      const target = db.participants.find((p) => p.id === targetId && p.role === 'founder')
+      if (!target) return
+      target.accessCode = newCode
+      found = true
+    })
+    if (!found) {
+      return NextResponse.json({ error: 'Participant not found.' }, { status: 404 })
+    }
+    return NextResponse.json({ ok: true, accessCode: newCode })
+  }
+
+  if (action === 'delete_participant') {
+    const targetId = String(body.participantId || '').trim()
+    if (!targetId) {
+      return NextResponse.json({ error: 'Participant ID required.' }, { status: 400 })
+    }
+    let deleted = false
+    updateDb((db) => {
+      const idx = db.participants.findIndex((p) => p.id === targetId && p.role === 'founder')
+      if (idx === -1) return
+      deleted = true
+      db.participants.splice(idx, 1)
+      db.weekRecords = db.weekRecords.filter((r) => r.participantId !== targetId)
+      db.bookings = db.bookings.filter((b) => b.participantId !== targetId)
+      db.directMessages = db.directMessages.filter((m) => m.participantId !== targetId)
+      db.finalSurveys = db.finalSurveys.filter((s) => s.participantId !== targetId)
+      db.partnerSupportRequests = db.partnerSupportRequests.filter((r) => r.participantId !== targetId)
+      db.partnerInterests = db.partnerInterests.filter((i) => i.participantId !== targetId)
+      db.communityPosts = db.communityPosts.filter((c) => c.authorId !== targetId)
+    })
+    if (!deleted) {
+      return NextResponse.json({ error: 'Participant not found.' }, { status: 404 })
+    }
+    return NextResponse.json({ ok: true })
   }
 
   if (action === 'update_week_content') {

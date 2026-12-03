@@ -28,6 +28,7 @@ export interface ResolvedCalendarEvent extends CalendarEvent {
 }
 
 export interface AdminFounderOverview extends Omit<Participant, 'accessCode'> {
+  accessCode?: string
   currentWeek: number
   overallPercent: number
   completedWeeksCount: number

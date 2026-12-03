@@ -5,15 +5,19 @@ import Link from 'next/link'
 import {
   BookOpen,
   CalendarPlus,
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   FileUp,
   Filter,
+  KeyRound,
   MessageSquare,
   RotateCcw,
   Send,
   Settings2,
   Sparkles,
+  Trash2,
   UserPlus,
   Users,
   Wand2,
@@ -78,10 +82,17 @@ function AdminContent() {
   const [newEmail, setNewEmail] = useState('')
   const [newCompany, setNewCompany] = useState('')
   const [newSector, setNewSector] = useState('')
-  const [newStartDate, setNewStartDate] = useState('2026-12-07')
+  const [newStartDate, setNewStartDate] = useState('2026-11-30')
   const [newCode, setNewCode] = useState('')
   const [creatingUser, setCreatingUser] = useState(false)
   const [userCreatedMsg, setUserCreatedMsg] = useState('')
+  const [issuedInvite, setIssuedInvite] = useState<{
+    id: string
+    name: string
+    email: string
+    accessCode: string
+  } | null>(null)
+  const [copiedKey, setCopiedKey] = useState<string>('')
 
   // Review & Recommendations state
   const [reviewFounderId, setReviewFounderId] = useState('')
@@ -433,10 +444,41 @@ function AdminContent() {
     (r) => r.participantId === reviewFounderId && r.weekNumber === reviewWeek
   )
 
+  const copyParticipantInvite = async (key: string, name: string, email: string, code: string) => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://eupnea-accelerator-delivery.onrender.com'
+    const text = `Hi ${name},\n\nYour private Eupnea Accelerator Portal account is ready:\nPortal URL: ${origin}\nEmail: ${email}\nAccess Code: ${code}\n\nPlease sign in with these details—only you can access your workspace.`
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedKey(key)
+      setTimeout(() => setCopiedKey(''), 2000)
+    } catch {
+      setCopiedKey('')
+    }
+  }
+
+  const handleRegenerateCode = async (participantId: string) => {
+    const res = await fetch('/api/admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'regenerate_access_code', participantId }),
+    })
+    if (res.ok) await refresh()
+  }
+
+  const handleDeleteParticipant = async (participantId: string) => {
+    const res = await fetch('/api/admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'delete_participant', participantId }),
+    })
+    if (res.ok) await refresh()
+  }
+
   const handleCreateParticipant = async (e: React.FormEvent) => {
     e.preventDefault()
     setCreatingUser(true)
     setUserCreatedMsg('')
+    setIssuedInvite(null)
     try {
       const res = await fetch('/api/admin', {
         method: 'POST',
@@ -451,11 +493,25 @@ function AdminContent() {
           accessCode: newCode,
         }),
       })
-      const json = (await res.json()) as { ok?: boolean; accessCode?: string; error?: string }
+      const json = (await res.json()) as {
+        ok?: boolean
+        id?: string
+        email?: string
+        accessCode?: string
+        error?: string
+      }
       if (!res.ok) {
         setUserCreatedMsg(json.error || 'Could not add participant.')
       } else {
-        setUserCreatedMsg(`Added ${newName}! Login Code: ${json.accessCode}`)
+        setUserCreatedMsg(`Created private access for ${newName}!`)
+        if (json.id && json.accessCode) {
+          setIssuedInvite({
+            id: json.id,
+            name: newName.trim(),
+            email: json.email || newEmail.trim().toLowerCase(),
+            accessCode: json.accessCode,
+          })
+        }
         setNewName('')
         setNewEmail('')
         setNewCompany('')
@@ -1022,14 +1078,15 @@ function AdminContent() {
                   </button>
                 </div>
               ) : (
-                <table className="w-full min-w-[640px] text-left text-xs">
+                <table className="w-full min-w-[740px] text-left text-xs">
                   <thead>
                     <tr className="border-b border-border text-[11px] font-mono text-muted-foreground">
-                      <th className="py-2 pr-3">Founder / Startup</th>
+                      <th className="py-2 pr-3">Founder / Startup &amp; User ID</th>
                       <th className="py-2 px-2">Start</th>
-                      <th className="py-2 px-2">T&amp;Cs</th>
+                      <th className="py-2 px-2">Access Code</th>
                       <th className="py-2 px-2">W1–W8 %</th>
                       <th className="py-2 px-2">Overall</th>
+                      <th className="py-2 pl-2 text-right">Credentials</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/70">
@@ -1038,20 +1095,15 @@ function AdminContent() {
                         <td className="py-3 pr-3">
                           <p className="font-bold text-foreground">{f.name}</p>
                           <p className="text-[11px] text-muted-foreground">
-                            {f.company} · {f.sector} ({f.stage}) · {f.email}
+                            {f.company} · {f.email}
                           </p>
+                          <p className="font-mono text-[10px] text-primary">ID: {f.id}</p>
                         </td>
                         <td className="py-3 px-2 whitespace-nowrap font-mono text-[11px]">{f.startDate}</td>
                         <td className="py-3 px-2">
-                          {f.termsAcceptedAt ? (
-                            <span className="rounded-full bg-teal/15 px-2 py-0.5 text-[10px] font-bold text-teal">
-                              Yes
-                            </span>
-                          ) : (
-                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                              Pending
-                            </span>
-                          )}
+                          <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                            {f.accessCode ?? 'Hidden'}
+                          </span>
                         </td>
                         <td className="py-3 px-2">
                           <div className="flex gap-1">
@@ -1073,6 +1125,40 @@ function AdminContent() {
                           </div>
                         </td>
                         <td className="py-3 px-2 font-mono font-bold text-teal">{f.overallPercent}%</td>
+                        <td className="py-3 pl-2 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            {f.accessCode && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void copyParticipantInvite(f.id, f.name, f.email, f.accessCode || '')
+                                }
+                                title="Copy private login invite"
+                                className="inline-flex items-center gap-1 rounded-lg border border-sky-500/35 bg-sky-500/10 px-2 py-1 text-[10px] font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 cursor-pointer"
+                              >
+                                {copiedKey === f.id ? <Check className="size-3" /> : <Copy className="size-3" />}
+                                {copiedKey === f.id ? 'Copied' : 'Invite'}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => void handleRegenerateCode(f.id)}
+                              title="Issue new access code"
+                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2 py-1 text-[10px] font-semibold hover:border-amber-400 cursor-pointer"
+                            >
+                              <KeyRound className="size-3" />
+                              Reset
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteParticipant(f.id)}
+                              title="Revoke participant account"
+                              className="inline-flex items-center rounded-lg border border-rose-500/35 bg-rose-500/10 p-1 text-rose-600 dark:text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                            >
+                              <Trash2 className="size-3" />
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -1160,6 +1246,33 @@ function AdminContent() {
               <p className="rounded-xl bg-surface-sage p-2.5 text-xs font-bold text-teal">
                 {userCreatedMsg}
               </p>
+            )}
+            {issuedInvite && (
+              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs space-y-2">
+                <p className="font-bold text-foreground">Ready to Share Private Access</p>
+                <p className="font-mono text-[11px] text-muted-foreground">
+                  User ID: <span className="text-foreground">{issuedInvite.id}</span>
+                  <br />
+                  Email: <span className="text-foreground">{issuedInvite.email}</span>
+                  <br />
+                  Code: <strong className="text-amber-700 dark:text-amber-300">{issuedInvite.accessCode}</strong>
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void copyParticipantInvite(
+                      'issued',
+                      issuedInvite.name,
+                      issuedInvite.email,
+                      issuedInvite.accessCode
+                    )
+                  }
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 px-3 py-2 text-xs font-bold text-white cursor-pointer"
+                >
+                  {copiedKey === 'issued' ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                  {copiedKey === 'issued' ? 'Invite Copied to Clipboard!' : 'Copy Login Invite to Share'}
+                </button>
+              </div>
             )}
           </form>
           </div>

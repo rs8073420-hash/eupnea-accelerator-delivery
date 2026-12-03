@@ -84,9 +84,21 @@ export async function POST(request: Request) {
           ? 'Founder of Eupnea'
           : participant.name
 
+    let allowed = true
     updateDb((db) => {
       const post = db.communityPosts.find((p) => p.id === postId)
-      if (!post) return
+      if (!post) {
+        allowed = false
+        return
+      }
+      if (
+        participant.role !== 'admin' &&
+        post.authorId !== participant.id &&
+        !post.authorId.startsWith('admin-')
+      ) {
+        allowed = false
+        return
+      }
       post.replies.push({
         id: `rep-${Date.now()}`,
         authorId: participant.id,
@@ -99,6 +111,9 @@ export async function POST(request: Request) {
         createdAt: now,
       })
     })
+    if (!allowed) {
+      return NextResponse.json({ error: 'Cannot reply to this post.' }, { status: 403 })
+    }
     return NextResponse.json({ ok: true })
   }
 

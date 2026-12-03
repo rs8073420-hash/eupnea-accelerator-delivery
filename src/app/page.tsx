@@ -5,7 +5,6 @@ import Link from 'next/link'
 import {
   ArrowRight,
   Award,
-  CalendarCheck2,
   CalendarDays,
   CheckCircle2,
   ClipboardCheck,
@@ -14,14 +13,12 @@ import {
   FileCheck2,
   Lock,
   MessageSquareHeart,
-  Sparkles,
   Users,
   Video,
 } from 'lucide-react'
 import { PortalShell } from '@/components/portal-shell'
 import { usePortal } from '@/components/portal-context'
-import { CoreProgressBar } from '@/components/core-progress-bar'
-import { computeFounderMetrics, getNextPendingAction } from '@/lib/filters'
+import { getNextPendingAction } from '@/lib/filters'
 import { addDaysIso, formatFullDate, formatShortDate } from '@/lib/progress'
 
 const WEEK_ACCENTS = [
@@ -72,7 +69,6 @@ function OverviewContent() {
   const [acceptingTerms, setAcceptingTerms] = useState(false)
 
   const weeksList = useMemo(() => data?.weeks ?? [], [data?.weeks])
-  const metrics = useMemo(() => computeFounderMetrics(weeksList), [weeksList])
   const nextAction = useMemo(() => getNextPendingAction(weeksList), [weeksList])
 
   if (!data) return null
@@ -125,12 +121,10 @@ function OverviewContent() {
               <h1 className="font-serif text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
                 Welcome, {participant.name.split(' ')[0]}
               </h1>
-              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base max-w-xl">
-                {participant.role === 'admin'
-                  ? 'Viewing the Eupnea Accelerator Delivery Platform. Use the Delivery Team Console to coordinate participants, materials, and advisory reviews.'
-                  : participant.startDate > referenceDate
-                    ? `Your programme begins on Monday ${formatFullDate(participant.startDate)}. Complete your Terms & Conditions, explore Orientation, and book upcoming workshops or Tuesday–Thursday mentoring in advance.`
-                    : 'Your private venture workspace for weekly unlocked materials, advance workshop and mentoring bookings, partner introductions, and bespoke consulting guidance from Eupnea.'}
+              <p className="text-sm leading-relaxed text-muted-foreground max-w-xl">
+                {participant.startDate > referenceDate
+                  ? `Starts Monday ${formatFullDate(participant.startDate)}. Accept T&Cs and book sessions in advance.`
+                  : 'Your private workspace for weekly materials, Tuesday–Thursday mentoring, Friday workshops, and partner support.'}
               </p>
             </div>
 
@@ -262,7 +256,7 @@ function OverviewContent() {
                 )}
               </div>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Understand how each week unlocks every Monday, how Tuesday–Thursday mentoring and Friday workshops fit in, and how to connect with our key partners.
+                How weekly Monday unlocks, Tue–Thu mentoring, Friday workshops, and partner introductions work.
               </p>
             </div>
 
@@ -322,15 +316,14 @@ function OverviewContent() {
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Current-week materials unlock each Monday; future weeks remain locked while Tuesday–Thursday mentoring and Friday workshops are bookable in advance in every week’s schedule.
+            Current-week materials unlock each Monday; future sessions can be booked in advance.
           </p>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           {weeks.map((week, idx) => {
             const isUnlocked = week.weekStartDate <= referenceDate
             const theme = WEEK_ACCENTS[idx % WEEK_ACCENTS.length]
-            const wedDeadline = addDaysIso(week.weekStartDate, 2)
             const fridayDate = addDaysIso(week.weekStartDate, 4)
             const mentoringBooked = Boolean(week.record?.bmBookedAt)
             const workshopBooked = Boolean(week.record?.bwBookedAt)
@@ -338,18 +331,15 @@ function OverviewContent() {
             return (
               <article
                 key={week.weekNumber}
-                className={`relative overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs transition-all hover:shadow-md ${theme.borderHover}`}
+                className={`relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-xs transition-all hover:shadow-md ${theme.borderHover}`}
               >
                 <div className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${theme.stripe}`} />
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-2">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold ${theme.badge}`}>
                         Week {week.weekNumber}
-                      </span>
-                      <span className="rounded-full bg-slate-500/15 border border-slate-500/25 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">
-                        Starts {formatShortDate(week.weekStartDate)}
                       </span>
                       {isUnlocked ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
@@ -362,106 +352,68 @@ function OverviewContent() {
                           Unlocks {formatShortDate(week.weekStartDate)}
                         </span>
                       )}
-                      {isUnlocked && week.record?.recommendation && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 border border-rose-500/35 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300">
-                          <Sparkles className="size-3" />
-                          Advisory Notes Ready
+                      {isUnlocked && (
+                        <span className="font-mono text-[11px] font-bold text-primary">
+                          {week.progress.percent}% ({week.progress.completedCoreCount}/{week.progress.totalCoreCount} steps)
                         </span>
                       )}
                     </div>
 
-                    <h3 className="font-serif text-xl font-bold text-foreground sm:text-2xl">
+                    <h3 className="font-serif text-xl font-bold text-foreground">
                       <Link
                         href={`/weeks/${week.weekNumber}`}
                         className="inline-flex items-center gap-2 hover:text-primary transition-colors"
                       >
                         <span>
-                          Program Week {week.weekNumber}: {week.title}
+                          Week {week.weekNumber}: {week.title}
                         </span>
                         <ArrowRight className="size-4 shrink-0 text-primary" />
                       </Link>
                     </h3>
                   </div>
 
-                  <Link
-                    href={`/weeks/${week.weekNumber}`}
-                    className="shrink-0 self-start rounded-xl bg-gradient-to-r from-sky-500/15 via-indigo-500/15 to-violet-500/15 border border-primary/35 px-4 py-2 text-xs font-bold text-foreground transition-colors hover:border-primary hover:from-sky-500 hover:to-indigo-600 hover:text-white"
-                  >
-                    {isUnlocked ? `Open Week ${week.weekNumber} →` : `Book Sessions in Advance →`}
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <Link
+                      href={`/weeks/${week.weekNumber}#sessions`}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                        mentoringBooked
+                          ? 'border-violet-500/50 bg-violet-500/15 text-violet-900 dark:text-violet-200'
+                          : 'border-violet-400/35 bg-violet-500/10 text-violet-800 dark:text-violet-300 hover:border-violet-400'
+                      }`}
+                    >
+                      <Users className="size-3.5" />
+                      {mentoringBooked ? 'Mentoring Booked ✓' : 'Mentoring · Tue–Thu'}
+                    </Link>
+
+                    <Link
+                      href={`/weeks/${week.weekNumber}#sessions`}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                        workshopBooked
+                          ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-900 dark:text-emerald-200'
+                          : 'border-emerald-400/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 hover:border-emerald-400'
+                      }`}
+                    >
+                      <Video className="size-3.5" />
+                      {workshopBooked ? 'Friday Confirmed ✓' : `Workshop · ${formatShortDate(fridayDate)}`}
+                    </Link>
+
+                    <Link
+                      href={`/weeks/${week.weekNumber}`}
+                      className="rounded-xl bg-gradient-to-r from-sky-500/15 to-indigo-500/15 border border-primary/35 px-3.5 py-1.5 text-xs font-bold text-foreground transition-colors hover:border-primary hover:from-sky-500 hover:to-indigo-600 hover:text-white"
+                    >
+                      {isUnlocked ? `Open Week ${week.weekNumber} →` : `Book Sessions →`}
+                    </Link>
+                  </div>
                 </div>
 
-                {/* Progress Bar only unlocked when week's Monday starts (or locked preview) */}
-                {isUnlocked ? (
-                  <div className="mt-4 border-t border-border/70 pt-4">
-                    <CoreProgressBar
-                      summary={week.progress}
-                      weekHrefBase={`/weeks/${week.weekNumber}`}
+                {isUnlocked && (
+                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-300/60 dark:bg-slate-800/80">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-sky-500 via-indigo-500 via-amber-500 to-emerald-500 transition-all duration-500"
+                      style={{ width: `${week.progress.percent}%` }}
                     />
                   </div>
-                ) : (
-                  <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 font-medium">
-                      <Lock className="size-3.5 shrink-0 text-amber-600 dark:text-amber-300" />
-                      Week {week.weekNumber} materials, questionnaires &amp; assignments unlock on{' '}
-                      <strong>Monday {formatShortDate(week.weekStartDate)}</strong>.
-                    </span>
-                    <span className="font-mono text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                      Advance Session Booking Open Below
-                    </span>
-                  </div>
                 )}
-
-                {/* Weekly Schedule Strip (Mentoring explicitly shown here, excluded from Progress Bar) */}
-                <div className="mt-3.5 grid gap-2.5 border-t border-border/60 pt-3.5 text-xs sm:grid-cols-3">
-                  <Link
-                    href={`/weeks/${week.weekNumber}#sessions`}
-                    className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 transition-colors ${
-                      mentoringBooked
-                        ? 'border-violet-500/50 bg-violet-500/15 text-violet-900 dark:text-violet-200'
-                        : 'border-violet-400/35 bg-violet-500/10 text-violet-900 dark:text-violet-200 hover:border-violet-400'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2 min-w-0">
-                      <Users className="size-3.5 shrink-0 text-violet-500 dark:text-violet-300" />
-                      <span className="truncate font-semibold">
-                        Mentoring (Tue–Thu · Opt-in)
-                      </span>
-                    </span>
-                    <span className="shrink-0 rounded-full bg-violet-500/20 px-2 py-0.5 font-mono text-[10px] font-bold">
-                      {mentoringBooked ? 'Booked ✓' : 'Excluded from % · Book'}
-                    </span>
-                  </Link>
-
-                  <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-400/35 bg-indigo-500/10 px-3 py-2 text-indigo-900 dark:text-indigo-200">
-                    <span className="flex items-center gap-2 min-w-0">
-                      <CalendarCheck2 className="size-3.5 shrink-0 text-indigo-500 dark:text-indigo-300" />
-                      <span className="truncate font-semibold">Assignment Due</span>
-                    </span>
-                    <span className="shrink-0 font-mono text-[10.5px] font-bold">
-                      {formatShortDate(wedDeadline)}
-                    </span>
-                  </div>
-
-                  <Link
-                    href={`/weeks/${week.weekNumber}#sessions`}
-                    className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 transition-colors ${
-                      workshopBooked
-                        ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-900 dark:text-emerald-200'
-                        : 'border-emerald-400/35 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 hover:border-emerald-400'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2 min-w-0">
-                      <Video className="size-3.5 shrink-0 text-emerald-500 dark:text-emerald-300" />
-                      <span className="truncate font-semibold">
-                        Workshop ({formatShortDate(fridayDate)})
-                      </span>
-                    </span>
-                    <span className="shrink-0 rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold">
-                      {workshopBooked ? 'Seat Reserved ✓' : 'Book Fri →'}
-                    </span>
-                  </Link>
-                </div>
               </article>
             )
           })}

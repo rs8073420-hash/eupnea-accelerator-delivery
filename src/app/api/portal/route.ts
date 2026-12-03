@@ -72,12 +72,25 @@ export async function GET() {
         }))
     : []
 
+  // Strict per-participant privacy: founders only ever see their own posts or official Delivery Team posts.
   const visiblePosts = (
-    isAdmin ? db.communityPosts : db.communityPosts.filter((p) => p.channel !== 'peers')
+    isAdmin
+      ? db.communityPosts
+      : db.communityPosts.filter(
+          (p) =>
+            p.channel !== 'peers' &&
+            (p.authorId === participant.id || p.authorId.startsWith('admin-'))
+        )
   ).map((p) => ({
     ...p,
     authorName: maskRoleName(p.authorId, p.authorName),
-    replies: p.replies.map((r) => ({
+    replies: (
+      isAdmin
+        ? p.replies
+        : p.replies.filter(
+            (r) => r.authorId === participant.id || r.authorId.startsWith('admin-')
+          )
+    ).map((r) => ({
       ...r,
       authorName: maskRoleName(r.authorId, r.authorName),
     })),
@@ -118,6 +131,7 @@ export async function GET() {
         const founderProgress = computeOverallProgramPercent(f, db.weekRecords, referenceDate)
         return {
           ...sanitizeParticipant(f),
+          accessCode: f.accessCode, // Admin-only credential issuance visibility
           currentWeek: getParticipantCurrentWeek(f, referenceDate),
           overallPercent: founderProgress.overallPercent,
           completedWeeksCount: founderProgress.completedWeeksCount,
