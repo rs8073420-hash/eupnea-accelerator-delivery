@@ -130,19 +130,19 @@ function CertificateContent() {
         </div>
       </section>
 
-      {/* Rendered Certificate Artwork */}
-      <section className="rounded-3xl border-2 border-[#0A1628] bg-[#F7F4ED] p-3 sm:p-5 text-[#0C1A2E] shadow-md">
-        <div className="rounded-2xl border border-[#0166A8]/50 bg-[#FDFCF9] overflow-hidden">
-          {/* Navy Top Ribbon */}
-          <div className="bg-[#0A1628] px-6 py-5 sm:px-10 flex flex-wrap items-center justify-between gap-4 text-white">
+      {/* Rendered Midnight Velvet & Burnished Gold Foil Certificate Artwork */}
+      <section className="rounded-3xl border-2 border-[#D4AF6A]/65 bg-[#071121] p-3 sm:p-5 text-[#F2ECE1] shadow-2xl">
+        <div className="rounded-2xl border border-[#D4AF6A]/45 bg-gradient-to-br from-[#0A172B] via-[#0F213B] to-[#081324] overflow-hidden">
+          {/* Deep Obsidian Ribbon */}
+          <div className="bg-[#050C18] border-b border-[#D4AF6A]/35 px-6 py-5 sm:px-10 flex flex-wrap items-center justify-between gap-4 text-white">
             <div className="flex items-center gap-3">
               <img
                 src="/media/eupnea-logo.png"
                 alt="Eupnea"
-                className="size-10 rounded-lg bg-white p-1 object-contain"
+                className="size-10 rounded-lg bg-[#EAE1CF] p-1 object-contain"
               />
               <div>
-                <p className="font-mono text-[11px] font-semibold tracking-widest text-sky-300 uppercase">
+                <p className="font-mono text-[11px] font-semibold tracking-widest text-amber-300 uppercase">
                   Eupnea · London Management Consulting &amp; Accelerator
                 </p>
                 <p className="font-serif text-sm italic text-slate-300">
@@ -152,7 +152,7 @@ function CertificateContent() {
             </div>
             <span
               className={`rounded-full px-3 py-1 font-mono text-[11px] font-bold ${
-                isEligible ? 'bg-[#0D7A6F] text-white' : 'bg-white/10 text-sky-200'
+                isEligible ? 'bg-[#0D7A6F] text-white' : 'bg-white/10 text-amber-200 border border-[#D4AF6A]/40'
               }`}
             >
               {isEligible ? 'VERIFIED COMPLETION' : 'FINAL PRESENTATION PENDING'}
@@ -162,48 +162,48 @@ function CertificateContent() {
           {/* Main Certificate Body */}
           <div className="px-6 py-10 sm:px-14 sm:py-14 text-center space-y-6">
             <div className="space-y-2">
-              <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-[#0166A8]">
+              <p className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-amber-300/90">
                 Official Recognition
               </p>
-              <h2 className="font-serif text-3xl font-bold text-[#0A1628] sm:text-5xl">
+              <h2 className="font-serif text-3xl font-bold text-[#F5EFE4] sm:text-5xl">
                 Certificate of Program Completion
               </h2>
             </div>
 
-            <p className="text-sm text-[#4C5B70]">This certifies that</p>
+            <p className="text-sm text-slate-300">This certifies that</p>
 
             <div className="space-y-1">
-              <p className="font-serif text-4xl font-bold text-[#0166A8] sm:text-5xl">
+              <p className="font-serif text-4xl font-bold text-sky-300 sm:text-5xl">
                 {participant.name}
               </p>
-              <p className="text-sm font-bold text-[#0D7A6F] sm:text-base">
+              <p className="text-sm font-bold text-teal-300 sm:text-base">
                 {participant.title} · {participant.company}
               </p>
             </div>
 
-            <p className="mx-auto max-w-2xl text-sm leading-relaxed text-[#3E4C60]">
-              has successfully completed the <strong>8-Week Eupnea Accelerator Program</strong> ({participant.cohort}),
+            <p className="mx-auto max-w-2xl text-sm leading-relaxed text-slate-200/90">
+              has successfully completed the <strong className="text-white">8-Week Eupnea Accelerator Program</strong> ({participant.cohort}),
               having submitted their Final Presentation / Pitch and participated in the Final Day Panel Presentation
               across Discovery, Value Proposition, Market Positioning, Go-to-Market Roadmap, Strategy Validation, Investor Pitching, and Review.
             </p>
 
             {/* Signature Footer with Archival Crest Seal */}
-            <div className="grid gap-8 border-t border-[#E4DDD0] pt-8 sm:grid-cols-3 text-left max-w-3xl mx-auto items-center">
+            <div className="grid gap-8 border-t border-[#D4AF6A]/30 pt-8 sm:grid-cols-3 text-left max-w-3xl mx-auto items-center">
               <div>
-                <p className="font-serif text-2xl italic text-[#0A1628]">Founder of Eupnea</p>
-                <div className="mt-1 border-t border-[#0A1628]/40 pt-1.5">
-                  <p className="text-xs font-bold text-[#0A1628]">Founder of Eupnea</p>
-                  <p className="text-[11px] text-[#4C5B70]">Accelerator Program Director, Eupnea Ltd</p>
+                <p className="font-serif text-2xl italic text-[#F5EFE4]">Founder of Eupnea</p>
+                <div className="mt-1 border-t border-[#D4AF6A]/45 pt-1.5">
+                  <p className="text-xs font-bold text-amber-200">Founder of Eupnea</p>
+                  <p className="text-[11px] text-slate-300">Accelerator Program Director, Eupnea Ltd</p>
                 </div>
               </div>
 
               <div className="flex justify-center">
-                <div className="flex size-20 flex-col items-center justify-center rounded-full border-2 border-[#B58E4C] bg-[#FDFCF9] p-1 text-center shadow-xs">
-                  <div className="flex size-full flex-col items-center justify-center rounded-full border border-[#B58E4C]/60">
-                    <span className="font-serif text-[10px] font-bold tracking-widest text-[#0A1628]">
+                <div className="flex size-20 flex-col items-center justify-center rounded-full border-2 border-[#D4AF6A] bg-[#060E1B] p-1 text-center shadow-lg">
+                  <div className="flex size-full flex-col items-center justify-center rounded-full border border-[#D4AF6A]/65">
+                    <span className="font-serif text-[10px] font-bold tracking-widest text-amber-200">
                       EUPNEA
                     </span>
-                    <span className="font-mono text-[8px] uppercase tracking-wider text-[#0D7A6F]">
+                    <span className="font-mono text-[8px] uppercase tracking-wider text-teal-300">
                       London
                     </span>
                   </div>
@@ -211,14 +211,14 @@ function CertificateContent() {
               </div>
 
               <div className="sm:text-right">
-                <p className="font-mono text-sm font-bold text-[#0A1628]">
+                <p className="font-mono text-sm font-bold text-[#F5EFE4]">
                   Start Date: {formatFullDate(participant.startDate)}
                 </p>
-                <div className="mt-1 border-t border-[#0A1628]/40 pt-1.5">
-                  <p className="text-xs font-bold text-[#0A1628]">
+                <div className="mt-1 border-t border-[#D4AF6A]/45 pt-1.5">
+                  <p className="text-xs font-bold text-amber-200">
                     Certificate ID: EUP-{participant.id.toUpperCase()}
                   </p>
-                  <p className="text-[11px] text-[#4C5B70]">London, United Kingdom</p>
+                  <p className="text-[11px] text-slate-300">London, United Kingdom</p>
                 </div>
               </div>
             </div>

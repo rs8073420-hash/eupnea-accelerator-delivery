@@ -26,49 +26,76 @@
 
 @layer base {
   :root {
-    --background: #f5f2eb;
+    --background: #dcd1bc;
     --foreground: #0c1a2e;
-    --card: #fdfcf9;
+    --card: #e8dfd0;
     --card-foreground: #0c1a2e;
-    --muted: #eae4d7;
-    --muted-foreground: #4c5b70;
-    --border: #ddd5c5;
+    --muted: #cfc2ab;
+    --muted-foreground: #465468;
+    --border: #bfb199;
     --primary: #0166a8;
     --primary-foreground: #f8fafc;
-    --secondary: #e2ebf4;
+    --secondary: #cedbe9;
     --secondary-foreground: #0c1a2e;
     --teal: #0d7a6f;
     --gold: #b58e4c;
-    --surface-stone: #ece6d9;
-    --surface-mist: #e7f0f8;
-    --surface-sage: #e6f2ef;
+    --surface-stone: #d3c7b2;
+    --surface-mist: #d2dfec;
+    --surface-sage: #cce0dc;
   }
 
   .dark {
-    --background: #070e1a;
-    --foreground: #edf2f7;
-    --card: #0e192b;
-    --card-foreground: #edf2f7;
-    --muted: #162339;
-    --muted-foreground: #9fb0c7;
-    --border: rgba(255, 255, 255, 0.12);
+    --background: #060e1b;
+    --foreground: #f2ece1;
+    --card: #0c182c;
+    --card-foreground: #f2ece1;
+    --muted: #13223b;
+    --muted-foreground: #9cb0c9;
+    --border: rgba(212, 175, 106, 0.22);
     --primary: #38bdf8;
-    --primary-foreground: #070e1a;
-    --secondary: #142640;
-    --secondary-foreground: #edf2f7;
+    --primary-foreground: #07111e;
+    --secondary: #152844;
+    --secondary-foreground: #f2ece1;
     --teal: #2dd4bf;
     --gold: #d4af6a;
-    --surface-stone: #0b1525;
-    --surface-mist: #0e1f36;
-    --surface-sage: #0c1f21;
+    --surface-stone: #0f1e36;
+    --surface-mist: #102440;
+    --surface-sage: #0d252b;
   }
 
   body {
     background-color: var(--background);
-    background-image: radial-gradient(circle at 18% 0%, rgba(1, 102, 168, 0.04), transparent 42%),
-      radial-gradient(circle at 86% 12%, rgba(13, 122, 111, 0.035), transparent 36%);
+    background-image:
+      radial-gradient(ellipse 80% 55% at 15% -5%, rgba(14, 116, 198, 0.24), transparent 65%),
+      radial-gradient(ellipse 65% 50% at 88% 8%, rgba(212, 175, 106, 0.16), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 50% 105%, rgba(13, 148, 136, 0.14), transparent 65%),
+      linear-gradient(rgba(212, 175, 106, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(212, 175, 106, 0.045) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+    background-attachment: fixed;
     color: var(--foreground);
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  :root:not(.dark) body {
+    background-image:
+      radial-gradient(ellipse 80% 55% at 15% -5%, rgba(1, 102, 168, 0.12), transparent 65%),
+      radial-gradient(ellipse 65% 50% at 88% 8%, rgba(181, 142, 76, 0.18), transparent 60%),
+      linear-gradient(rgba(12, 26, 46, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(12, 26, 46, 0.035) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+    background-attachment: fixed;
+  }
+
+  .bg-card {
+    background-image: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.035) 0%,
+      rgba(255, 255, 255, 0) 60%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 14px 36px -16px rgba(2, 6, 18, 0.55);
   }
 
   .tabular-nums {

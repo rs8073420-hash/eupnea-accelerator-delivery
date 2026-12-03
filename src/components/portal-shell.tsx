@@ -69,7 +69,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           <img
             src="/media/eupnea-logo.png"
             alt="Eupnea"
-            className="size-9 rounded-xl object-contain border border-border bg-white p-0.5"
+            className="size-9 rounded-xl object-contain border border-[#D4AF6A]/45 bg-[#EAE1CF] p-0.5"
           />
           <div className="leading-tight">
             <p className="font-serif text-lg font-bold tracking-tight text-foreground">EUPNEA</p>

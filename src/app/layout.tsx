@@ -42,8 +42,13 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${jakarta.variable} ${newsreader.variable} ${fontMono.variable} antialiased`}
     >
-      <body className="min-h-screen font-sans bg-background text-foreground selection:bg-primary/20">
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+      <body className="min-h-screen font-sans bg-background text-foreground selection:bg-primary/25">
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="dark"
+          storageKey="eupnea-atelier-theme"
+          enableSystem={false}
+        >
           <PortalProvider>{children}</PortalProvider>
         </ThemeProvider>
       </body>

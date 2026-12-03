@@ -191,8 +191,8 @@ function OverviewContent() {
               className="h-full w-full object-cover"
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628]/60 via-transparent to-transparent" />
-            <span className="absolute bottom-3 left-5 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#0A1628] shadow-xs">
-              <Compass className="size-3 text-primary" />
+            <span className="absolute bottom-3 left-5 inline-flex items-center gap-1.5 rounded-full border border-[#D4AF6A]/45 bg-[#0A1628]/88 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#F2ECE1] backdrop-blur-md shadow-xs">
+              <Compass className="size-3 text-amber-300" />
               Start Here
             </span>
           </div>
@@ -358,7 +358,7 @@ function OverviewContent() {
                   <CalendarDays className="size-4 text-sky-300" />
                   <h2 className="font-serif text-xl font-bold">Calendar &amp; Bookings</h2>
                 </div>
-                <span className="rounded-full bg-white/95 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#0A1628]">
+                <span className="rounded-full border border-[#D4AF6A]/45 bg-[#0A1628]/88 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#F2ECE1] backdrop-blur-md">
                   {activeBookingsCount} Booked
                 </span>
               </div>

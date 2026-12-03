@@ -634,7 +634,7 @@ function CommunityContent() {
                   >
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="rounded-lg bg-white px-2.5 py-1.5 border border-border/70">
+                        <div className="rounded-lg bg-[#EAE1CF] px-2.5 py-1.5 border border-[#D4AF6A]/45">
                           <img
                             src={p.logoUrl}
                             alt={`${p.name} logo`}
