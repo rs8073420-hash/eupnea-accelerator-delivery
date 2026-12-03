@@ -565,61 +565,23 @@ function buildCalendarEvents(): CalendarEvent[] {
 export function createInitialDatabase(): AcceleratorDatabase {
   const participants: Participant[] = [
     {
-      id: 'founder-elena',
+      id: 'founder-starter',
       role: 'founder',
-      name: 'Elena Vance',
-      title: 'Founder & CEO',
-      email: 'elena@veridiangrid.co.uk',
-      accessCode: 'EUPNEA-MON26',
-      company: 'Veridian Grid AI',
-      sector: 'CleanTech & Grid Intelligence',
-      stage: 'Pre-Seed',
-      cohort: 'December 2026 Intake',
-      startDate: '2026-12-07', // Starts NEXT MONDAY! Ideal for Monday rollout walkthrough
-      bio: 'Building real-time grid flexibility forecasting for commercial microgrids across the UK.',
+      name: 'Program Participant',
+      title: 'Founder',
+      email: 'participant@eupnea.co.uk',
+      accessCode: 'EUPNEA-2026',
+      company: 'Participating Venture',
+      sector: 'Technology',
+      stage: 'Growth',
+      cohort: 'Eupnea Accelerator Program',
+      startDate: '2026-12-07',
+      bio: '',
       leadAdvisor: 'Founder of Eupnea',
       termsAcceptedAt: null,
       termsDownloadedAt: null,
       orientationCompletedAt: null,
       createdAt: '2026-12-01T10:00:00.000Z',
-    },
-    {
-      id: 'founder-marcus',
-      role: 'founder',
-      name: 'Marcus Thorne',
-      title: 'Co-Founder & Managing Director',
-      email: 'marcus@kestrelbio.io',
-      accessCode: 'EUPNEA-W3',
-      company: 'Kestrel BioLogistics',
-      sector: 'HealthTech & Cold-Chain Operations',
-      stage: 'Seed',
-      cohort: 'Autumn 2026 Cohort',
-      startDate: '2026-11-16', // Currently in Week 3 (since today is 2026-12-02!)
-      bio: 'Autonomous cold-chain telemetry and compliance routing for biologics trials.',
-      leadAdvisor: 'Founder of Eupnea',
-      termsAcceptedAt: '2026-11-15T16:20:00.000Z',
-      termsDownloadedAt: '2026-11-15T16:18:00.000Z',
-      orientationCompletedAt: '2026-11-16T11:00:00.000Z',
-      createdAt: '2026-11-10T09:00:00.000Z',
-    },
-    {
-      id: 'founder-priya',
-      role: 'founder',
-      name: 'Priya Nair',
-      title: 'Founder',
-      email: 'priya@aureliapay.com',
-      accessCode: 'EUPNEA-W8',
-      company: 'Aurelia Treasury',
-      sector: 'B2B FinTech Infrastructure',
-      stage: 'Seed',
-      cohort: 'Early Autumn 2026 Cohort',
-      startDate: '2026-10-05', // All 8 weeks completed!
-      bio: 'Multi-currency liquidity automation for European mid-market importers.',
-      leadAdvisor: 'Founder of Eupnea',
-      termsAcceptedAt: '2026-10-04T14:00:00.000Z',
-      termsDownloadedAt: '2026-10-04T13:58:00.000Z',
-      orientationCompletedAt: '2026-10-05T11:30:00.000Z',
-      createdAt: '2026-10-01T09:00:00.000Z',
     },
     {
       id: 'admin-sree',
@@ -633,8 +595,8 @@ export function createInitialDatabase(): AcceleratorDatabase {
       stage: 'Program Team',
       cohort: 'All Cohorts',
       startDate: '2026-10-05',
-      bio: 'Manages founder communications, session bookings, feedback collection, attendance verification, and cohort reporting.',
-      leadAdvisor: 'Panagiotis Dimitrelis',
+      bio: 'Manages participant communications, session bookings, feedback collection, and reporting.',
+      leadAdvisor: 'Founder of Eupnea',
       termsAcceptedAt: '2026-10-01T09:00:00.000Z',
       termsDownloadedAt: '2026-10-01T09:00:00.000Z',
       orientationCompletedAt: '2026-10-01T09:00:00.000Z',
@@ -652,8 +614,8 @@ export function createInitialDatabase(): AcceleratorDatabase {
       stage: 'Program Director',
       cohort: 'All Cohorts',
       startDate: '2026-10-05',
-      bio: 'Founder of Eupnea. Over 20 years of corporate, analytical, and entrepreneurial leadership across UK and European markets.',
-      leadAdvisor: 'Panagiotis Dimitrelis',
+      bio: 'Founder of Eupnea.',
+      leadAdvisor: 'Founder of Eupnea',
       termsAcceptedAt: '2026-10-01T09:00:00.000Z',
       termsDownloadedAt: '2026-10-01T09:00:00.000Z',
       orientationCompletedAt: '2026-10-01T09:00:00.000Z',
@@ -661,302 +623,11 @@ export function createInitialDatabase(): AcceleratorDatabase {
     },
   ]
 
+  // Strictly empty initial transactional database (no dummy submissions, bookings, messages, or records)
   const weekRecords: ParticipantWeekRecord[] = []
-
-  // Seed Marcus (active Week 3): Weeks 1 & 2 100% done (Week 2 intentionally skipped opt-in mentoring to prove 100% still holds!), Week 3 partially completed
-  for (let w = 1; w <= 8; w++) {
-    if (w === 1) {
-      weekRecords.push({
-        participantId: 'founder-marcus',
-        weekNumber: 1,
-        downloadedMaterialIds: ['w1-core', 'w1-workbook'],
-        ddCompletedAt: '2026-11-16T09:40:00.000Z',
-        bmBookedAt: '2026-11-17T10:15:00.000Z',
-        bmSlotId: 'w1-slot-tue-am',
-        mAttended: true,
-        mAttendedAt: '2026-11-17T11:15:00.000Z',
-        saSubmittedAt: '2026-11-18T16:40:00.000Z',
-        bwBookedAt: '2026-11-19T11:00:00.000Z',
-        wAttended: true,
-        wAttendedAt: '2026-11-20T14:30:00.000Z',
-        rPublishedAt: '2026-11-24T12:15:00.000Z',
-        recommendation: {
-          summary:
-            'Strong clinical cold-chain problem framing. Focus your Week 2 segmentation strictly on mid-tier UK biologics distributors rather than Tier-1 pharma procurement where sales cycles exceed 12 months.',
-          strengths: [
-            'Quantified £180k annual spoilage cost per regional depot clearly',
-            'Sharp differentiation around real-time MHRA compliance audit logs',
-          ],
-          priorityActions: [
-            'Narrow Week 2 discovery interviews to 5 Quality Assurance Directors at clinical logistics operators',
-            'Replace generic ROI claims with pilot payback within 45 days',
-          ],
-          advisorName: 'Founder of Eupnea',
-          publishedAt: '2026-11-24T12:15:00.000Z',
-        },
-        questionnaireResponse: {
-          submittedAt: '2026-11-17T15:00:00.000Z',
-          answers: {
-            'w1-q1': 4,
-            'w1-q2': 3,
-            'w1-q3': 4,
-            'w1-q4': 'Should we target NHS trusts directly or via private clinical logistics partners first?',
-          },
-          averageFamiliarity: 3.7,
-        },
-        submissions: [
-          {
-            id: 'sub-marcus-w1',
-            title: 'Kestrel Strategic Wedge & 8-Week Milestone Charter',
-            notes: 'Focused on MHRA-compliant cold-chain monitoring wedge for UK biologics couriers.',
-            presentationUrl: 'https://docs.kestrelbio.io/eupnea-week1-charter',
-            fileName: 'Kestrel_Week1_Strategic_Wedge.pdf',
-            storedFileName: null,
-            fileSize: 1245000,
-            submittedAt: '2026-11-18T16:40:00.000Z',
-            status: 'Reviewed',
-            reviewerNote: 'Reviewed by our Advisory Team prior to Tuesday recommendations release.',
-          },
-        ],
-        feedback: {
-          submittedAt: '2026-11-20T16:00:00.000Z',
-          materialRating: 5,
-          sessionRating: 5,
-          clarityRating: 5,
-          highlights: 'The Friday market-wedge teardown saved us months of pursuing the wrong buyer persona.',
-          improvements: 'Would love an extra 10 minutes on UK NHS procurement paths.',
-        },
-      })
-    } else if (w === 2) {
-      weekRecords.push({
-        participantId: 'founder-marcus',
-        weekNumber: 2,
-        downloadedMaterialIds: ['w2-core'],
-        ddCompletedAt: '2026-11-23T09:15:00.000Z',
-        bmBookedAt: null, // Intentionally NOT opted into mentoring in Week 2 -> still shows 100%!
-        bmSlotId: null,
-        mAttended: false,
-        mAttendedAt: null,
-        saSubmittedAt: '2026-11-25T17:10:00.000Z',
-        bwBookedAt: '2026-11-26T10:05:00.000Z',
-        wAttended: true,
-        wAttendedAt: '2026-11-27T14:30:00.000Z',
-        rPublishedAt: '2026-12-01T12:10:00.000Z',
-        recommendation: {
-          summary:
-            'Your 5 QA Director interviews validated the £42k/year compliance reporting pain. Move into Week 3 by turning those audit exports into your primary Day-1 product activation hook.',
-          strengths: [
-            'Crisp separation between Quality Assurance champions and Finance budget sign-off',
-            'Compelling pricing anchor at £950/month per depot',
-          ],
-          priorityActions: [
-            'Build an interactive 1-click MHRA temperature excursion PDF preview in Week 3',
-            'Join Wednesday Microsoft Partner Clinic to review Azure IoT ingestion security',
-          ],
-          advisorName: 'Founder of Eupnea',
-          publishedAt: '2026-12-01T12:10:00.000Z',
-        },
-        questionnaireResponse: {
-          submittedAt: '2026-11-24T13:20:00.000Z',
-          answers: {
-            'w2-q1': 4,
-            'w2-q2': 4,
-            'w2-q3': 3,
-            'w2-q4': 'How should we weight multi-site operators vs single-hub labs in our ICP scoring?',
-          },
-          averageFamiliarity: 3.7,
-        },
-        submissions: [
-          {
-            id: 'sub-marcus-w2',
-            title: 'Kestrel ICP Matrix & 5 QA Director Interviews',
-            notes: 'Interviewed 5 regional UK biologics logistics QA directors.',
-            presentationUrl: '',
-            fileName: 'Kestrel_Week2_ICP_Synthesis.pdf',
-            storedFileName: null,
-            fileSize: 980400,
-            submittedAt: '2026-11-25T17:10:00.000Z',
-            status: 'Reviewed',
-          },
-        ],
-        feedback: {
-          submittedAt: '2026-11-27T15:30:00.000Z',
-          materialRating: 5,
-          sessionRating: 4,
-          clarityRating: 5,
-          highlights: 'Discovery interview script helped get immediate candid responses from prospects.',
-          improvements: 'All clear this week.',
-        },
-      })
-    } else if (w === 3) {
-      weekRecords.push({
-        participantId: 'founder-marcus',
-        weekNumber: 3,
-        downloadedMaterialIds: ['w3-core'],
-        ddCompletedAt: '2026-11-30T09:30:00.000Z',
-        bmBookedAt: '2026-12-01T11:20:00.000Z',
-        bmSlotId: 'w3-slot-tue-am',
-        mAttended: false,
-        mAttendedAt: null,
-        saSubmittedAt: null, // Today is Wednesday Dec 2 — due today!
-        bwBookedAt: null,
-        wAttended: false,
-        wAttendedAt: null,
-        rPublishedAt: null,
-        recommendation: null,
-        questionnaireResponse: null,
-        submissions: [],
-        feedback: null,
-      })
-    }
-  }
-
-  // Seed Priya (Weeks 1–8 completed -> eligible for Final Survey & Certificate!)
-  for (let w = 1; w <= 8; w++) {
-    weekRecords.push({
-      participantId: 'founder-priya',
-      weekNumber: w,
-      downloadedMaterialIds: [`w${w}-core`],
-      ddCompletedAt: `2026-10-${String(Math.min(28, 5 + (w - 1) * 3)).padStart(2, '0')}T09:15:00.000Z`,
-      bmBookedAt: w % 2 === 1 ? `2026-10-${String(Math.min(28, 6 + (w - 1) * 3)).padStart(2, '0')}T10:00:00.000Z` : null,
-      bmSlotId: w % 2 === 1 ? `w${w}-slot-tue-am` : null,
-      mAttended: w % 2 === 1,
-      mAttendedAt: w % 2 === 1 ? `2026-10-${String(Math.min(28, 7 + (w - 1) * 3)).padStart(2, '0')}T11:00:00.000Z` : null,
-      saSubmittedAt: `2026-10-${String(Math.min(28, 7 + (w - 1) * 3)).padStart(2, '0')}T16:45:00.000Z`,
-      bwBookedAt: `2026-10-${String(Math.min(28, 8 + (w - 1) * 3)).padStart(2, '0')}T10:20:00.000Z`,
-      wAttended: true,
-      wAttendedAt: `2026-10-${String(Math.min(28, 9 + (w - 1) * 3)).padStart(2, '0')}T14:30:00.000Z`,
-      rPublishedAt: `2026-10-${String(Math.min(28, 12 + (w - 1) * 3)).padStart(2, '0')}T12:00:00.000Z`,
-      recommendation: {
-        summary: `Week ${w} deliverables demonstrated disciplined execution across Aurelia Treasury's UK-EU FX corridor wedge and clear investor-grade unit economics.`,
-        strengths: [
-          `Strong quantitative clarity across Week ${w} assignment criteria`,
-          'Active contribution during Friday peer workshop clinic',
-        ],
-        priorityActions: [
-          'Maintain weekly cadence with design partners and keep pipeline hygiene tight',
-        ],
-        advisorName: 'Panagiotis Dimitrelis',
-        publishedAt: `2026-10-${String(Math.min(28, 12 + (w - 1) * 3)).padStart(2, '0')}T12:00:00.000Z`,
-      },
-      questionnaireResponse: {
-        submittedAt: `2026-10-${String(Math.min(28, 7 + (w - 1) * 3)).padStart(2, '0')}T14:00:00.000Z`,
-        answers: { [`w${w}-q1`]: 4, [`w${w}-q2`]: 5, [`w${w}-q3`]: 4, [`w${w}-q4`]: 'Reviewed with advisor.' },
-        averageFamiliarity: 4.3,
-      },
-      submissions: [
-        {
-          id: `sub-priya-w${w}`,
-          title: `Aurelia Treasury — Week ${w} Deliverable`,
-          notes: `Completed Week ${w} module workbook and executive deck.`,
-          presentationUrl: `https://aureliapay.com/deck-w${w}`,
-          fileName: `Aurelia_Week${w}_Submission.pdf`,
-          storedFileName: null,
-          fileSize: 1510000,
-          submittedAt: `2026-10-${String(Math.min(28, 7 + (w - 1) * 3)).padStart(2, '0')}T16:45:00.000Z`,
-          status: 'Reviewed',
-        },
-      ],
-      feedback: {
-        submittedAt: `2026-10-${String(Math.min(28, 9 + (w - 1) * 3)).padStart(2, '0')}T16:00:00.000Z`,
-        materialRating: 5,
-        sessionRating: 5,
-        clarityRating: 5,
-        highlights: 'Clear, pragmatic frameworks grounded in real European commercial scaling.',
-        improvements: 'None.',
-      },
-    })
-  }
-
-  const bookings: ParticipantBooking[] = [
-    {
-      id: 'bk-marcus-w3-mentoring',
-      participantId: 'founder-marcus',
-      eventId: 'evt-w3-bm-deadline',
-      weekNumber: 3,
-      bookingType: 'mentoring',
-      title: 'Week 3 Mentoring · Founder of Eupnea (Wednesday)',
-      date: '2026-12-02',
-      timeLabel: '10:30–11:15 GMT',
-      hostName: 'Founder of Eupnea',
-      topicNotes: 'Reviewing MHRA 1-click export market positioning before Friday workshop.',
-      status: 'Confirmed',
-      createdAt: '2026-12-01T11:20:00.000Z',
-    },
-    {
-      id: 'bk-marcus-hubspot',
-      participantId: 'founder-marcus',
-      eventId: 'evt-partner-hubspot',
-      weekNumber: 4,
-      bookingType: 'partner_clinic',
-      title: 'HubSpot Partner Session: Deploy Sales & Marketing Funnel',
-      date: '2026-12-10',
-      timeLabel: '15:00–16:30 GMT',
-      hostName: 'HubSpot for Startups Desk',
-      topicNotes: 'Sales CRM pipeline setup ahead of Week 4 Go-to-Market Roadmap.',
-      status: 'Confirmed',
-      createdAt: '2026-12-01T14:00:00.000Z',
-    },
-  ]
-
-  const communityPosts: CommunityPost[] = [
-    {
-      id: 'post-welcome-cohort',
-      channel: 'announcements',
-      authorId: 'admin-panagiotis',
-      authorName: 'Founder of Eupnea',
-      authorRoleLabel: 'Strategic Advisory Lead · Eupnea',
-      authorCompany: 'Eupnea Ltd',
-      title: 'Welcome to the Eupnea Accelerator Delivery Platform — Programme Rhythm',
-      body: 'Welcome to the accelerator. Each week follows a focused schedule: current-week materials unlock every Monday, optional mentoring sessions are bookable Tuesday to Thursday (shown in your schedule but excluded from core %), weekly work is submitted on Wednesday, Friday live workshops can be booked in advance across preferred time slots, and consulting recommendations publish the following Tuesday.',
-      tags: ['Orientation', 'Program Cadence', 'Welcome'],
-      createdAt: '2026-11-30T09:00:00.000Z',
-      replies: [
-        {
-          id: 'rep-1',
-          authorId: 'admin-sree',
-          authorName: 'Accelerator Program Manager',
-          authorRoleLabel: 'Eupnea Delivery Team',
-          body: 'Message our Delivery Team anytime via Direct Messages for workshop bookings, Tue–Thu mentoring support, partner introductions (HubSpot, IWG, WISE, papayaglobal), or upcoming Guest Speaker sessions.',
-          createdAt: '2026-11-30T09:15:00.000Z',
-        },
-      ],
-    },
-    {
-      id: 'post-partner-perks',
-      channel: 'partners',
-      authorId: 'admin-sree',
-      authorName: 'Accelerator Program Manager',
-      authorRoleLabel: 'Eupnea Delivery Team',
-      authorCompany: 'Eupnea Ltd',
-      title: 'GTM Execution Support & Key Partners: HubSpot, IWG, WISE & papayaglobal',
-      body: 'Complete the Partner Support Request form above to indicate which GTM areas your startup needs support in, and click any key partner button to express direct interest or reach out to HubSpot, IWG, WISE, and papayaglobal.',
-      tags: ['HubSpot', 'IWG', 'WISE', 'papayaglobal'],
-      createdAt: '2026-12-01T11:30:00.000Z',
-      replies: [],
-    },
-  ]
-
-  const directMessages: DirectMessage[] = [
-    {
-      id: 'dm-elena-1',
-      participantId: 'founder-elena',
-      senderId: 'admin-sree',
-      senderName: 'Accelerator Program Manager',
-      senderRole: 'admin',
-      body: 'Welcome ahead of Monday 7 Dec! Feel free to review Terms & Conditions, read Orientation, book future workshops or Tue–Thu mentoring sessions in advance, and message our Delivery Team anytime.',
-      createdAt: '2026-12-02T12:00:00.000Z',
-    },
-    {
-      id: 'dm-marcus-1',
-      participantId: 'founder-marcus',
-      senderId: 'admin-panagiotis',
-      senderName: 'Founder of Eupnea',
-      senderRole: 'admin',
-      body: 'Your Week 2 Consulting Recommendations are live. Looking forward to reviewing your Week 3 Market Positioning submission.',
-      createdAt: '2026-12-01T12:20:00.000Z',
-    },
-  ]
+  const bookings: ParticipantBooking[] = []
+  const communityPosts: CommunityPost[] = []
+  const directMessages: DirectMessage[] = []
 
   return {
     settings: {

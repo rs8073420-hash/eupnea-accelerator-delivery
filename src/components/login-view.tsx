@@ -4,29 +4,10 @@ import React, { useState } from 'react'
 import { ArrowRight, CheckCircle2, KeyRound, Mail, ShieldCheck, Users } from 'lucide-react'
 import { usePortal } from './portal-context'
 
-const QUICK_TEST_ACCOUNTS = [
-  {
-    label: 'Monday New Enrollee (Demo Profile)',
-    detail: 'Week 1 Starting Mon 7 Dec · Full Onboarding State',
-    email: 'elena@veridiangrid.co.uk',
-    code: 'EUPNEA-MON26',
-    badge: 'Monday Intake',
-  },
-  {
-    label: 'Mid-Program Participant (Demo Profile)',
-    detail: 'Active Week 3 · Weeks 1–2 Complete',
-    email: 'marcus@kestrelbio.io',
-    code: 'EUPNEA-W3',
-    badge: 'Week 3',
-  },
-  {
-    label: 'Program Graduate (Demo Profile)',
-    detail: 'Final Showcase & Certificate Ready',
-    email: 'priya@aureliapay.com',
-    code: 'EUPNEA-W8',
-    badge: 'Certificate Ready',
-  },
-]
+const BLANK_PARTICIPANT_ACCOUNT = {
+  email: 'participant@eupnea.co.uk',
+  code: 'EUPNEA-2026',
+}
 
 export function LoginView() {
   const { refresh } = usePortal()
@@ -216,41 +197,23 @@ export function LoginView() {
             </form>
           </div>
 
-          {/* Subtle evaluator preview toggle */}
-          <details className="border-t border-white/15 pt-3.5 group">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-[11px] font-medium text-slate-300/85 hover:text-white">
-              <span className="inline-flex items-center gap-1.5">
-                <Users className="size-3 text-amber-300" />
-                Evaluator Preview Access
-              </span>
-              <span className="font-mono text-[10px] uppercase tracking-wider">Expand</span>
-            </summary>
-            <div className="mt-3 grid gap-2">
-              {QUICK_TEST_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => {
-                    setEmail(acc.email)
-                    setAccessCode(acc.code)
-                    void handleLogin(acc.email, acc.code)
-                  }}
-                  className="group flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-[#060E1C]/75 px-3.5 py-2 text-left transition-all hover:border-amber-300/60 hover:bg-[#10223D] cursor-pointer"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-[#F5EFE4] group-hover:text-sky-300">
-                      {acc.label}
-                    </p>
-                    <p className="truncate text-[11px] text-slate-300">{acc.detail}</p>
-                  </div>
-                  <span className="shrink-0 rounded-full border border-white/15 bg-[#0E1E38] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-amber-200">
-                    {acc.badge}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </details>
+          {/* Subtle single blank-workspace entry link (Zero dummy cohort startups) */}
+          <div className="border-t border-white/15 pt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-slate-400">New participant onboarding preview:</span>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => {
+                setEmail(BLANK_PARTICIPANT_ACCOUNT.email)
+                setAccessCode(BLANK_PARTICIPANT_ACCOUNT.code)
+                void handleLogin(BLANK_PARTICIPANT_ACCOUNT.email, BLANK_PARTICIPANT_ACCOUNT.code)
+              }}
+              className="inline-flex items-center gap-1.5 font-semibold text-amber-300 hover:text-amber-200 hover:underline cursor-pointer disabled:opacity-60"
+            >
+              <Users className="size-3.5" />
+              Open Clean Participant Workspace →
+            </button>
+          </div>
         </div>
       </div>
     </div>
