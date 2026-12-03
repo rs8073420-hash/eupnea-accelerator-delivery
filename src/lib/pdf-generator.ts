@@ -1,6 +1,8 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import type { Participant, ProgramWeek, WeekDownloadItem } from './types'
-import { formatFullDate } from './progress'
+import { addDaysIso, formatFullDate } from './progress'
 
 const NAVY = rgb(10 / 255, 22 / 255, 40 / 255)
 const CERULEAN = rgb(1 / 255, 102 / 255, 168 / 255)
@@ -304,112 +306,179 @@ export async function generateWeekMaterialPdf(
   return await doc.save()
 }
 
+function formatCertificateCohortSpan(startIso: string): string {
+  const formatMonthYear = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number)
+    return new Date(Date.UTC(y, m - 1, d))
+      .toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+      .toUpperCase()
+  }
+  const endIso = addDaysIso(startIso, 56)
+  const startLabel = formatMonthYear(startIso)
+  const endLabel = formatMonthYear(endIso)
+  return startLabel === endLabel ? startLabel : `${startLabel} - ${endLabel}`
+}
+
 export async function generateCertificatePdf(
   participant: Participant,
-  overallPercent: number,
-  completedWeeks: number
+  _overallPercent?: number,
+  _completedWeeks?: number
 ): Promise<Uint8Array> {
+  void _overallPercent
+  void _completedWeeks
   const doc = await PDFDocument.create()
+  const serif = await doc.embedFont(StandardFonts.TimesRoman)
   const serifBold = await doc.embedFont(StandardFonts.TimesRomanBold)
-  const serifItalic = await doc.embedFont(StandardFonts.TimesRomanItalic)
   const sans = await doc.embedFont(StandardFonts.Helvetica)
   const sansBold = await doc.embedFont(StandardFonts.HelveticaBold)
 
-  const page = doc.addPage([841.89, 595.28]) // A4 Landscape
+  const page = doc.addPage([841.92, 595.2]) // Exact CERTIFICATE 2.pdf landscape dimensions
   const { width, height } = page.getSize()
 
-  // Warm parchment background + architectural double border
-  page.drawRectangle({ x: 0, y: 0, width, height, color: STONE_BG })
-  page.drawRectangle({
-    x: 24,
-    y: 24,
-    width: width - 48,
-    height: height - 48,
-    borderColor: NAVY,
-    borderWidth: 2.5,
-  })
-  page.drawRectangle({
-    x: 34,
-    y: 34,
-    width: width - 68,
-    height: height - 68,
-    borderColor: CERULEAN,
-    borderWidth: 0.9,
-  })
+  const GOLD_BRONZE = rgb(143 / 255, 108 / 255, 42 / 255) // #8F6C2A from CERTIFICATE 2.pdf
+  const BORDER_GREY = rgb(126 / 255, 126 / 255, 126 / 255) // #7E7E7E
+  const BAND_CREAM = rgb(249 / 255, 243 / 255, 231 / 255) // #F9F3E7
+  const TEXT_SLATE = rgb(88 / 255, 92 / 255, 100 / 255) // #585C64
+  const PARCHMENT = rgb(252 / 255, 250 / 255, 246 / 255) // Soft archival tone matching official certificate
 
-  // Top header ribbon
-  page.drawRectangle({ x: 34, y: height - 108, width: width - 68, height: 74, color: NAVY })
-  page.drawText('EUPNEA  ·  LONDON MANAGEMENT CONSULTING & ACCELERATOR', {
-    x: 64,
-    y: height - 68,
-    size: 10.5,
-    font: sansBold,
-    color: rgb(147 / 255, 197 / 255, 253 / 255),
-  })
-  page.drawText('Creating a brighter future for businesses', {
-    x: 64,
-    y: height - 88,
-    size: 10,
-    font: serifItalic,
-    color: rgb(226 / 255, 232 / 255, 240 / 255),
-  })
-
-  // Center certificate typography
   const centerX = (text: string, font: typeof serifBold, size: number) =>
     (width - font.widthOfTextAtSize(text, size)) / 2
 
-  const title = 'Certificate of Program Completion'
-  page.drawText(title, { x: centerX(title, serifBold, 30), y: height - 165, size: 30, font: serifBold, color: NAVY })
-
-  const sub = 'This certifies that'
-  page.drawText(sub, { x: centerX(sub, sans, 12), y: height - 205, size: 12, font: sans, color: SLATE })
-
-  page.drawText(participant.name, {
-    x: centerX(participant.name, serifBold, 34),
-    y: height - 252,
-    size: 34,
-    font: serifBold,
-    color: CERULEAN,
+  // Archival paper base & outer crisp frame (#7E7E7E matching CERTIFICATE 2.pdf)
+  page.drawRectangle({ x: 0, y: 0, width, height, color: PARCHMENT })
+  page.drawRectangle({
+    x: 14,
+    y: 14,
+    width: width - 28,
+    height: height - 28,
+    borderColor: BORDER_GREY,
+    borderWidth: 1.5,
   })
 
-  const companyLine = `${participant.title} · ${participant.company}`
-  page.drawText(companyLine, {
-    x: centerX(companyLine, sansBold, 13),
-    y: height - 280,
-    size: 13,
-    font: sansBold,
-    color: TEAL,
+  // Official metallic Eupnea sphere logo centered at top
+  const logoPath = path.join(process.cwd(), 'public', 'media', 'cert-sphere-logo.png')
+  if (fs.existsSync(logoPath)) {
+    const logoImg = await doc.embedPng(fs.readFileSync(logoPath))
+    const lw = 68
+    const lh = (logoImg.height / logoImg.width) * lw
+    page.drawImage(logoImg, {
+      x: (width - lw) / 2,
+      y: height - 80,
+      width: lw,
+      height: lh,
+    })
+  }
+
+  // Title: CERTIFICATE OF PARTICIPATION
+  const heading = 'CERTIFICATE OF PARTICIPATION'
+  page.drawText(heading, {
+    x: centerX(heading, serif, 30),
+    y: height - 118,
+    size: 30,
+    font: serif,
+    color: GOLD_BRONZE,
   })
 
-  const desc1 = `has successfully completed the 8-Week Eupnea Accelerator Program (${participant.cohort}),`
-  const desc2 = 'having submitted their Final Presentation / Pitch and participated in the Final Panel Presentation'
-  const desc3 = 'across Discovery, Value Proposition, Positioning, Go-to-Market, Validation, Pitching, and Review.'
-  page.drawText(desc1, { x: centerX(desc1, sans, 11.5), y: height - 322, size: 11.5, font: sans, color: SLATE })
-  page.drawText(desc2, { x: centerX(desc2, sans, 11.5), y: height - 340, size: 11.5, font: sans, color: SLATE })
-  page.drawText(desc3, { x: centerX(desc3, sans, 11.5), y: height - 358, size: 11.5, font: sans, color: SLATE })
-
-  // Signature blocks
-  page.drawLine({ start: { x: 96, y: 126 }, end: { x: 310, y: 126 }, thickness: 1, color: NAVY })
-  page.drawText('Founder of Eupnea', { x: 96, y: 138, size: 16, font: serifItalic, color: NAVY })
-  page.drawText('Founder of Eupnea', { x: 96, y: 108, size: 10.5, font: sansBold, color: NAVY })
-  page.drawText('Accelerator Program Director, Eupnea Ltd', { x: 96, y: 94, size: 9, font: sans, color: SLATE })
-
-  page.drawLine({ start: { x: width - 310, y: 126 }, end: { x: width - 96, y: 126 }, thickness: 1, color: NAVY })
-  const issuedDate = formatFullDate(new Date().toISOString().slice(0, 10))
-  page.drawText(issuedDate, { x: width - 310, y: 138, size: 12, font: sansBold, color: NAVY })
-  page.drawText(`Cohort Start: ${formatFullDate(participant.startDate)}`, {
-    x: width - 310,
-    y: 108,
-    size: 10,
-    font: sansBold,
-    color: NAVY,
-  })
-  page.drawText(`Certificate ID: EUP-${participant.id.toUpperCase()}`, {
-    x: width - 310,
-    y: 94,
-    size: 9,
+  // Subtitle: THIS CERTIFIES THAT
+  const sub = 'THIS CERTIFIES THAT'
+  page.drawText(sub, {
+    x: centerX(sub, sans, 13.5),
+    y: height - 144,
+    size: 13.5,
     font: sans,
-    color: SLATE,
+    color: TEXT_SLATE,
+  })
+
+  // Participant / Venture Headline (scaled cleanly to stay inside margins)
+  const recipientTitle = (participant.company || participant.name).toUpperCase()
+  let recipientSize = 52
+  while (recipientSize > 24 && serif.widthOfTextAtSize(recipientTitle, recipientSize) > width - 120) {
+    recipientSize -= 2
+  }
+  page.drawText(recipientTitle, {
+    x: centerX(recipientTitle, serif, recipientSize),
+    y: height - 208,
+    size: recipientSize,
+    font: serif,
+    color: GOLD_BRONZE,
+  })
+
+  // Participant name subtitle when company name is primary
+  if (participant.company && participant.name && participant.name !== participant.company) {
+    const personLine = `${participant.name} · ${participant.title}`
+    page.drawText(personLine, {
+      x: centerX(personLine, sansBold, 11.5),
+      y: height - 232,
+      size: 11.5,
+      font: sansBold,
+      color: TEXT_SLATE,
+    })
+  }
+
+  // Body line matching official template wording (updated to 8-week program)
+  const line1 = 'Successfully completed the 8-week Eupnea Accelerator'
+  const line2 = 'Program.'
+  page.drawText(line1, {
+    x: centerX(line1, sans, 14.5),
+    y: height - 262,
+    size: 14.5,
+    font: sans,
+    color: TEXT_SLATE,
+  })
+  page.drawText(line2, {
+    x: centerX(line2, sans, 14.5),
+    y: height - 282,
+    size: 14.5,
+    font: sans,
+    color: TEXT_SLATE,
+  })
+
+  // Warm cream horizontal band (#F9F3E7) across center of page
+  page.drawRectangle({
+    x: 15,
+    y: height - 365,
+    width: width - 30,
+    height: 62,
+    color: BAND_CREAM,
+  })
+  const dateBand = formatCertificateCohortSpan(participant.startDate)
+  page.drawText(dateBand, {
+    x: centerX(dateBand, sansBold, 14),
+    y: height - 339,
+    size: 14,
+    font: sansBold,
+    color: TEXT_SLATE,
+  })
+
+  // Handwritten Panagiotis Dimitrelis signature graphic from CERTIFICATE 2.pdf
+  const sigPath = path.join(process.cwd(), 'public', 'media', 'cert-signature.png')
+  if (fs.existsSync(sigPath)) {
+    const sigImg = await doc.embedPng(fs.readFileSync(sigPath))
+    const sw = 104
+    const sh = (sigImg.height / sigImg.width) * sw
+    page.drawImage(sigImg, {
+      x: (width - sw) / 2,
+      y: 108,
+      width: sw,
+      height: sh,
+    })
+  }
+
+  const sigName = 'Panagiotis Dimitrelis, Founder'
+  const sigOrg = 'Eupnea'
+  page.drawText(sigName, {
+    x: centerX(sigName, serif, 17.5),
+    y: 86,
+    size: 17.5,
+    font: serif,
+    color: TEXT_SLATE,
+  })
+  page.drawText(sigOrg, {
+    x: centerX(sigOrg, serif, 17.5),
+    y: 62,
+    size: 17.5,
+    font: serif,
+    color: TEXT_SLATE,
   })
 
   return await doc.save()

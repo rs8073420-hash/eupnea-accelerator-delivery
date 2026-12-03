@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { updateDb } from '@/lib/db'
@@ -16,12 +18,22 @@ export async function GET() {
     }
   })
 
-  const pdfBytes = await generateTermsPdf()
+  const officialPdfPath = path.join(
+    process.cwd(),
+    'public',
+    'docs',
+    'eupnea-terms-and-conditions.pdf'
+  )
+  const pdfBytes = fs.existsSync(officialPdfPath)
+    ? fs.readFileSync(officialPdfPath)
+    : Buffer.from(await generateTermsPdf())
+
   return new NextResponse(Buffer.from(pdfBytes), {
     status: 200,
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': 'attachment; filename="Eupnea-Accelerator-Terms-and-Conditions.pdf"',
+      'Content-Disposition':
+        'attachment; filename="Eupnea-Accelerator-Program-Terms-and-Conditions.pdf"',
       'Cache-Control': 'no-store',
     },
   })

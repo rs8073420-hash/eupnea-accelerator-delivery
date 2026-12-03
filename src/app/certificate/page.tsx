@@ -5,7 +5,20 @@ import Link from 'next/link'
 import { Award, CheckCircle2, Clock, Download, Printer } from 'lucide-react'
 import { PortalShell } from '@/components/portal-shell'
 import { usePortal } from '@/components/portal-context'
-import { formatFullDate } from '@/lib/progress'
+import { addDaysIso } from '@/lib/progress'
+
+function formatCohortMonthSpan(startIso: string): string {
+  const fmt = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number)
+    return new Date(Date.UTC(y, m - 1, d))
+      .toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+      .toUpperCase()
+  }
+  const endIso = addDaysIso(startIso, 56)
+  const a = fmt(startIso)
+  const b = fmt(endIso)
+  return a === b ? a : `${a} - ${b}`
+}
 
 function CertificateContent() {
   const { data } = usePortal()
@@ -130,97 +143,76 @@ function CertificateContent() {
         </div>
       </section>
 
-      {/* Rendered Midnight Velvet & Burnished Gold Foil Certificate Artwork */}
-      <section className="rounded-3xl border-2 border-[#D4AF6A]/65 bg-[#071121] p-3 sm:p-5 text-[#F2ECE1] shadow-2xl">
-        <div className="rounded-2xl border border-[#D4AF6A]/45 bg-gradient-to-br from-[#0A172B] via-[#0F213B] to-[#081324] overflow-hidden">
-          {/* Deep Obsidian Ribbon */}
-          <div className="bg-[#050C18] border-b border-[#D4AF6A]/35 px-6 py-5 sm:px-10 flex flex-wrap items-center justify-between gap-4 text-white">
-            <div className="flex items-center gap-3">
+      {/* Official CERTIFICATE 2.pdf Layout Framed Inside Obsidian Velvet & Brass Folio */}
+      <section className="rounded-3xl border-2 border-[#D4AF6A]/65 bg-[#071121] p-3 sm:p-6 shadow-2xl">
+        <div className="mx-auto max-w-4xl border-[1.5px] border-[#8F6C2A]/60 bg-[#EFE5D2] text-[#454A52] shadow-xl">
+          <div className="px-6 py-8 sm:px-14 sm:py-10 text-center space-y-5">
+            {/* Official 3D Sphere Emblem from CERTIFICATE 2.pdf */}
+            <div className="flex justify-center">
               <img
-                src="/media/eupnea-logo.png"
-                alt="Eupnea"
-                className="size-10 rounded-lg bg-[#EAE1CF] p-1 object-contain"
+                src="/media/cert-sphere-logo.png"
+                alt="Eupnea Emblem"
+                className="h-14 w-auto object-contain sm:h-16"
               />
-              <div>
-                <p className="font-mono text-[11px] font-semibold tracking-widest text-amber-300 uppercase">
-                  Eupnea · London Management Consulting &amp; Accelerator
-                </p>
-                <p className="font-serif text-sm italic text-slate-300">
-                  Creating a brighter future for businesses
-                </p>
-              </div>
             </div>
-            <span
-              className={`rounded-full px-3 py-1 font-mono text-[11px] font-bold ${
-                isEligible ? 'bg-[#0D7A6F] text-white' : 'bg-white/10 text-amber-200 border border-[#D4AF6A]/40'
-              }`}
-            >
-              {isEligible ? 'VERIFIED COMPLETION' : 'FINAL PRESENTATION PENDING'}
-            </span>
+
+            <div className="space-y-1.5">
+              <h2 className="font-serif text-2xl font-normal tracking-wide text-[#8F6C2A] sm:text-4xl">
+                CERTIFICATE OF PARTICIPATION
+              </h2>
+              <p className="font-sans text-xs tracking-[0.14em] text-[#585C64] uppercase sm:text-sm">
+                THIS CERTIFIES THAT
+              </p>
+            </div>
+
+            <div className="space-y-1 py-1">
+              <p className="font-serif text-3xl font-normal tracking-wide text-[#8F6C2A] sm:text-5xl">
+                {(participant.company || participant.name).toUpperCase()}
+              </p>
+              {participant.company && participant.name && participant.name !== participant.company && (
+                <p className="text-xs font-semibold text-[#585C64] sm:text-sm">
+                  {participant.name} · {participant.title}
+                </p>
+              )}
+            </div>
+
+            <p className="mx-auto max-w-xl font-sans text-sm leading-relaxed text-[#585C64] sm:text-base">
+              Successfully completed the 8-week Eupnea Accelerator
+              <br />
+              Program.
+            </p>
           </div>
 
-          {/* Main Certificate Body */}
-          <div className="px-6 py-10 sm:px-14 sm:py-14 text-center space-y-6">
-            <div className="space-y-2">
-              <p className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-amber-300/90">
-                Official Recognition
-              </p>
-              <h2 className="font-serif text-3xl font-bold text-[#F5EFE4] sm:text-5xl">
-                Certificate of Program Completion
-              </h2>
-            </div>
-
-            <p className="text-sm text-slate-300">This certifies that</p>
-
-            <div className="space-y-1">
-              <p className="font-serif text-4xl font-bold text-sky-300 sm:text-5xl">
-                {participant.name}
-              </p>
-              <p className="text-sm font-bold text-teal-300 sm:text-base">
-                {participant.title} · {participant.company}
-              </p>
-            </div>
-
-            <p className="mx-auto max-w-2xl text-sm leading-relaxed text-slate-200/90">
-              has successfully completed the <strong className="text-white">8-Week Eupnea Accelerator Program</strong> ({participant.cohort}),
-              having submitted their Final Presentation / Pitch and participated in the Final Day Panel Presentation
-              across Discovery, Value Proposition, Market Positioning, Go-to-Market Roadmap, Strategy Validation, Investor Pitching, and Review.
+          {/* Warm Sand Horizontal Cohort Date Ribbon matching CERTIFICATE 2.pdf */}
+          <div className="bg-[#E5D8C0] border-y border-[#D4C3A3] py-4 px-6 text-center">
+            <p className="font-sans text-sm font-bold tracking-[0.08em] text-[#454A52] sm:text-base">
+              {formatCohortMonthSpan(participant.startDate)}
             </p>
+          </div>
 
-            {/* Signature Footer with Archival Crest Seal */}
-            <div className="grid gap-8 border-t border-[#D4AF6A]/30 pt-8 sm:grid-cols-3 text-left max-w-3xl mx-auto items-center">
-              <div>
-                <p className="font-serif text-2xl italic text-[#F5EFE4]">Founder of Eupnea</p>
-                <div className="mt-1 border-t border-[#D4AF6A]/45 pt-1.5">
-                  <p className="text-xs font-bold text-amber-200">Founder of Eupnea</p>
-                  <p className="text-[11px] text-slate-300">Accelerator Program Director, Eupnea Ltd</p>
-                </div>
-              </div>
-
-              <div className="flex justify-center">
-                <div className="flex size-20 flex-col items-center justify-center rounded-full border-2 border-[#D4AF6A] bg-[#060E1B] p-1 text-center shadow-lg">
-                  <div className="flex size-full flex-col items-center justify-center rounded-full border border-[#D4AF6A]/65">
-                    <span className="font-serif text-[10px] font-bold tracking-widest text-amber-200">
-                      EUPNEA
-                    </span>
-                    <span className="font-mono text-[8px] uppercase tracking-wider text-teal-300">
-                      London
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="sm:text-right">
-                <p className="font-mono text-sm font-bold text-[#F5EFE4]">
-                  Start Date: {formatFullDate(participant.startDate)}
-                </p>
-                <div className="mt-1 border-t border-[#D4AF6A]/45 pt-1.5">
-                  <p className="text-xs font-bold text-amber-200">
-                    Certificate ID: EUP-{participant.id.toUpperCase()}
-                  </p>
-                  <p className="text-[11px] text-slate-300">London, United Kingdom</p>
-                </div>
-              </div>
+          {/* Handwritten Panagiotis Dimitrelis Signature Block from CERTIFICATE 2.pdf */}
+          <div className="px-6 py-7 sm:px-14 sm:py-9 text-center space-y-1.5">
+            <div className="flex justify-center pb-1">
+              <img
+                src="/media/cert-signature.png"
+                alt="Panagiotis Dimitrelis signature"
+                className="h-12 w-auto object-contain sm:h-14"
+              />
+            </div>
+            <p className="font-serif text-base text-[#585C64] sm:text-lg">
+              Panagiotis Dimitrelis, Founder
+            </p>
+            <p className="font-serif text-base text-[#585C64] sm:text-lg">Eupnea</p>
+            <div className="pt-2">
+              <span
+                className={`inline-block rounded-full px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${
+                  isEligible
+                    ? 'bg-[#0D7A6F] text-white'
+                    : 'border border-[#8F6C2A]/40 bg-[#F9F3E7] text-[#8F6C2A]'
+                }`}
+              >
+                {isEligible ? 'Verified Completion' : 'Final Presentation Pending'}
+              </span>
             </div>
           </div>
         </div>
