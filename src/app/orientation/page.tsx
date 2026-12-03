@@ -19,14 +19,14 @@ import { usePortal } from '@/components/portal-context'
 import { formatFullDate } from '@/lib/progress'
 
 const TILE_GUIDE = [
-  { code: 'D', badge: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200', title: 'Day Elapsed Marker', rule: 'Automatically completed when each scheduled action day ends (Mon, Tue, Wed, Thu, Fri, and Following Tuesday).' },
-  { code: 'DD', badge: 'bg-teal text-white', title: 'Download Program Material (Monday)', rule: 'Completed when you download the week’s core program material pack (counts toward %).' },
-  { code: 'BM*', badge: 'border border-dashed border-amber-500 text-amber-800 dark:text-amber-300', title: 'Book Mentoring Session (By Tuesday)', rule: 'Opt-in activity: reserve your 1-to-1 mentoring slot. Excluded from progress bar %.' },
-  { code: 'M*', badge: 'border border-dashed border-amber-500 text-amber-800 dark:text-amber-300', title: 'Attend Mentoring Session (Mid-Week)', rule: 'Opt-in activity: attend your booked mentoring session. Excluded from progress bar %.' },
-  { code: 'SA', badge: 'bg-teal text-white', title: 'Submit Weekly Assignment (By Wednesday)', rule: 'Completed when you submit your weekly assignment / presentation deck (counts toward %).' },
-  { code: 'BW', badge: 'bg-teal text-white', title: 'Book Friday Workshop (By Thursday)', rule: 'Completed when you confirm your attendance for Friday’s workshop (counts toward %).' },
-  { code: 'W', badge: 'bg-teal text-white', title: 'Attend Friday Workshop (Friday)', rule: 'Completed upon attending Friday’s live cohort workshop (counts toward %).' },
-  { code: 'R', badge: 'bg-teal text-white', title: 'Consulting Recommendations (Following Tuesday)', rule: 'Completed when Eupnea publishes tailored recommendations reviewing your assignment & workshop work (counts toward %).' },
+  { label: 'Day', badge: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200', title: 'Day Elapsed Marker', rule: 'Automatically completed when each scheduled action day ends (Mon, Tue, Wed, Thu, Fri, and Following Tuesday).' },
+  { label: 'Mon', badge: 'bg-teal text-white', title: 'Download Program Material (Monday Unlock)', rule: 'Current-week materials unlock each Monday (future weeks stay locked). Downloading completes this core milestone.' },
+  { label: 'Tue–Thu · Opt-in', badge: 'border border-dashed border-amber-500 text-amber-800 dark:text-amber-300', title: 'Book Mentoring Session (Optional)', rule: 'Optional activity: book Tuesday to Thursday mentoring in advance. Shown in your weekly schedule, excluded from %.' },
+  { label: 'Tue–Thu · Opt-in', badge: 'border border-dashed border-amber-500 text-amber-800 dark:text-amber-300', title: 'Attend Mentoring Session (Optional)', rule: 'Optional activity: attend your booked Tuesday to Thursday mentoring session. Excluded from progress bar %.' },
+  { label: 'Wed', badge: 'bg-teal text-white', title: 'Submit Weekly Assignment', rule: 'Completed when you submit your weekly assignment or pitch presentation by Wednesday (counts toward %).' },
+  { label: 'Thu', badge: 'bg-teal text-white', title: 'Book Friday Workshop', rule: 'Reserve your preferred Friday time slot in advance (required core activity, counts toward %).' },
+  { label: 'Fri', badge: 'bg-teal text-white', title: 'Attend Friday Workshop', rule: 'Completed upon attending Friday’s live interactive workshop (counts toward %).' },
+  { label: 'Tue+1', badge: 'bg-teal text-white', title: 'Consulting Recommendations', rule: 'Completed when Eupnea publishes tailored recommendations reviewing your assignment & Friday workshop work (counts toward %).' },
 ]
 
 function OrientationContent() {
@@ -112,21 +112,21 @@ function OrientationContent() {
         </div>
       </section>
 
-      {/* Welcome Note from Panagiotis & Sree */}
+      {/* Welcome Note from Founder of Eupnea & Accelerator Program Manager */}
       <section className="grid gap-6 lg:grid-cols-12">
         <div className="rounded-2xl border border-border bg-card p-6 lg:col-span-7 space-y-4">
           <h2 className="font-serif text-2xl font-bold text-foreground">
-            A Note from Panagiotis Dimitrelis &amp; Sree
+            A Note from the Founder of Eupnea &amp; Accelerator Program Manager
           </h2>
           <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
             <p>
               Welcome to Eupnea. Over the next eight weeks, we bring more than two decades of London management consulting, predictive customer analytics, and venture scaling straight into your weekly execution rhythm.
             </p>
             <p>
-              Our Accelerator is intentionally structured around steady weekly momentum rather than passive videos. Each Monday opens a crisp consulting theme, mid-week assignments force clarity on your real numbers and buyer conversations, Friday workshops test your thinking alongside peers, and every following Tuesday delivers bespoke written recommendations from our advisory team.
+              Our Accelerator is structured around steady weekly momentum: current-week materials unlock every Monday (with future weeks remaining locked until their Monday), mid-week assignments sharpen your real numbers, Friday live workshops deepen strategy, and every following Tuesday delivers tailored written recommendations from our advisory team.
             </p>
             <p>
-              <strong className="text-foreground">Sree</strong> manages all day-to-day communications, mentoring &amp; partner bookings, feedback collection, and cohort coordination—reach out anytime via Direct Messages inside the platform or by email.
+              Our <strong className="text-foreground">Accelerator Program Manager</strong> coordinates day-to-day communications, advance Tuesday–Thursday mentoring &amp; Friday workshop bookings, feedback collection, and partner support—reach out anytime via Direct Messages inside the platform or by email.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 pt-2">
@@ -143,12 +143,12 @@ function OrientationContent() {
               className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2 text-xs font-bold text-foreground hover:bg-muted"
             >
               <Mail className="size-3.5 text-primary" />
-              Message Sree Directly
+              Message our Delivery Team
             </Link>
           </div>
         </div>
 
-        {/* Terms & Conditions Box */}
+        {/* Simplified Terms & Conditions Box (PDF link + Acceptance only) */}
         <div className="rounded-2xl border border-border bg-surface-stone/60 p-6 lg:col-span-5 flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -165,12 +165,9 @@ function OrientationContent() {
             <h3 className="font-serif text-xl font-bold text-foreground">
               Terms and Conditions for Participation
             </h3>
-            <ul className="space-y-2 text-xs leading-relaxed text-muted-foreground">
-              <li>• 100% Founder IP retention across all decks, models, and assignments.</li>
-              <li>• Strict confidentiality across advisory reviews and Friday peer rooms.</li>
-              <li>• 12-hour notice for mentoring or partner clinic rescheduling via Calendar.</li>
-              <li>• Alignment with Eupnea’s UN Global Compact responsible business principles.</li>
-            </ul>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Open or download the official Terms and Conditions PDF document, then confirm your acceptance below.
+            </p>
           </div>
 
           <div className="space-y-2.5 pt-2">
@@ -187,7 +184,7 @@ function OrientationContent() {
                 type="button"
                 disabled={busy}
                 onClick={() => void acceptTerms()}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal px-4 py-2.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal px-4 py-2.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60 cursor-pointer"
               >
                 <CheckCircle2 className="size-4" />
                 Acknowledge &amp; Accept Terms
@@ -197,25 +194,25 @@ function OrientationContent() {
         </div>
       </section>
 
-      {/* How the Core Progress Bar & Weekly Rhythm Work */}
+      {/* How the Weekly Progress Bar Works */}
       <section className="rounded-2xl border border-border bg-card p-6 sm:p-7 space-y-5">
         <div className="space-y-1">
           <span className="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
-            Understanding Your Weekly Progress Tiles
+            Understanding Your Weekly Progress
           </span>
           <h2 className="font-serif text-2xl font-bold text-foreground">
             How the Core Progress Bar Works Each Week
           </h2>
           <p className="text-sm text-muted-foreground">
-            Every week features 13 ordered progress tiles. Completing all 5 core activities (<strong>DD, SA, BW, W, R</strong>) gives <strong>100%</strong>. Opt-in mentoring activities (<strong>BM*</strong> and <strong>M*</strong>) never penalise your score.
+            Completing all 5 required weekly activities gives <strong>100%</strong>. Optional mentoring sessions (Tuesday to Thursday) appear in your weekly schedule and Calendar but are excluded from your progress %.
           </p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {TILE_GUIDE.map((item) => (
-            <div key={item.code} className="rounded-xl border border-border bg-background/60 p-4 space-y-2">
+            <div key={item.title} className="rounded-xl border border-border bg-background/60 p-4 space-y-2">
               <span className={`inline-flex items-center rounded-md px-2.5 py-1 font-mono text-xs font-bold ${item.badge}`}>
-                1{item.code}
+                {item.label}
               </span>
               <h3 className="text-sm font-bold text-foreground">{item.title}</h3>
               <p className="text-xs leading-relaxed text-muted-foreground">{item.rule}</p>
@@ -224,24 +221,24 @@ function OrientationContent() {
         </div>
       </section>
 
-      {/* Program Team & Technology Partners */}
+      {/* Program Partners & Delivery Support */}
       <section className="rounded-2xl border border-border bg-card p-6 sm:p-7 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary">
               <Handshake className="size-4" />
-              Ecosystem Partners
+              Program Partners
             </span>
             <h2 className="font-serif text-2xl font-bold text-foreground">
-              Technology Partners Available to Your Venture
+              Key Program Partners &amp; GTM Support
             </h2>
           </div>
           <Link
-            href="/calendar"
+            href="/community?tab=partners"
             className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3.5 py-2 text-xs font-bold text-foreground hover:border-primary hover:text-primary"
           >
             <CalendarDays className="size-3.5 text-primary" />
-            Book Partner Office Hours
+            Open Partner Support Area
           </Link>
         </div>
 
@@ -262,14 +259,14 @@ function OrientationContent() {
             <div>
               <p className="flex items-center gap-1.5 font-serif text-lg font-bold text-foreground">
                 <Users className="size-4 text-teal" />
-                Meet Your Cohort Peers
+                Request GTM Partner Support
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Introduce your startup in the Cohort Lounge and exchange feedback ahead of Week 1’s Friday workshop.
+                Select the GTM areas where your startup needs support and express interest directly with our four key partners.
               </p>
             </div>
-            <Link href="/community" className="text-xs font-bold text-primary hover:underline">
-              Visit Cohort Network →
+            <Link href="/community?tab=partners" className="text-xs font-bold text-primary hover:underline">
+              Open Partner Support Form →
             </Link>
           </div>
         </div>

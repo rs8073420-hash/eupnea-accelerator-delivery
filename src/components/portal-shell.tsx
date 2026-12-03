@@ -52,7 +52,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     { href: '/', label: 'Program Overview', icon: LayoutDashboard },
     { href: '/orientation', label: 'Orientation & T&Cs', icon: Compass },
     { href: '/calendar', label: 'Calendar & Bookings', icon: CalendarDays },
-    { href: '/community', label: 'Network & Discussions', icon: MessageSquareHeart },
+    { href: '/community', label: 'Partners, Speakers & Team', icon: MessageSquareHeart },
     { href: '/survey', label: 'Final Program Survey', icon: ClipboardCheck },
     { href: '/certificate', label: 'Completion & Certificate', icon: Award },
   ]
@@ -115,7 +115,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               }`}
             >
               <Settings2 className="size-4 shrink-0" />
-              <span>Sree &amp; Team Console</span>
+              <span>Delivery Team Console</span>
             </Link>
           )}
         </div>
@@ -175,7 +175,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             onClick={() => setMobileNavOpen(false)}
             className="mt-1.5 inline-block text-[11px] font-semibold text-primary hover:underline"
           >
-            Message Sree (Operations) →
+            Message our Delivery Team →
           </Link>
         </div>
 

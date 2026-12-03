@@ -36,11 +36,17 @@ const CATEGORY_LABELS: Record<CalendarCategory | 'all' | 'my_bookings' | 'bookab
   bookable_now: 'Available to Book',
   deadline: 'Deadlines',
   workshop: 'Friday Workshops',
-  mentoring: 'Mentoring (BM*)',
+  mentoring: 'Mentoring (Optional)',
   guest_speaker: 'Guest Speakers',
   partner_clinic: 'Partner Clinics',
   program_milestone: 'Milestones',
 }
+
+const WORKSHOP_TIME_SLOTS = [
+  '10:00–11:30 GMT',
+  '13:00–14:30 GMT',
+  '15:30–17:00 GMT',
+]
 
 function CalendarContent() {
   const { data, refresh } = usePortal()
@@ -51,7 +57,6 @@ function CalendarContent() {
   const [hostFilter, setHostFilter] = useState('all')
   const [bookingStateFilter, setBookingStateFilter] = useState<'all' | 'booked' | 'unbooked_bookable' | 'deadline_only'>('all')
   const [sortOrder, setSortOrder] = useState<'date_asc' | 'bookable_first'>('date_asc')
-  const [showDetailedFilters, setShowDetailedFilters] = useState(true)
 
   const [viewMonth, setViewMonth] = useState(() => {
     const now = new Date()
@@ -59,7 +64,8 @@ function CalendarContent() {
   })
   const [selectedDateIso, setSelectedDateIso] = useState<string>('')
   const [bookWeekNum, setBookWeekNum] = useState<number>(1)
-  const [selectedMentoringDay, setSelectedMentoringDay] = useState<'wed' | 'thu'>('wed')
+  const [selectedWorkshopSlot, setSelectedWorkshopSlot] = useState<string>('13:00–14:30 GMT')
+  const [selectedMentoringDay, setSelectedMentoringDay] = useState<'tue' | 'wed' | 'thu'>('tue')
   const [selectedSlotId, setSelectedSlotId] = useState<string>('')
   const [bookingMsg, setBookingMsg] = useState<string>('')
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -298,15 +304,17 @@ function CalendarContent() {
 
   const selectedWeekObj = data.weeks.find((w) => w.weekNumber === bookWeekNum) ?? data.weeks[0]
   const weekMonday = selectedWeekObj?.weekStartDate ?? data.participant.startDate
+  const allowedTueIso = addDaysIso(weekMonday, 1)
   const allowedWedIso = addDaysIso(weekMonday, 2)
   const allowedThuIso = addDaysIso(weekMonday, 3)
   const allowedFriIso = addDaysIso(weekMonday, 4)
 
-  const filteredMentoringSlots = (selectedWeekObj?.mentoringSlots ?? []).filter((slot) =>
-    selectedMentoringDay === 'thu'
-      ? slot.dayLabel.toLowerCase().includes('thu')
-      : slot.dayLabel.toLowerCase().includes('wed')
-  )
+  const filteredMentoringSlots = (selectedWeekObj?.mentoringSlots ?? []).filter((slot) => {
+    const lower = slot.dayLabel.toLowerCase()
+    if (selectedMentoringDay === 'tue') return lower.includes('tue')
+    if (selectedMentoringDay === 'thu') return lower.includes('thu')
+    return lower.includes('wed')
+  })
   const activeMentoringSlot =
     filteredMentoringSlots.find((s) => s.id === selectedSlotId) ??
     filteredMentoringSlots[0] ??
@@ -319,13 +327,19 @@ function CalendarContent() {
       const res = await fetch(`/api/weeks/${bookWeekNum}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'book_workshop', selectedDate: allowedFriIso }),
+        body: JSON.stringify({
+          action: 'book_workshop',
+          selectedDate: allowedFriIso,
+          selectedTimeSlot: selectedWorkshopSlot,
+        }),
       })
       const json = (await res.json()) as { error?: string }
       if (!res.ok) {
         setBookingMsg(json.error || 'Could not confirm workshop.')
       } else {
-        setBookingMsg(`Confirmed Week ${bookWeekNum} Friday Workshop (${formatShortDate(allowedFriIso)}).`)
+        setBookingMsg(
+          `Confirmed Week ${bookWeekNum} Friday Workshop (${formatShortDate(allowedFriIso)} · ${selectedWorkshopSlot}).`
+        )
         await refresh()
       }
     } finally {
@@ -337,7 +351,18 @@ function CalendarContent() {
     if (!activeMentoringSlot) return
     setBusyId('sched-mt')
     setBookingMsg('')
-    const targetIso = selectedMentoringDay === 'thu' ? allowedThuIso : allowedWedIso
+    const targetIso =
+      selectedMentoringDay === 'tue'
+        ? allowedTueIso
+        : selectedMentoringDay === 'thu'
+          ? allowedThuIso
+          : allowedWedIso
+    const dayTitle =
+      selectedMentoringDay === 'tue'
+        ? 'Tuesday'
+        : selectedMentoringDay === 'thu'
+          ? 'Thursday'
+          : 'Wednesday'
     try {
       const res = await fetch(`/api/weeks/${bookWeekNum}`, {
         method: 'POST',
@@ -352,9 +377,7 @@ function CalendarContent() {
       if (!res.ok) {
         setBookingMsg(json.error || 'Could not book mentoring slot.')
       } else {
-        setBookingMsg(
-          `Confirmed Week ${bookWeekNum} Mentoring on ${selectedMentoringDay === 'thu' ? 'Thursday' : 'Wednesday'} (${formatShortDate(targetIso)}).`
-        )
+        setBookingMsg(`Confirmed Week ${bookWeekNum} Mentoring on ${dayTitle} (${formatShortDate(targetIso)}).`)
         await refresh()
       }
     } finally {
@@ -408,7 +431,7 @@ function CalendarContent() {
               Accelerator Calendar
             </h1>
             <p className="text-sm text-muted-foreground max-w-2xl">
-              Every Monday release, Tuesday mentoring cutoff, Wednesday assignment deadline, Friday workshop, guest speaker, and partner clinic—synchronised to your cohort start date ({formatFullDate(data.participant.startDate)}).
+              Every Monday material unlock, Tuesday–Thursday mentoring window, Wednesday assignment deadline, Friday workshop, guest speaker, and confirmed booking—synchronised to your start date ({formatFullDate(data.participant.startDate)}).
             </p>
           </div>
 
@@ -422,160 +445,30 @@ function CalendarContent() {
           </div>
         </div>
 
-        {/* Multi-Dimensional Schedule Filter Console */}
-        <div className="mt-5 border-t border-border pt-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <QueueTabsBar<CalendarCategory | 'all' | 'my_bookings' | 'bookable_now'>
-              active={filter}
-              onChange={setFilter}
-              tabs={
-                [
-                  { id: 'all', label: 'All Schedule', count: queueCounts.all, tone: 'cerulean' },
-                  { id: 'my_bookings', label: 'My Confirmed', count: queueCounts.my_bookings, tone: 'teal' },
-                  { id: 'bookable_now', label: 'Available to Book', count: queueCounts.bookable_now, tone: 'amber' },
-                  { id: 'workshop', label: 'Workshops', count: queueCounts.workshop, tone: 'neutral' },
-                  { id: 'mentoring', label: 'Mentoring (BM*)', count: queueCounts.mentoring, tone: 'neutral' },
-                  { id: 'guest_speaker', label: 'Speakers', count: queueCounts.guest_speaker, tone: 'neutral' },
-                  { id: 'partner_clinic', label: 'Partners', count: queueCounts.partner_clinic, tone: 'neutral' },
-                  { id: 'deadline', label: 'Deadlines', count: queueCounts.deadline, tone: 'rose' },
-                ] as QueueTabItem<CalendarCategory | 'all' | 'my_bookings' | 'bookable_now'>[]
-              }
-            />
-            <button
-              type="button"
-              onClick={() => setShowDetailedFilters((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:border-primary transition cursor-pointer"
-            >
-              <Filter className="size-3.5 text-primary" />
-              {showDetailedFilters ? 'Hide Detailed Filters' : 'Detailed Filters'}
-            </button>
-          </div>
-
-          {showDetailedFilters && (
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-              <FilterGroupCard
-                stepLabel="1. Session & Host"
-                title="Search & Facilitator"
-                subtitle="Title & Host"
-                accent="cerulean"
-              >
-                <FilterField label="Search Events, Topics & Notes">
-                  <FilterSearchInput
-                    value={searchQuery}
-                    onChange={setSearchQuery}
-                    placeholder="e.g. Friday Workshop, Panagiotis, AWS, pitch..."
-                  />
-                </FilterField>
-                <FilterField label="Host / Program Lead / Partner">
-                  <FilterSelect
-                    value={hostFilter}
-                    onChange={setHostFilter}
-                    options={[
-                      { value: 'all', label: 'All Hosts & Facilitators' },
-                      ...uniqueHosts.map((h) => ({ value: h, label: h })),
-                    ]}
-                  />
-                </FilterField>
-              </FilterGroupCard>
-
-              <FilterGroupCard
-                stepLabel="2. Week & Timing"
-                title="Cohort Window"
-                subtitle="Date Scope"
-                accent="teal"
-              >
-                <FilterField label="Program Week Scope">
-                  <FilterSelect
-                    value={weekScope}
-                    onChange={setWeekScope}
-                    options={[
-                      { value: 'all', label: 'All Program Weeks (1–8)' },
-                      { value: 'foundations', label: 'Weeks 1–4 · Core Foundations' },
-                      { value: 'scale', label: 'Weeks 5–8 · Commercial Scale' },
-                      ...[1, 2, 3, 4, 5, 6, 7, 8].map((w) => ({
-                        value: String(w),
-                        label: `Week ${w} Only`,
-                      })),
-                    ]}
-                  />
-                </FilterField>
-                <FilterField label="Timeframe Relative to Today">
-                  <FilterSelect
-                    value={timeWindow}
-                    onChange={(v) =>
-                      setTimeWindow(v as 'all' | 'upcoming' | 'next_7_days' | 'past')
-                    }
-                    options={[
-                      { value: 'all', label: 'All Cohort Dates' },
-                      { value: 'upcoming', label: 'Upcoming & Today Onward' },
-                      { value: 'next_7_days', label: 'Next 7 Days Focus' },
-                      { value: 'past', label: 'Already Passed' },
-                    ]}
-                  />
-                </FilterField>
-              </FilterGroupCard>
-
-              <FilterGroupCard
-                stepLabel="3. Actionability"
-                title="Booking Status & Sort"
-                subtitle="Reserve / Deadlines"
-                accent="ink"
-              >
-                <FilterField label="Booking & Requirement Status">
-                  <FilterSelect
-                    value={bookingStateFilter}
-                    onChange={(v) =>
-                      setBookingStateFilter(
-                        v as 'all' | 'booked' | 'unbooked_bookable' | 'deadline_only'
-                      )
-                    }
-                    options={[
-                      { value: 'all', label: 'All Event States' },
-                      { value: 'unbooked_bookable', label: 'Bookable Now (Action Open)' },
-                      { value: 'booked', label: 'Confirmed By Me' },
-                      { value: 'deadline_only', label: 'Hard Deadlines Only (DD / SA / BW)' },
-                    ]}
-                  />
-                </FilterField>
-                <FilterField label="Sort Schedule Results">
-                  <FilterSelect
-                    value={sortOrder}
-                    onChange={(v) => setSortOrder(v as 'date_asc' | 'bookable_first')}
-                    options={[
-                      { value: 'date_asc', label: 'Chronological (Earliest First)' },
-                      { value: 'bookable_first', label: 'Bookable Sessions First' },
-                    ]}
-                  />
-                </FilterField>
-              </FilterGroupCard>
-            </div>
-          )}
-
-          <ActiveFiltersSummary
-            matchedCount={filteredEvents.length}
-            totalCount={events.length}
-            entityLabel="Schedule Events"
-            chips={activeChips}
-            onResetAll={resetAllFilters}
-            rightExtra={
-              filteredEvents.length === 0 ? (
-                <button
-                  type="button"
-                  onClick={resetAllFilters}
-                  className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1 text-[11px] font-bold text-primary-foreground cursor-pointer"
-                >
-                  <RotateCcw className="size-3" />
-                  Clear Filters
-                </button>
-              ) : null
+        {/* Simple Schedule Tabs (Detailed Filters Removed for Simplicity) */}
+        <div className="mt-5 border-t border-border pt-4">
+          <QueueTabsBar<CalendarCategory | 'all' | 'my_bookings' | 'bookable_now'>
+            active={filter}
+            onChange={setFilter}
+            tabs={
+              [
+                { id: 'all', label: 'All Schedule', count: queueCounts.all, tone: 'cerulean' },
+                { id: 'my_bookings', label: 'My Confirmed', count: queueCounts.my_bookings, tone: 'teal' },
+                { id: 'bookable_now', label: 'Available to Book', count: queueCounts.bookable_now, tone: 'amber' },
+                { id: 'workshop', label: 'Workshops', count: queueCounts.workshop, tone: 'neutral' },
+                { id: 'mentoring', label: 'Mentoring (Optional)', count: queueCounts.mentoring, tone: 'neutral' },
+                { id: 'guest_speaker', label: 'Speakers', count: queueCounts.guest_speaker, tone: 'neutral' },
+                { id: 'partner_clinic', label: 'Partners', count: queueCounts.partner_clinic, tone: 'neutral' },
+                { id: 'deadline', label: 'Deadlines', count: queueCounts.deadline, tone: 'rose' },
+              ] as QueueTabItem<CalendarCategory | 'all' | 'my_bookings' | 'bookable_now'>[]
             }
           />
         </div>
       </section>
 
-      {/* Sree Dedicated Meeting Booking Links (Fridays Workshops & Wed/Thu Mentoring) */}
+      {/* Advance Booking Section (Fridays Workshops & Tue–Thu Mentoring across all 8 weeks) */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {/* Workshop Bookings (Specific Fridays ONLY) */}
+        {/* Workshop Bookings (Specific Fridays ONLY + Time Slot Choice) */}
         <div className="min-w-0 rounded-2xl border border-border bg-card p-5 space-y-3.5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -592,19 +485,19 @@ function CalendarContent() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-xl border border-primary/40 bg-surface-mist px-3 py-1.5 text-xs font-bold text-primary hover:border-primary"
             >
-              Sree’s Workshop Booking Link
+              Workshop Booking Link
               <ExternalLink className="size-3" />
             </a>
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Only scheduled <strong>Fridays</strong> from your 8-week cohort calendar may be booked for Workshops.
+            Book current or future <strong>Friday</strong> workshops in advance from your 8-week schedule.
           </p>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-foreground">
-                Select Program Week
+                Program Week
               </label>
               <select
                 value={bookWeekNum}
@@ -620,11 +513,27 @@ function CalendarContent() {
             </div>
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-foreground">
-                Allowed Friday Date
+                Friday Date
               </label>
               <div className="rounded-xl border border-border bg-surface-stone/60 px-3 py-2 font-mono text-xs font-bold text-foreground">
                 Fri · {formatFullDate(allowedFriIso)}
               </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-foreground">
+                Time Slot (GMT)
+              </label>
+              <select
+                value={selectedWorkshopSlot}
+                onChange={(e) => setSelectedWorkshopSlot(e.target.value)}
+                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
+              >
+                {WORKSHOP_TIME_SLOTS.map((slot) => (
+                  <option key={slot} value={slot}>
+                    {slot}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
@@ -639,12 +548,12 @@ function CalendarContent() {
           </button>
         </div>
 
-        {/* Mentoring Bookings (Wednesdays & Thursdays ONLY) */}
+        {/* Mentoring Bookings (Tuesday to Thursday ONLY) */}
         <div className="min-w-0 rounded-2xl border border-border bg-card p-5 space-y-3.5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="rounded-full border border-dashed border-amber-500 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-800 dark:text-amber-300">
-                Mentoring · Wednesdays &amp; Thursdays Only
+                Optional Mentoring · Tuesday to Thursday
               </span>
               <h2 className="mt-1.5 font-serif text-lg font-bold text-foreground">
                 Book 1-to-1 Mentoring Session
@@ -656,33 +565,34 @@ function CalendarContent() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-xl border border-teal/40 bg-surface-sage/60 px-3 py-1.5 text-xs font-bold text-teal hover:border-teal"
             >
-              Sree’s Mentoring Booking Link
+              Mentoring Booking Link
               <ExternalLink className="size-3" />
             </a>
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Only scheduled <strong>Wednesdays and Thursdays</strong> may be booked for Mentoring sessions (Week {bookWeekNum}:{' '}
-            {formatShortDate(allowedWedIso)} or {formatShortDate(allowedThuIso)}).
+            Book optional Week {bookWeekNum} or future mentoring sessions in advance between{' '}
+            <strong>Tuesday and Thursday</strong> ({formatShortDate(allowedTueIso)} – {formatShortDate(allowedThuIso)}). Shown in your calendar &amp; schedule; excluded from core progress %.
           </p>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-foreground">
-                Select Allowed Day (Wed / Thu)
+                Select Day (Tuesday to Thursday)
               </label>
               <select
                 value={selectedMentoringDay}
-                onChange={(e) => setSelectedMentoringDay(e.target.value as 'wed' | 'thu')}
+                onChange={(e) => setSelectedMentoringDay(e.target.value as 'tue' | 'wed' | 'thu')}
                 className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
               >
+                <option value="tue">Tuesday · {formatFullDate(allowedTueIso)}</option>
                 <option value="wed">Wednesday · {formatFullDate(allowedWedIso)}</option>
                 <option value="thu">Thursday · {formatFullDate(allowedThuIso)}</option>
               </select>
             </div>
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-foreground">
-                Select Mentor &amp; Time
+                Select Advisor &amp; Time
               </label>
               <select
                 value={activeMentoringSlot?.id ?? ''}
@@ -708,7 +618,7 @@ function CalendarContent() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-primary bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground transition-colors disabled:opacity-60 cursor-pointer"
           >
             <CalendarCheck2 className="size-3.5" />
-            Book {selectedMentoringDay === 'thu' ? 'Thursday' : 'Wednesday'} Mentoring Slot
+            Book {selectedMentoringDay === 'tue' ? 'Tuesday' : selectedMentoringDay === 'thu' ? 'Thursday' : 'Wednesday'} Mentoring Slot
           </button>
         </div>
       </section>
@@ -876,6 +786,7 @@ function CalendarContent() {
               return <div key={`empty-${idx}`} className="min-h-[82px] rounded-xl bg-muted/25" />
             }
             const dayEvents = filteredEvents.filter((e) => e.resolvedDate === cell.iso)
+            const dayBookings = activeBookings.filter((b) => b.date === cell.iso)
             const isToday = cell.iso === data.referenceDate
             return (
               <button
@@ -908,27 +819,39 @@ function CalendarContent() {
                   )}
                 </div>
                 <div className="mt-1 space-y-1">
-                  {dayEvents.slice(0, 2).map((evt) => {
-                    const booked = activeBookingsByEventId.has(evt.id)
-                    return (
-                      <div
-                        key={evt.id}
-                        title={`${evt.startTime} · ${evt.title}`}
-                        className={`truncate rounded px-1.5 py-0.5 text-[9.5px] font-semibold ${
-                          booked
-                            ? 'bg-teal text-white'
-                            : evt.category === 'deadline'
-                              ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
-                              : 'bg-surface-mist text-primary'
-                        }`}
-                      >
-                        {evt.title}
-                      </div>
-                    )
-                  })}
-                  {dayEvents.length > 2 && (
+                  {dayBookings.slice(0, 2).map((bk) => (
+                    <div
+                      key={`cell-bk-${bk.id}`}
+                      title={`Booked · ${bk.timeLabel} · ${bk.title}`}
+                      className="truncate rounded bg-teal px-1.5 py-0.5 text-[9.5px] font-semibold text-white"
+                    >
+                      ✓ {bk.title}
+                    </div>
+                  ))}
+                  {dayEvents
+                    .filter((evt) => !dayBookings.some((bk) => bk.eventId === evt.id))
+                    .slice(0, Math.max(0, 2 - dayBookings.length))
+                    .map((evt) => {
+                      const booked = activeBookingsByEventId.has(evt.id)
+                      return (
+                        <div
+                          key={evt.id}
+                          title={`${evt.startTime} · ${evt.title}`}
+                          className={`truncate rounded px-1.5 py-0.5 text-[9.5px] font-semibold ${
+                            booked
+                              ? 'bg-teal text-white'
+                              : evt.category === 'deadline'
+                                ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
+                                : 'bg-surface-mist text-primary'
+                          }`}
+                        >
+                          {evt.title}
+                        </div>
+                      )
+                    })}
+                  {dayEvents.length + dayBookings.length > 2 && (
                     <p className="px-1 font-mono text-[9px] text-muted-foreground">
-                      +{dayEvents.length - 2} more
+                      +{dayEvents.length + dayBookings.length - 2} more
                     </p>
                   )}
                 </div>
@@ -937,20 +860,45 @@ function CalendarContent() {
           })}
         </div>
 
-        {/* Interactive Selected Date Inspector (Per-week schedules live in /weeks/[n]) */}
+        {/* Interactive Selected Date Inspector (Shows both bookings and scheduled events) */}
         <div className="border-t border-border pt-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-serif text-lg font-bold text-foreground">
-              Events on {formatFullDate(inspectedDate)} ({inspectedDayEvents.length})
+              Events &amp; Bookings on {formatFullDate(inspectedDate)} (
+              {inspectedDayEvents.length + activeBookings.filter((b) => b.date === inspectedDate).length})
             </h3>
             <span className="text-[11px] text-muted-foreground">
-              Full week-by-week deadlines &amp; materials are available inside each Program Week page (`Week 1–8`).
+              Full week-by-week deadlines &amp; materials are inside each Program Week page (Week 1–8).
             </span>
           </div>
 
-          {inspectedDayEvents.length === 0 ? (
+          {activeBookings.filter((b) => b.date === inspectedDate).length > 0 && (
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+              {activeBookings
+                .filter((b) => b.date === inspectedDate)
+                .map((bk) => (
+                  <div
+                    key={`insp-bk-${bk.id}`}
+                    className="flex flex-col gap-2 rounded-xl border border-teal/50 bg-surface-sage/50 p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded bg-teal px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                          Booked · {bk.timeLabel}
+                        </span>
+                      </div>
+                      <p className="font-bold text-foreground">{bk.title}</p>
+                      <p className="text-[11px] text-muted-foreground">{bk.hostName}</p>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+
+          {inspectedDayEvents.length === 0 &&
+          activeBookings.filter((b) => b.date === inspectedDate).length === 0 ? (
             <p className="rounded-xl border border-dashed border-border p-4 text-xs text-muted-foreground">
-              No scheduled sessions or cutoffs on {formatShortDate(inspectedDate)}. Click any highlighted date in the calendar grid above to inspect that day’s events.
+              No scheduled sessions or bookings on {formatShortDate(inspectedDate)}. Click any highlighted date in the calendar grid above to inspect that day’s events.
             </p>
           ) : (
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">

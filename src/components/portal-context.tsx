@@ -66,6 +66,7 @@ export interface PortalState {
     category: string
     perks: string
     contactLead: string
+    contactEmail?: string
     officeHours: string
     description: string
   }>

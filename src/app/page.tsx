@@ -70,7 +70,7 @@ function OverviewContent() {
             </h1>
             <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
               {participant.role === 'admin'
-                ? 'You are viewing the Eupnea Accelerator Delivery Platform as Program Team. Switch to the Sree & Team Operations Console anytime to manage founders, curriculum materials, attendance, and consulting recommendations.'
+                ? 'You are viewing the Eupnea Accelerator Delivery Platform as Delivery Team. Switch to the Delivery Team Console anytime to manage participants, curriculum materials, attendance, and consulting recommendations.'
                 : participant.startDate > referenceDate
                   ? `Your cohort begins on Monday ${formatFullDate(participant.startDate)}. You can review the Terms & Conditions, explore Orientation, preview Week 1 materials, and book your introductory mentoring session ahead of kickoff.`
                   : 'Your central workspace for weekly program materials, assignments, live workshops, mentoring bookings, and tailored consulting recommendations from Eupnea.'}
@@ -126,7 +126,7 @@ function OverviewContent() {
               Terms and Conditions for Participation
             </h2>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Review IP ownership protections, cohort confidentiality, session booking etiquette, and Eupnea’s UN Global Compact commitment.
+              Open or download the official Terms and Conditions PDF, then accept below to continue.
             </p>
           </div>
 
@@ -176,7 +176,7 @@ function OverviewContent() {
               Orientation
             </h2>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Understand how each week flows from Monday materials through Friday workshops and Tuesday consulting recommendations, plus meet Panagiotis, Sree, and ecosystem partners.
+              Understand how each week flows from Monday materials through Friday workshops and Tuesday consulting recommendations, and explore our Accelerator Program Manager support and key partners.
             </p>
           </div>
 
@@ -219,8 +219,7 @@ function OverviewContent() {
                 className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-primary/30 bg-surface-mist px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary"
               >
                 <span className="rounded bg-primary px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary-foreground">
-                  NEXT {nextAction.weekNumber}
-                  {nextAction.tileCode}
+                  NEXT · WEEK {nextAction.weekNumber}
                 </span>
                 <span>
                   {nextAction.tileLabel} (Week {nextAction.weekNumber} · due {formatShortDate(nextAction.dueDate)})
@@ -247,7 +246,7 @@ function OverviewContent() {
             </div>
             <div className="min-w-0 rounded-xl border border-border bg-surface-stone/60 px-3 py-2">
               <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Materials (DD)
+                Materials Pack
               </p>
               <p className="font-serif text-lg font-bold text-foreground">
                 {metrics.materialsDownloaded} / 8
@@ -255,7 +254,7 @@ function OverviewContent() {
             </div>
             <div className="min-w-0 rounded-xl border border-border bg-surface-stone/60 px-3 py-2">
               <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Submitted (SA)
+                Submitted Work
               </p>
               <p className="font-serif text-lg font-bold text-foreground">
                 {metrics.assignmentsSubmitted} / 8
@@ -263,7 +262,7 @@ function OverviewContent() {
             </div>
             <div className="min-w-0 rounded-xl border border-border bg-surface-stone/60 px-3 py-2">
               <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Workshops (W)
+                Workshops
               </p>
               <p className="font-serif text-lg font-bold text-foreground">
                 {metrics.workshopsAttended} / 8
@@ -271,7 +270,7 @@ function OverviewContent() {
             </div>
             <div className="min-w-0 rounded-xl border border-border bg-surface-stone/60 px-3 py-2">
               <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Advice (R)
+                Consulting Advice
               </p>
               <p className="font-serif text-lg font-bold text-teal">
                 {metrics.recommendationsReady} / 8
@@ -279,7 +278,7 @@ function OverviewContent() {
             </div>
             <div className="min-w-0 rounded-xl border border-border bg-surface-stone/60 px-3 py-2">
               <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Opt-In (BM*/M*)
+                Opt-In Mentoring
               </p>
               <p className="font-serif text-lg font-bold text-foreground">
                 {metrics.optInCount} done
@@ -293,7 +292,7 @@ function OverviewContent() {
           </div>
 
           <p className="text-[11px] text-muted-foreground">
-            Click any week title to open its Schedule &amp; Deadlines, Questionnaire, Weekly Assignment, Downloads &amp; Feedback. Click any tile (`1D`–`1R`) for details.
+            Click any week title to open its Schedule &amp; Deadlines, Questionnaire, Weekly Assignment, Downloads &amp; Feedback. Click any box below for details.
           </p>
         </div>
 
@@ -312,6 +311,15 @@ function OverviewContent() {
                     <span className="rounded-full bg-surface-mist px-2.5 py-0.5 text-[11px] font-semibold text-primary">
                       {week.consultingPillar}
                     </span>
+                    {participant.role === 'admin' || week.weekStartDate <= referenceDate ? (
+                      <span className="rounded-full bg-teal/15 px-2.5 py-0.5 text-[11px] font-semibold text-teal">
+                        Materials Unlocked
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+                        Materials Unlock {formatShortDate(week.weekStartDate)}
+                      </span>
+                    )}
                     {week.record?.questionnaireResponse && (
                       <span className="rounded-full border border-border bg-background px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
                         Familiarity {week.record.questionnaireResponse.averageFamiliarity}/5
@@ -431,10 +439,10 @@ function OverviewContent() {
                   Program Ecosystem
                 </span>
                 <h2 className="font-serif text-lg font-bold text-foreground">
-                  Interact with Team, Speakers, Partners &amp; Peers
+                  Delivery Team, Speakers &amp; Program Partners
                 </h2>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Direct message Sree &amp; Panagiotis, submit your GTM Partner Support Request, express interest in HubSpot, IWG, WISE &amp; papayaglobal, and collaborate with cohort peers.
+                  Message our Delivery Team, submit your GTM Partner Support Request, and express interest in HubSpot, IWG, WISE &amp; papayaglobal.
                 </p>
               </div>
               <Link
@@ -482,7 +490,7 @@ function OverviewContent() {
                   Completion and Certificate
                 </h2>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Track your graduation status across Weeks 1–8 and download your personalised Eupnea Accelerator Certificate signed by Panagiotis Dimitrelis.
+                  Confirm your final presentation &amp; final day panel attendance and download your personalised Eupnea Accelerator Certificate.
                 </p>
               </div>
               <Link

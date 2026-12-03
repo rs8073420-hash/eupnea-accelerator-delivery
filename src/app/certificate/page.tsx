@@ -12,9 +12,14 @@ function CertificateContent() {
 
   if (!data) return null
 
-  const { participant, overallProgress, finalSurvey, weeks } = data
-  const allWeeksComplete = overallProgress.completedWeeksCount === 8
-  const isEligible = allWeeksComplete && Boolean(participant.termsAcceptedAt)
+  const { participant, finalSurvey, weeks } = data
+  const week8 = weeks.find((w) => w.weekNumber === 8)
+  const finalPresentationSubmitted = Boolean(
+    week8?.record?.saSubmittedAt || (week8?.record?.submissions?.length ?? 0) > 0
+  )
+  const finalPanelAttended = Boolean(week8?.record?.wAttended)
+  const isEligible =
+    finalPresentationSubmitted && finalPanelAttended && Boolean(participant.termsAcceptedAt)
 
   return (
     <div className="space-y-7 max-w-5xl">
@@ -30,7 +35,7 @@ function CertificateContent() {
               Completion and Certificate
             </h1>
             <p className="text-sm text-muted-foreground max-w-2xl">
-              Review your graduation checklist across Weeks 1–8 and download your personalised PDF Certificate signed by Panagiotis Dimitrelis.
+              Confirm completion of your Final Presentation submission and Final Day Panel Presentation to unlock your personalised Eupnea Accelerator Certificate.
             </p>
           </div>
 
@@ -45,7 +50,7 @@ function CertificateContent() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-xs font-bold text-foreground hover:bg-muted"
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-xs font-bold text-foreground hover:bg-muted cursor-pointer"
             >
               <Printer className="size-4" />
               Print
@@ -53,8 +58,8 @@ function CertificateContent() {
           </div>
         </div>
 
-        {/* Checklist */}
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        {/* Completion Checklist (Final Presentation + Final Panel + Survey/T&Cs; No weekly % strip) */}
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-border bg-background/60 p-4 flex items-start gap-3">
             {participant.termsAcceptedAt ? (
               <CheckCircle2 className="size-4 text-teal shrink-0 mt-0.5" />
@@ -70,15 +75,35 @@ function CertificateContent() {
           </div>
 
           <div className="rounded-xl border border-border bg-background/60 p-4 flex items-start gap-3">
-            {allWeeksComplete ? (
+            {finalPresentationSubmitted ? (
               <CheckCircle2 className="size-4 text-teal shrink-0 mt-0.5" />
             ) : (
               <Clock className="size-4 text-primary shrink-0 mt-0.5" />
             )}
             <div className="text-xs">
-              <p className="font-bold text-foreground">8-Week Core Curriculum</p>
+              <p className="font-bold text-foreground">Final Presentation / Pitch</p>
               <p className="text-muted-foreground mt-0.5">
-                {overallProgress.completedWeeksCount}/8 weeks at 100% ({overallProgress.overallPercent}% overall)
+                {finalPresentationSubmitted ? (
+                  'Submitted (Week 8)'
+                ) : (
+                  <Link href="/weeks/8#assignment" className="font-semibold text-primary hover:underline">
+                    Submit in Week 8 →
+                  </Link>
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-background/60 p-4 flex items-start gap-3">
+            {finalPanelAttended ? (
+              <CheckCircle2 className="size-4 text-teal shrink-0 mt-0.5" />
+            ) : (
+              <Clock className="size-4 text-primary shrink-0 mt-0.5" />
+            )}
+            <div className="text-xs">
+              <p className="font-bold text-foreground">Final Day Panel</p>
+              <p className="text-muted-foreground mt-0.5">
+                {finalPanelAttended ? 'Panel presentation attended' : 'Pending Week 8 Friday panel'}
               </p>
             </div>
           </div>
@@ -130,7 +155,7 @@ function CertificateContent() {
                 isEligible ? 'bg-[#0D7A6F] text-white' : 'bg-white/10 text-sky-200'
               }`}
             >
-              {isEligible ? 'VERIFIED COMPLETION' : `IN PROGRESS · ${overallProgress.overallPercent}%`}
+              {isEligible ? 'VERIFIED COMPLETION' : 'FINAL PRESENTATION PENDING'}
             </span>
           </div>
 
@@ -157,34 +182,18 @@ function CertificateContent() {
             </div>
 
             <p className="mx-auto max-w-2xl text-sm leading-relaxed text-[#3E4C60]">
-              has participated in the <strong>8-Week Eupnea Accelerator Program</strong> ({participant.cohort}),
-              achieving <strong>{overallProgress.overallPercent}%</strong> core deliverable completion across{' '}
-              <strong>{overallProgress.completedWeeksCount} of 8</strong> weeks spanning Strategy, Customer, Product, Marketing, Channels &amp; Services, Customer Service, Operations, and Investor Readiness.
+              has successfully completed the <strong>8-Week Eupnea Accelerator Program</strong> ({participant.cohort}),
+              having submitted their Final Presentation / Pitch and participated in the Final Day Panel Presentation
+              across Discovery, Value Proposition, Market Positioning, Go-to-Market Roadmap, Strategy Validation, Investor Pitching, and Review.
             </p>
-
-            {/* Week Status Strip */}
-            <div className="mx-auto flex max-w-xl flex-wrap justify-center gap-2 pt-2">
-              {weeks.map((w) => (
-                <span
-                  key={w.weekNumber}
-                  className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold ${
-                    w.progress.percent === 100
-                      ? 'border-[#0D7A6F]/40 bg-[#E6F2EF] text-[#0D7A6F]'
-                      : 'border-[#DDD5C5] bg-[#F5F2EB] text-[#4C5B70]'
-                  }`}
-                >
-                  W{w.weekNumber}: {w.progress.percent}%
-                </span>
-              ))}
-            </div>
 
             {/* Signature Footer */}
             <div className="grid gap-8 border-t border-[#E4DDD0] pt-8 sm:grid-cols-2 text-left max-w-3xl mx-auto">
               <div>
-                <p className="font-serif text-2xl italic text-[#0A1628]">Panagiotis Dimitrelis</p>
+                <p className="font-serif text-2xl italic text-[#0A1628]">Founder of Eupnea</p>
                 <div className="mt-1 border-t border-[#0A1628]/40 pt-1.5">
-                  <p className="text-xs font-bold text-[#0A1628]">Panagiotis Dimitrelis</p>
-                  <p className="text-[11px] text-[#4C5B70]">Founder &amp; Program Director, Eupnea Ltd</p>
+                  <p className="text-xs font-bold text-[#0A1628]">Founder of Eupnea</p>
+                  <p className="text-[11px] text-[#4C5B70]">Accelerator Program Director, Eupnea Ltd</p>
                 </div>
               </div>
 

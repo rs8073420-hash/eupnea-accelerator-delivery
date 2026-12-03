@@ -46,6 +46,7 @@ function WeekDetailContent() {
   // Mentoring & Workshop booking state
   const [selectedSlotId, setSelectedSlotId] = useState('')
   const [selectedMentoringDate, setSelectedMentoringDate] = useState('')
+  const [selectedWorkshopSlot, setSelectedWorkshopSlot] = useState('13:00–14:30 GMT')
   const [mentorNotes, setMentorNotes] = useState('')
   const [bookingBusy, setBookingBusy] = useState(false)
   const [bookingMsg, setBookingMsg] = useState('')
@@ -195,7 +196,7 @@ function WeekDetailContent() {
         setAssignFile(null)
         setAssignUrl('')
         setAssignNotes('')
-        setAssignMsg(`Submitted! Tile ${week.weekNumber}SA is now marked complete.`)
+        setAssignMsg(`Submitted! Your Week ${week.weekNumber} assignment is recorded as complete.`)
         await refresh()
       }
     } finally {
@@ -208,9 +209,12 @@ function WeekDetailContent() {
     setBookingMsg('')
     try {
       const slotObj = week.mentoringSlots.find((s) => s.id === selectedSlotId)
-      const defaultDayDate = slotObj?.dayLabel.toLowerCase().includes('thu')
-        ? addDaysIso(week.weekStartDate, 3)
-        : addDaysIso(week.weekStartDate, 2)
+      const lowerDay = slotObj?.dayLabel.toLowerCase() ?? ''
+      const defaultDayDate = lowerDay.includes('tue')
+        ? addDaysIso(week.weekStartDate, 1)
+        : lowerDay.includes('thu')
+          ? addDaysIso(week.weekStartDate, 3)
+          : addDaysIso(week.weekStartDate, 2)
       const res = await fetch(`/api/weeks/${week.weekNumber}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -225,7 +229,7 @@ function WeekDetailContent() {
       if (!res.ok) {
         setBookingMsg(json.error || 'Could not book mentoring slot.')
       } else {
-        setBookingMsg('Mentoring session confirmed on scheduled Wednesday/Thursday.')
+        setBookingMsg('Mentoring session confirmed (Tuesday–Thursday schedule) and added to your Calendar.')
         await refresh()
       }
     } finally {
@@ -244,13 +248,16 @@ function WeekDetailContent() {
         body: JSON.stringify({
           action: 'book_workshop',
           selectedDate: fridayIso,
+          selectedTimeSlot: selectedWorkshopSlot,
         }),
       })
       const json = (await res.json()) as { error?: string }
       if (!res.ok) {
         setBookingMsg(json.error || 'Could not confirm workshop booking.')
       } else {
-        setBookingMsg(`Friday Workshop (${formatShortDate(fridayIso)}) seat confirmed!`)
+        setBookingMsg(
+          `Friday Workshop (${formatShortDate(fridayIso)} · ${selectedWorkshopSlot}) seat confirmed!`
+        )
         await refresh()
       }
     } finally {
@@ -276,7 +283,7 @@ function WeekDetailContent() {
         }),
       })
       if (res.ok) {
-        setFbSavedMsg('Thank you — your feedback has been sent to Sree & Panagiotis.')
+        setFbSavedMsg('Thank you — your feedback has been sent to our Accelerator Program Manager & Delivery Team.')
         await refresh()
       }
     } finally {
@@ -375,12 +382,12 @@ function WeekDetailContent() {
         </div>
       </section>
 
-      {/* Week Schedule & Deadlines (Moved directly into each week per Panagiotis) */}
+      {/* Week Schedule & Deadlines (Shows mentoring sessions in weekly schedule while excluded from progress bar %) */}
       <section id="week-schedule" className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
-              Week {week.weekNumber} Timeline
+              Week {week.weekNumber} Timeline · Future Sessions Bookable in Advance
             </p>
             <h2 className="font-serif text-xl font-bold text-foreground">
               Week {week.weekNumber} Schedule &amp; Deadlines
@@ -394,24 +401,40 @@ function WeekDetailContent() {
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
           {data.calendarEvents
             .filter((e) => e.weekNumber === week.weekNumber)
-            .map((evt) => (
-              <div
-                key={evt.id}
-                className="min-w-0 rounded-xl border border-border/80 bg-background/60 p-3.5 text-xs space-y-1.5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <span className="rounded bg-surface-mist px-2 py-0.5 font-mono text-[10px] font-bold text-primary">
-                    {formatShortDate(evt.resolvedDate)} · {evt.startTime} GMT
-                  </span>
-                  <span className="rounded-full border border-border px-2 py-0.5 text-[10px] capitalize text-muted-foreground">
-                    {evt.category.replace('_', ' ')}
-                  </span>
+            .map((evt) => {
+              const matchingBooking = data.bookings.find(
+                (b) => b.eventId === evt.id && b.status !== 'Cancelled'
+              )
+              return (
+                <div
+                  key={evt.id}
+                  className={`min-w-0 rounded-xl border p-3.5 text-xs space-y-1.5 ${
+                    matchingBooking
+                      ? 'border-teal/50 bg-surface-sage/50'
+                      : 'border-border/80 bg-background/60'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="rounded bg-surface-mist px-2 py-0.5 font-mono text-[10px] font-bold text-primary">
+                      {formatShortDate(matchingBooking?.date ?? evt.resolvedDate)} ·{' '}
+                      {matchingBooking?.timeLabel ?? `${evt.startTime} GMT`}
+                    </span>
+                    <span className="rounded-full border border-border px-2 py-0.5 text-[10px] capitalize text-muted-foreground">
+                      {evt.category === 'mentoring'
+                        ? 'Mentoring (Optional · Excluded from %)'
+                        : evt.category.replace('_', ' ')}
+                    </span>
+                  </div>
+                  <p className="font-bold text-foreground">
+                    {matchingBooking ? `${matchingBooking.title} ✓` : evt.title}
+                  </p>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">{evt.description}</p>
+                  <p className="text-[10px] font-mono text-muted-foreground">
+                    Host: {matchingBooking?.hostName ?? evt.host}
+                  </p>
                 </div>
-                <p className="font-bold text-foreground">{evt.title}</p>
-                <p className="text-[11px] leading-relaxed text-muted-foreground">{evt.description}</p>
-                <p className="text-[10px] font-mono text-muted-foreground">Host: {evt.host}</p>
-              </div>
-            ))}
+              )
+            })}
         </div>
       </section>
 
@@ -428,7 +451,7 @@ function WeekDetailContent() {
           <div className="flex items-center gap-2">
             <Sparkles className={`size-5 ${record?.recommendation ? 'text-teal' : 'text-primary'}`} />
             <h2 className="font-serif text-xl font-bold text-foreground">
-              Consulting Recommendations ({week.weekNumber}R)
+              Consulting Recommendations
             </h2>
           </div>
           {record?.recommendation ? (
@@ -544,12 +567,12 @@ function WeekDetailContent() {
 
       {/* Weekly Bookings & Attendance (BM*, M*, BW, W) */}
       <section id="sessions" className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Opt-in Mentoring (Wednesdays & Thursdays ONLY) */}
+        {/* Opt-in Mentoring (Tuesday to Thursday ONLY) */}
         <div className="min-w-0 rounded-2xl border border-border bg-card p-6 space-y-4 shadow-xs">
           <div className="flex items-start justify-between gap-3">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-amber-500 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                {week.weekNumber}BM* &amp; {week.weekNumber}M* · Opt-in (Wed / Thu Only)
+                Optional Opt-in · Tuesday to Thursday (Excluded from %)
               </span>
               <h2 className="mt-2 font-serif text-xl font-bold text-foreground">
                 Weekly Mentoring Session
@@ -563,13 +586,14 @@ function WeekDetailContent() {
           </div>
 
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Mentoring sessions may only be booked on <strong>Wednesdays and Thursdays</strong> based on your program schedule (Wed{' '}
-            {formatShortDate(addDaysIso(week.weekStartDate, 2))} or Thu{' '}
-            {formatShortDate(addDaysIso(week.weekStartDate, 3))}). Skipping opt-in mentoring does not affect your 100% score.
+            Optional 1-to-1 mentoring sessions can be booked in advance on{' '}
+            <strong>Tuesday to Thursday</strong> (Tue {formatShortDate(addDaysIso(week.weekStartDate, 1))}, Wed{' '}
+            {formatShortDate(addDaysIso(week.weekStartDate, 2))}, or Thu{' '}
+            {formatShortDate(addDaysIso(week.weekStartDate, 3))}). Shown in your weekly schedule &amp; Calendar, and excluded from your progress bar %.
           </p>
 
           <div className="rounded-xl border border-primary/25 bg-surface-mist/50 p-3 text-xs flex flex-wrap items-center justify-between gap-2">
-            <span className="font-semibold text-foreground">Sree’s Mentoring Scheduling Link (Wed &amp; Thu Only)</span>
+            <span className="font-semibold text-foreground">Accelerator Program Manager’s Mentoring Link (Tue–Thu)</span>
             <a
               href={data.settings.mentoringBookingLink}
               target="_blank"
@@ -583,9 +607,12 @@ function WeekDetailContent() {
 
           <div className="space-y-2">
             {week.mentoringSlots.map((slot) => {
-              const slotIso = slot.dayLabel.toLowerCase().includes('thu')
-                ? addDaysIso(week.weekStartDate, 3)
-                : addDaysIso(week.weekStartDate, 2)
+              const lower = slot.dayLabel.toLowerCase()
+              const slotIso = lower.includes('tue')
+                ? addDaysIso(week.weekStartDate, 1)
+                : lower.includes('thu')
+                  ? addDaysIso(week.weekStartDate, 3)
+                  : addDaysIso(week.weekStartDate, 2)
               return (
                 <label
                   key={slot.id}
@@ -620,13 +647,16 @@ function WeekDetailContent() {
 
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-foreground">
-              Allowed Mentoring Date (Wednesday or Thursday Only)
+              Preferred Mentoring Day (Tuesday to Thursday)
             </label>
             <select
               value={selectedMentoringDate || addDaysIso(week.weekStartDate, 2)}
               onChange={(e) => setSelectedMentoringDate(e.target.value)}
               className="w-full rounded-xl border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
             >
+              <option value={addDaysIso(week.weekStartDate, 1)}>
+                Tuesday · {formatFullDate(addDaysIso(week.weekStartDate, 1))}
+              </option>
               <option value={addDaysIso(week.weekStartDate, 2)}>
                 Wednesday · {formatFullDate(addDaysIso(week.weekStartDate, 2))}
               </option>
@@ -648,21 +678,21 @@ function WeekDetailContent() {
             type="button"
             disabled={bookingBusy}
             onClick={() => void handleBookMentoring()}
-            className="inline-flex items-center gap-2 rounded-xl border border-primary bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground transition-colors disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl border border-primary bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground transition-colors disabled:opacity-60 cursor-pointer"
           >
             <CalendarCheck2 className="size-3.5" />
-            {record?.bmBookedAt ? 'Update Mentoring Slot' : `Book Opt-in Mentoring (${week.weekNumber}BM*)`}
+            {record?.bmBookedAt ? 'Update Mentoring Slot' : 'Book Opt-in Mentoring'}
           </button>
           {bookingMsg && <p className="text-xs font-semibold text-teal">{bookingMsg}</p>}
         </div>
 
-        {/* Friday Workshop (Scheduled Fridays ONLY) */}
+        {/* Friday Workshop (Scheduled Fridays ONLY + Time Slot Selection) */}
         <div className="min-w-0 rounded-2xl border border-border bg-card p-6 flex flex-col justify-between space-y-4 shadow-xs">
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-mist px-2.5 py-0.5 font-mono text-[10px] font-bold text-primary">
-                  {week.weekNumber}BW (Fridays Only Schedule) &amp; {week.weekNumber}W (Attend Fri)
+                  Core Friday Activity · Book by Thursday
                 </span>
                 <h2 className="mt-2 font-serif text-xl font-bold text-foreground">
                   {week.workshop.title}
@@ -684,7 +714,7 @@ function WeekDetailContent() {
             </p>
 
             <div className="rounded-xl border border-primary/25 bg-surface-mist/50 p-3 text-xs flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold text-foreground">Sree’s Workshop Scheduling Link (Fridays Only)</span>
+              <span className="font-semibold text-foreground">Accelerator Program Manager’s Workshop Link (Fridays Only)</span>
               <a
                 href={data.settings.workshopBookingLink}
                 target="_blank"
@@ -696,37 +726,50 @@ function WeekDetailContent() {
               </a>
             </div>
 
-            <div className="rounded-xl border border-border/80 bg-background/60 p-3.5 text-xs space-y-1">
+            <div className="rounded-xl border border-border/80 bg-background/60 p-3.5 text-xs space-y-2">
               <p>
                 <strong className="text-foreground">Scheduled Friday Date:</strong>{' '}
-                {formatFullDate(addDaysIso(week.weekStartDate, 4))} ({week.workshop.timeLabel})
+                {formatFullDate(addDaysIso(week.weekStartDate, 4))}
               </p>
               <p>
-                <strong className="text-foreground">Facilitator:</strong> {week.workshop.facilitator}
+                <strong className="text-foreground">Facilitator:</strong> Founder of Eupnea &amp; Advisory Team
               </p>
               <p>
                 <strong className="text-foreground">Format:</strong> {week.workshop.format}
               </p>
+              <div className="pt-1">
+                <label className="mb-1 block text-[11px] font-bold text-foreground">
+                  Choose Available Friday Time Slot (GMT)
+                </label>
+                <select
+                  value={selectedWorkshopSlot}
+                  onChange={(e) => setSelectedWorkshopSlot(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs text-foreground"
+                >
+                  <option value="10:00–11:30 GMT">Morning Cohort Session · 10:00–11:30 GMT</option>
+                  <option value="13:00–14:30 GMT">Midday Cohort Session · 13:00–14:30 GMT</option>
+                  <option value="15:30–17:00 GMT">Afternoon Cohort Session · 15:30–17:00 GMT</option>
+                </select>
+              </div>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            {!record?.bwBookedAt ? (
-              <button
-                type="button"
-                disabled={bookingBusy}
-                onClick={() => void handleBookWorkshop()}
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-60"
-              >
-                <CalendarCheck2 className="size-3.5" />
-                Confirm Friday {formatShortDate(addDaysIso(week.weekStartDate, 4))} Seat ({week.weekNumber}BW)
-              </button>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-teal/15 px-3.5 py-2 text-xs font-bold text-teal">
-                <CheckCircle2 className="size-3.5" />
-                {week.weekNumber}BW Confirmed
-              </span>
-            )}
+            <button
+              type="button"
+              disabled={bookingBusy}
+              onClick={() => void handleBookWorkshop()}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-colors disabled:opacity-60 cursor-pointer ${
+                record?.bwBookedAt
+                  ? 'border border-teal bg-surface-sage text-teal hover:bg-teal hover:text-white'
+                  : 'bg-primary text-primary-foreground hover:opacity-90'
+              }`}
+            >
+              <CalendarCheck2 className="size-3.5" />
+              {record?.bwBookedAt
+                ? `Update Friday ${formatShortDate(addDaysIso(week.weekStartDate, 4))} Time Slot`
+                : `Confirm Friday ${formatShortDate(addDaysIso(week.weekStartDate, 4))} Seat`}
+            </button>
 
             <a
               href={week.workshop.joinLink}
@@ -741,32 +784,44 @@ function WeekDetailContent() {
           </div>
           {record?.bwBookedAt && !record?.wAttended && (
             <p className="text-[11px] text-muted-foreground">
-              Seat reserved ({week.weekNumber}BW). Attendance ({week.weekNumber}W) is verified by Sree &amp; Panagiotis following Friday’s workshop.
+              Seat reserved. Attendance is verified by our Delivery Team following Friday’s workshop.
             </p>
           )}
         </div>
       </section>
 
-      {/* SECTION 1: DOWNLOADS (Completes XDD) */}
+      {/* SECTION 1: DOWNLOADS (Unlocks Current Week Each Monday) */}
       <section id="downloads" className="rounded-2xl border border-border bg-card p-6 sm:p-7 space-y-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
-              Section 1 · Monday Program Materials ({week.weekNumber}DD)
+              Section 1 · Monday Program Materials
             </span>
             <h2 className="font-serif text-2xl font-bold text-foreground">Downloads</h2>
           </div>
-          {record?.ddCompletedAt && (
+          {data.participant.role !== 'admin' && week.weekStartDate > data.referenceDate ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+              Unlocks Monday {formatShortDate(week.weekStartDate)}
+            </span>
+          ) : record?.ddCompletedAt ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-teal/15 px-3 py-1 text-xs font-bold text-teal">
               <CheckCircle2 className="size-3.5" />
-              {week.weekNumber}DD Completed
+              Materials Downloaded
             </span>
-          )}
+          ) : null}
         </div>
+
+        {data.participant.role !== 'admin' && week.weekStartDate > data.referenceDate && (
+          <div className="rounded-xl border border-amber-300/80 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/25 px-4 py-3 text-xs text-amber-950 dark:text-amber-200">
+            <strong>Future Week Materials Locked:</strong> Week {week.weekNumber} materials unlock automatically on{' '}
+            <strong>Monday {formatFullDate(week.weekStartDate)}</strong>. You can still book Week {week.weekNumber} mentoring sessions (Tue–Thu) and Friday Workshop seats in advance above.
+          </div>
+        )}
 
         <div className="grid gap-3 md:grid-cols-3">
           {week.downloads.map((item) => {
             const downloaded = record?.downloadedMaterialIds.includes(item.id)
+            const locked = data.participant.role !== 'admin' && week.weekStartDate > data.referenceDate
             return (
               <div
                 key={item.id}
@@ -779,7 +834,7 @@ function WeekDetailContent() {
                     </span>
                     {item.isCoreMaterial && (
                       <span className="rounded-full bg-primary/12 px-2 py-0.5 text-[10px] font-bold text-primary">
-                        Core ({week.weekNumber}DD)
+                        Core Material
                       </span>
                     )}
                   </div>
@@ -789,18 +844,24 @@ function WeekDetailContent() {
 
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <span className="font-mono text-[11px] text-muted-foreground">{item.fileSize}</span>
-                  <a
-                    href={`/api/downloads/material/${week.weekNumber}/${item.id}`}
-                    onClick={() => setTimeout(() => void refresh(), 750)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-                      downloaded
-                        ? 'bg-teal/15 text-teal hover:bg-teal/25'
-                        : 'bg-primary text-primary-foreground hover:opacity-90'
-                    }`}
-                  >
-                    <Download className="size-3.5" />
-                    {downloaded ? 'Download Again' : 'Download'}
-                  </a>
+                  {locked ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted px-3 py-1.5 text-xs font-semibold text-muted-foreground">
+                      Unlocks {formatShortDate(week.weekStartDate)}
+                    </span>
+                  ) : (
+                    <a
+                      href={`/api/downloads/material/${week.weekNumber}/${item.id}`}
+                      onClick={() => setTimeout(() => void refresh(), 750)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                        downloaded
+                          ? 'bg-teal/15 text-teal hover:bg-teal/25'
+                          : 'bg-primary text-primary-foreground hover:opacity-90'
+                      }`}
+                    >
+                      <Download className="size-3.5" />
+                      {downloaded ? 'Download Again' : 'Download'}
+                    </a>
+                  )}
                 </div>
               </div>
             )
@@ -817,7 +878,7 @@ function WeekDetailContent() {
             </span>
             <h2 className="font-serif text-2xl font-bold text-foreground">Questionnaire</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Help Panagiotis and our consulting team gauge how familiar you are with the concepts covered in Week {week.weekNumber}.
+              Help the Founder of Eupnea and our Delivery Team gauge how familiar you are with the concepts covered in Week {week.weekNumber}.
             </p>
           </div>
           {record?.questionnaireResponse && (
@@ -893,19 +954,19 @@ function WeekDetailContent() {
         </form>
       </section>
 
-      {/* SECTION 3: WEEKLY ASSIGNMENT (Completes XSA) */}
+      {/* SECTION 3: WEEKLY ASSIGNMENT */}
       <section id="assignment" className="rounded-2xl border border-border bg-card p-6 sm:p-7 space-y-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
-              Section 3 · Due {week.assignment.dueDayLabel} ({week.weekNumber}SA)
+              Section 3 · Due {week.assignment.dueDayLabel}
             </span>
             <h2 className="font-serif text-2xl font-bold text-foreground">Weekly Assignment</h2>
           </div>
           {record?.saSubmittedAt && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-teal/15 px-3 py-1 text-xs font-bold text-teal">
               <CheckCircle2 className="size-3.5" />
-              {week.weekNumber}SA Submitted
+              Submitted
             </span>
           )}
         </div>
@@ -952,7 +1013,7 @@ function WeekDetailContent() {
                   {assignFile ? assignFile.name : 'Click to attach your assignment or pitch deck'}
                 </span>
                 <span className="mt-0.5 text-[11px] text-muted-foreground">
-                  Stored securely for Panagiotis &amp; Eupnea consulting review
+                  Stored securely for Founder of Eupnea &amp; Advisory Team review
                 </span>
                 <input
                   type="file"
@@ -992,10 +1053,10 @@ function WeekDetailContent() {
               <button
                 type="submit"
                 disabled={assignSaving}
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-60 cursor-pointer"
               >
                 <FileUp className="size-3.5" />
-                {assignSaving ? 'Uploading...' : `Submit Weekly Assignment (${week.weekNumber}SA)`}
+                {assignSaving ? 'Uploading...' : 'Submit Weekly Assignment'}
               </button>
               {assignMsg && <span className="text-xs font-semibold text-teal">{assignMsg}</span>}
             </div>
@@ -1062,7 +1123,7 @@ function WeekDetailContent() {
             </span>
             <h2 className="font-serif text-2xl font-bold text-foreground">Feedback</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Share candid weekly feedback with Sree and Panagiotis on materials, mentoring, and workshop delivery.
+              Share candid weekly feedback with our Accelerator Program Manager and Delivery Team on materials, mentoring, and workshop delivery.
             </p>
           </div>
           {record?.feedback && (
@@ -1118,7 +1179,7 @@ function WeekDetailContent() {
             </div>
             <div>
               <label className="block text-xs font-bold text-foreground mb-1">
-                What could Sree &amp; the team improve next week?
+                What could our Delivery Team improve next week?
               </label>
               <textarea
                 rows={3}

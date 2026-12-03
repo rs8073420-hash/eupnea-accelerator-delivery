@@ -33,7 +33,8 @@ type CommunityTab = 'dm' | 'team' | 'speakers' | 'partners' | 'peers'
 
 function CommunityContent() {
   const { data, refresh } = usePortal()
-  const [activeTab, setActiveTab] = useState<CommunityTab>('peers')
+  const isAdmin = data?.participant?.role === 'admin'
+  const [activeTab, setActiveTab] = useState<CommunityTab>('partners')
 
   useEffect(() => {
     const tabParam = new URLSearchParams(window.location.search).get('tab')
@@ -42,11 +43,13 @@ function CommunityContent() {
       tabParam === 'team' ||
       tabParam === 'speakers' ||
       tabParam === 'partners' ||
-      tabParam === 'peers'
+      (tabParam === 'peers' && isAdmin)
     ) {
       setActiveTab(tabParam)
+    } else if (tabParam === 'peers' && !isAdmin) {
+      setActiveTab('partners')
     }
-  }, [])
+  }, [isAdmin])
 
   // Multi-facet Directory & Thread filters
   const [searchQuery, setSearchQuery] = useState('')
@@ -116,7 +119,7 @@ function CommunityContent() {
       if (!res.ok) {
         setSupportSavedMsg(json.error || 'Please select at least one support area.')
       } else {
-        setSupportSavedMsg('Partner support request saved and sent to Sree & our team.')
+        setSupportSavedMsg('Partner support request saved and sent to our Accelerator Program Manager & Delivery Team.')
         await refresh()
       }
     } finally {
@@ -138,7 +141,9 @@ function CommunityContent() {
         }),
       })
       if (res.ok) {
-        setInterestNotice(`Your interest to interact with ${partnerName} has been shared with Sree!`)
+        setInterestNotice(
+          `Your interest to interact with ${partnerName} has been shared with our Accelerator Program Manager!`
+        )
         await refresh()
       }
     } finally {
@@ -372,23 +377,23 @@ function CommunityContent() {
         <div className="space-y-2 max-w-3xl">
           <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary">
             <Users className="size-4" />
-            Program Community &amp; Ecosystem Network
+            Program Partners, Speakers &amp; Delivery Support
           </span>
           <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">
-            Program Team, Speakers, Partners &amp; Peers
+            Delivery Team, Guest Speakers &amp; Program Partners
           </h1>
           <p className="text-sm text-muted-foreground">
-            Connect directly with Panagiotis and Sree, submit questions to visiting guest speakers, access technology partner clinics, and collaborate with fellow cohort founders.
+            Connect privately with our Accelerator Program Manager and Founder of Eupnea via our Delivery Team channel, respond to released guest speaker Q&amp;A sessions, and request GTM support from key program partners.
           </p>
         </div>
 
         <div className="mt-5 flex flex-wrap gap-2">
           {[
-            { id: 'peers' as const, label: 'Program Peers', icon: Users },
-            { id: 'team' as const, label: 'Program Team', icon: Shield },
-            { id: 'speakers' as const, label: 'Guest Speakers', icon: Mic2 },
             { id: 'partners' as const, label: 'Program Partners', icon: Handshake },
-            { id: 'dm' as const, label: 'Direct Message (Sree & Panagiotis)', icon: MessageSquare },
+            { id: 'speakers' as const, label: 'Guest Speakers', icon: Mic2 },
+            { id: 'team' as const, label: 'Delivery Team', icon: Shield },
+            { id: 'dm' as const, label: 'Message our Delivery Team', icon: MessageSquare },
+            ...(isAdmin ? [{ id: 'peers' as const, label: 'Participants (Admin Only)', icon: Users }] : []),
           ].map((tab) => {
             const Icon = tab.icon
             return (
@@ -410,168 +415,29 @@ function CommunityContent() {
         </div>
       </section>
 
-      {/* Multi-Facet Network & Discussion Filter Console */}
-      <section className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Filter className="size-4 text-primary" />
-            <h2 className="font-serif text-base font-bold text-foreground sm:text-lg">
-              Filter Network Directory &amp; Discussion Threads
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowFilters((v) => !v)}
-            className="rounded-lg border border-border bg-background px-3 py-1 text-xs font-semibold text-foreground hover:border-primary transition cursor-pointer"
-          >
-            {showFilters ? 'Hide Filters' : 'Show Filters'}
-          </button>
-        </div>
-
-        {showFilters && (
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-            <FilterGroupCard
-              stepLabel="1. Search"
-              title="Directory & Threads"
-              subtitle="Names, Perks, Posts"
-              accent="cerulean"
-            >
-              <FilterField label="Keyword Search">
-                <FilterSearchInput
-                  value={searchQuery}
-                  onChange={setSearchQuery}
-                  placeholder="e.g. Microsoft, BioTech, pricing, Elena..."
-                />
-              </FilterField>
-              <FilterField label="Discussion Topic Tag">
-                <FilterSelect
-                  value={topicFilter}
-                  onChange={setTopicFilter}
-                  options={[
-                    { value: 'all', label: 'All Discussion Topics' },
-                    ...allTopics.map((t) => ({ value: t, label: `#${t}` })),
-                  ]}
-                />
-              </FilterField>
-            </FilterGroupCard>
-
-            <FilterGroupCard
-              stepLabel="2. Cohort Fit"
-              title="Sector & Stage"
-              subtitle="Peers & Partners"
-              accent="teal"
-            >
-              <FilterField label="Sector / Partner Category">
-                <FilterSelect
-                  value={sectorFilter}
-                  onChange={setSectorFilter}
-                  options={[
-                    { value: 'all', label: 'All Sectors & Partner Tracks' },
-                    ...allSectors.map((s) => ({ value: s, label: s })),
-                  ]}
-                />
-              </FilterField>
-              <FilterField label="Founder Stage">
-                <FilterSelect
-                  value={stageFilter}
-                  onChange={setStageFilter}
-                  options={[
-                    { value: 'all', label: 'All Funding Stages' },
-                    ...allStages.map((st) => ({ value: st, label: st })),
-                  ]}
-                />
-              </FilterField>
-            </FilterGroupCard>
-
-            <FilterGroupCard
-              stepLabel="3. Activity"
-              title="Replies & Order"
-              subtitle="Thread Status"
-              accent="ink"
-            >
-              <FilterField label="Thread Reply State">
-                <FilterSelect
-                  value={replyStateFilter}
-                  onChange={(v) =>
-                    setReplyStateFilter(v as 'all' | 'unanswered' | 'answered' | 'mine')
-                  }
-                  options={[
-                    { value: 'all', label: 'All Discussions' },
-                    { value: 'unanswered', label: 'Unanswered (Needs Reply)' },
-                    { value: 'answered', label: 'Answered Threads (1+ Replies)' },
-                    { value: 'mine', label: 'Started By Me' },
-                  ]}
-                />
-              </FilterField>
-              <FilterField label="Sort Threads">
-                <FilterSelect
-                  value={threadSort}
-                  onChange={(v) => setThreadSort(v as 'newest' | 'most_replied')}
-                  options={[
-                    { value: 'newest', label: 'Newest Activity First' },
-                    { value: 'most_replied', label: 'Most Discussed First' },
-                  ]}
-                />
-              </FilterField>
-            </FilterGroupCard>
-          </div>
-        )}
-
-        <ActiveFiltersSummary
-          matchedCount={
-            activeTab === 'dm'
-              ? filteredDms.length
-              : activeTab === 'peers'
-                ? filteredPeers.length
-                : activeTab === 'partners'
-                  ? filteredPartners.length
-                  : activeTab === 'speakers'
-                    ? filteredSpeakers.length
-                    : visiblePosts.length
-          }
-          totalCount={
-            activeTab === 'dm'
-              ? directMessages.length
-              : activeTab === 'peers'
-                ? peersList.length
-                : activeTab === 'partners'
-                  ? partnersList.length
-                  : activeTab === 'speakers'
-                    ? speakersList.length
-                    : communityPosts.length
-          }
-          entityLabel={
-            activeTab === 'dm'
-              ? 'Messages'
-              : activeTab === 'peers'
-                ? `Peers (${visiblePosts.length} threads)`
-                : activeTab === 'partners'
-                  ? `Partners (${visiblePosts.length} threads)`
-                  : activeTab === 'speakers'
-                    ? `Speakers (${visiblePosts.length} threads)`
-                    : 'Threads'
-          }
-          chips={activeChips}
-          onResetAll={resetAllFilters}
-        />
-      </section>
-
       {/* Context Directory Cards per Tab */}
       {activeTab === 'team' && (
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="min-w-0 rounded-2xl border border-border bg-card p-5 space-y-2">
-            <p className="font-mono text-[11px] font-bold uppercase text-primary">Program Founder &amp; Lead Advisor</p>
-            <h2 className="font-serif text-xl font-bold text-foreground">Panagiotis Dimitrelis</h2>
+            <p className="font-mono text-[11px] font-bold uppercase text-primary">Strategic Advisory Lead</p>
+            <h2 className="font-serif text-xl font-bold text-foreground">Founder of Eupnea</h2>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Leads Friday Strategy &amp; Business Model workshops, reviews weekly assignments, and publishes Tuesday Consulting Recommendations.
+              Leads Friday Strategy &amp; Business Model workshops, reviews weekly submissions, and publishes Tuesday Consulting Recommendations.
             </p>
-            <p className="font-mono text-[11px] text-foreground pt-1">pdimitrelis@eupnea.co.uk</p>
+            <button
+              type="button"
+              onClick={() => setActiveTab('dm')}
+              className="mt-1 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline cursor-pointer"
+            >
+              <MessageSquare className="size-3.5" />
+              Message via Delivery Team →
+            </button>
           </div>
           <div className="min-w-0 rounded-2xl border border-border bg-card p-5 space-y-2">
             <p className="font-mono text-[11px] font-bold uppercase text-teal">Operations, Bookings &amp; Communications</p>
-            <h2 className="font-serif text-xl font-bold text-foreground">Sree</h2>
+            <h2 className="font-serif text-xl font-bold text-foreground">Accelerator Program Manager</h2>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Your day-to-day contact for session bookings, calendar scheduling, partner clinics, feedback collection, and cohort reporting.
+              Your primary point of contact for session bookings, calendar scheduling, program partner introductions, guest speaker coordination, and feedback collection.
             </p>
             <p className="font-mono text-[11px] text-foreground pt-1">clientservices@eupnea.co.uk</p>
           </div>
@@ -588,7 +454,7 @@ function CommunityContent() {
               Upcoming &amp; Released Guest Speaker Sessions
             </h2>
             <p className="text-muted-foreground leading-relaxed">
-              We do not publish guest speaker details far in advance on the platform. Guest speaker Q&amp;A sessions are announced <strong>1–2 weeks prior</strong>, creating a pending attendance confirmation directly inside your <strong>Calendar</strong>. For non-Q&amp;A 1-to-1 sessions, Sree or Panagiotis will message you to agree a convenient time and then add the confirmed meeting to your Calendar.
+              We do not publish guest speaker details far in advance on the platform. Guest speaker Q&amp;A sessions are announced <strong>1–2 weeks prior</strong>, creating a pending attendance confirmation directly inside your <strong>Calendar</strong>. For non-Q&amp;A 1-to-1 sessions, our Accelerator Program Manager or Delivery Team will message you to agree a convenient time and then add the confirmed meeting to your Calendar.
             </p>
           </div>
 
@@ -772,23 +638,33 @@ function CommunityContent() {
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={interestBusyId === p.id}
-                      onClick={() => void handleExpressPartnerInterest(p.id, p.name)}
-                      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition cursor-pointer ${
-                        alreadyExpressed
-                          ? 'border border-teal bg-surface-sage text-teal'
-                          : 'bg-primary text-primary-foreground hover:opacity-90'
-                      }`}
-                    >
-                      <Handshake className="size-3.5" />
-                      {interestBusyId === p.id
-                        ? 'Sending...'
-                        : alreadyExpressed
-                          ? `Interest Expressed (${p.name}) ✓`
-                          : `Express Interest to Interact with ${p.name}`}
-                    </button>
+                    <div className="flex flex-col gap-2">
+                      <button
+                        type="button"
+                        disabled={interestBusyId === p.id}
+                        onClick={() => void handleExpressPartnerInterest(p.id, p.name)}
+                        className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition cursor-pointer ${
+                          alreadyExpressed
+                            ? 'border border-teal bg-surface-sage text-teal'
+                            : 'bg-primary text-primary-foreground hover:opacity-90'
+                        }`}
+                      >
+                        <Handshake className="size-3.5" />
+                        {interestBusyId === p.id
+                          ? 'Sending...'
+                          : alreadyExpressed
+                            ? `Interest Expressed (${p.name}) ✓`
+                            : `Express Interest to Interact with ${p.name}`}
+                      </button>
+                      {p.contactEmail && (
+                        <a
+                          href={`mailto:${p.contactEmail}?subject=${encodeURIComponent(`Eupnea Accelerator Support Enquiry - ${p.name}`)}`}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-[11px] font-semibold text-foreground hover:border-primary hover:text-primary"
+                        >
+                          Contact {p.name} ({p.contactEmail})
+                        </a>
+                      )}
+                    </div>
                   </div>
                 )
               })}
@@ -797,7 +673,7 @@ function CommunityContent() {
         </section>
       )}
 
-      {activeTab === 'peers' && (
+      {isAdmin && activeTab === 'peers' && (
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {filteredPeers.map((peer) => (
             <div key={peer.id} className="min-w-0 rounded-2xl border border-border bg-card p-5 space-y-1.5">
@@ -823,10 +699,10 @@ function CommunityContent() {
         <section className="rounded-2xl border border-border bg-card p-6 space-y-5 shadow-xs">
           <div>
             <h2 className="font-serif text-2xl font-bold text-foreground">
-              Direct Messages with Sree &amp; Panagiotis
+              Message our Delivery Team
             </h2>
             <p className="text-xs text-muted-foreground mt-1">
-              Private thread for scheduling questions, submission extensions, partner intros, or quick guidance.
+              Private direct channel with your Accelerator Program Manager and Founder of Eupnea for scheduling questions, partner introductions, guest speaker coordination, or guidance.
             </p>
           </div>
 
@@ -834,7 +710,7 @@ function CommunityContent() {
             {filteredDms.length === 0 ? (
               <p className="rounded-xl border border-border bg-background/60 p-4 text-xs text-muted-foreground">
                 {directMessages.length === 0
-                  ? 'No direct messages yet. Send a quick note to Sree or Panagiotis below.'
+                  ? 'No direct messages yet. Send a quick note to our Delivery Team below.'
                   : 'No messages match your search filter.'}
               </p>
             ) : (
@@ -864,7 +740,7 @@ function CommunityContent() {
               type="text"
               value={dmBody}
               onChange={(e) => setDmBody(e.target.value)}
-              placeholder="Write a message to Sree or Panagiotis..."
+              placeholder="Write a message to our Delivery Team..."
               className="min-w-0 flex-1 rounded-xl border border-border bg-background px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
             />
             <button

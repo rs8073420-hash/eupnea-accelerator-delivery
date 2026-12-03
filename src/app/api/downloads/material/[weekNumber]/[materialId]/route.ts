@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { getOrCreateWeekRecord, readDb, updateDb, UPLOADS_DIR } from '@/lib/db'
 import { generateWeekMaterialPdf } from '@/lib/pdf-generator'
+import { addDaysIso, getTodayIso } from '@/lib/progress'
 
 export async function GET(
   _request: Request,
@@ -23,12 +24,23 @@ export async function GET(
     return NextResponse.json({ error: 'Program week not found' }, { status: 404 })
   }
 
+  const weekMonday = addDaysIso(participant.startDate, (weekNumber - 1) * 7)
+  const refDate = getTodayIso(db.settings.referenceDateOverride)
+  if (participant.role !== 'admin' && weekMonday > refDate) {
+    return NextResponse.json(
+      {
+        error: `Week ${weekNumber} materials are locked until Monday ${weekMonday}. Future workshops and mentoring sessions can still be booked in advance.`,
+      },
+      { status: 403 }
+    )
+  }
+
   const item = week.downloads.find((d) => d.id === materialId)
   if (!item) {
     return NextResponse.json({ error: 'Material not found' }, { status: 404 })
   }
 
-  // Record download & mark DD complete if this is a core program material
+  // Record download & mark material download core step complete
   updateDb((draft) => {
     const rec = getOrCreateWeekRecord(draft, participant.id, weekNumber)
     if (!rec.downloadedMaterialIds.includes(materialId)) {
@@ -39,7 +51,7 @@ export async function GET(
     }
   })
 
-  // Check if Sree uploaded an actual custom file for this materialId
+  // Check if Delivery Team uploaded an actual custom file for this materialId
   const customPrefix = `material-${materialId}-`
   if (fs.existsSync(UPLOADS_DIR)) {
     const match = fs.readdirSync(UPLOADS_DIR).find((f) => f.startsWith(customPrefix))

@@ -22,7 +22,10 @@ export async function POST(request: Request) {
 
     if (!participant) {
       return NextResponse.json(
-        { error: 'Invalid email or participant access code. Please check your welcome pack or contact Sree.' },
+        {
+          error:
+            'Invalid email or participant access code. Please check your welcome pack or message our Delivery Team.',
+        },
         { status: 401 }
       )
     }

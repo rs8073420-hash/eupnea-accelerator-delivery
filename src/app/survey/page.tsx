@@ -83,7 +83,7 @@ function SurveyContent() {
               Final Program Survey
             </h1>
             <p className="text-sm text-muted-foreground max-w-2xl">
-              Your thoughtful reflection helps Panagiotis, Sree, and our consulting advisors sharpen future cohorts—and completes the survey requirement for your Program Completion Certificate.
+              Your thoughtful reflection helps our Accelerator Program Manager, Founder of Eupnea, and Delivery Team sharpen future cohorts—and completes the survey requirement for your Program Completion Certificate.
             </p>
           </div>
 

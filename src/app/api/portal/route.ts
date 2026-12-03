@@ -40,25 +40,56 @@ export async function GET() {
     }))
     .sort((a, b) => a.resolvedDate.localeCompare(b.resolvedDate) || a.startTime.localeCompare(b.startTime))
 
+  const isAdmin = participant.role === 'admin'
+  const maskRoleName = (senderId: string, fallbackName: string) => {
+    if (isAdmin) return fallbackName
+    if (senderId === 'admin-sree') return 'Accelerator Program Manager'
+    if (senderId === 'admin-panagiotis') return 'Founder of Eupnea'
+    return fallbackName
+  }
+
   const bookings = db.bookings.filter((b) => b.participantId === participant.id)
-  const directMessages = db.directMessages.filter((m) => m.participantId === participant.id)
+  const directMessages = db.directMessages
+    .filter((m) => m.participantId === participant.id)
+    .map((m) => ({
+      ...m,
+      senderName: maskRoleName(m.senderId, m.senderName),
+    }))
   const finalSurvey = db.finalSurveys.find((s) => s.participantId === participant.id) ?? null
 
-  const peers = db.participants
-    .filter((p) => p.role === 'founder')
-    .map((p) => ({
-      id: p.id,
-      name: p.name,
-      title: p.title,
-      company: p.company,
-      sector: p.sector,
-      stage: p.stage,
-      cohort: p.cohort,
-      bio: p.bio,
-    }))
+  const peers = isAdmin
+    ? db.participants
+        .filter((p) => p.role === 'founder')
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          title: p.title,
+          company: p.company,
+          sector: p.sector,
+          stage: p.stage,
+          cohort: p.cohort,
+          bio: p.bio,
+        }))
+    : []
+
+  const visiblePosts = (
+    isAdmin ? db.communityPosts : db.communityPosts.filter((p) => p.channel !== 'peers')
+  ).map((p) => ({
+    ...p,
+    authorName: maskRoleName(p.authorId, p.authorName),
+    replies: p.replies.map((r) => ({
+      ...r,
+      authorName: maskRoleName(r.authorId, r.authorName),
+    })),
+  }))
+
+  const safeParticipant = sanitizeParticipant(participant)
+  if (!isAdmin) {
+    safeParticipant.leadAdvisor = 'Founder of Eupnea'
+  }
 
   const payload: Record<string, unknown> = {
-    participant: sanitizeParticipant(participant),
+    participant: safeParticipant,
     settings: db.settings,
     referenceDate,
     currentWeek,
@@ -69,7 +100,7 @@ export async function GET() {
     weeks,
     calendarEvents,
     bookings,
-    communityPosts: db.communityPosts,
+    communityPosts: visiblePosts,
     directMessages,
     finalSurvey,
     peers,

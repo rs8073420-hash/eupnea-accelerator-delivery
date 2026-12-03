@@ -49,6 +49,18 @@ export function CoreProgressBar({
     return `bg-card text-foreground border-border hover:border-primary/50 ${ring}`
   }
 
+  const getShortTileTitle = (tile: ProgressTile) => {
+    if (tile.kind === 'day') return 'Day'
+    if (tile.key.endsWith('DD')) return compact ? 'Materials' : 'Download Pack'
+    if (tile.key.endsWith('BM*')) return compact ? 'Book Mentor' : 'Book Mentoring'
+    if (tile.key.endsWith('M*')) return compact ? 'Mentoring' : 'Attend Mentor'
+    if (tile.key.endsWith('SA')) return compact ? 'Submit' : 'Submit Work'
+    if (tile.key.endsWith('BW')) return compact ? 'Book Fri' : 'Book Workshop'
+    if (tile.key.endsWith('W')) return compact ? 'Workshop' : 'Friday Session'
+    if (tile.key.endsWith('R')) return compact ? 'Advice' : 'Advisory Notes'
+    return tile.label
+  }
+
   return (
     <div className="space-y-2.5">
       {/* Progress bar & crisp percentage summary */}
@@ -70,22 +82,22 @@ export function CoreProgressBar({
           </span>
           <span className="text-xs text-muted-foreground">
             {summary.completedCoreCount}/{summary.totalCoreCount} core activities
-            {!compact && ' · BM* & M* opt-in excluded from %'}
+            {!compact && ' · Optional mentoring excluded from %'}
           </span>
         </div>
 
         <div className="hidden items-center gap-3 text-[11px] text-muted-foreground sm:flex">
           <span className="inline-flex items-center gap-1">
             <span className="inline-block size-2 rounded-xs bg-slate-300 dark:bg-slate-700" />
-            D = Day ended
+            Day Passed
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="inline-block size-2 rounded-xs bg-teal" />
-            Core Complete
+            Required Complete
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="inline-block size-2 rounded-xs border border-dashed border-amber-600" />
-            * Opt-in
+            Optional Opt-in
           </span>
         </div>
       </div>
@@ -103,18 +115,21 @@ export function CoreProgressBar({
         {summary.tiles.map((tile) => {
           const isSelected = selectedTile?.key === tile.key
           const isDay = tile.kind === 'day'
+          const shortTitle = getShortTileTitle(tile)
           return (
             <button
               key={tile.key}
               type="button"
               onClick={() => setSelectedTile(isSelected ? null : tile)}
-              title={`${tile.code} (${tile.dayGroup} · ${formatShortDate(tile.dueDate)}) — ${tile.label}`}
-              className={`group relative flex shrink-0 flex-col items-center justify-center rounded-lg border transition-all ${
-                isDay ? 'min-w-[38px] px-1.5 py-1.5' : 'min-w-[52px] px-2.5 py-1.5'
+              title={`${tile.dayGroup} (${formatShortDate(tile.dueDate)}) — ${tile.label}`}
+              className={`group relative flex shrink-0 flex-col items-center justify-center rounded-lg border transition-all cursor-pointer ${
+                isDay ? 'min-w-[42px] px-2 py-1.5' : compact ? 'min-w-[68px] px-2.5 py-1.5' : 'min-w-[82px] px-2.5 py-1.5'
               } ${getTileClasses(tile, isSelected)}`}
             >
               <div className="flex items-center gap-1">
-                <span className="font-mono text-[11px] font-bold leading-none">{tile.code}</span>
+                <span className="text-[10.5px] font-bold leading-tight whitespace-nowrap">
+                  {shortTitle}
+                </span>
                 {tile.completed && (
                   <Check className={`size-2.5 shrink-0 ${tile.kind === 'core' ? 'text-white' : ''}`} />
                 )}
@@ -133,6 +148,7 @@ export function CoreProgressBar({
                   {tile.dayGroup === 'Following Tuesday'
                     ? 'Tue+1'
                     : tile.dayGroup.slice(0, 3)}
+                  {tile.kind === 'opt_in' ? ' · Opt-in' : ''}
                 </span>
               )}
             </button>
@@ -145,7 +161,6 @@ export function CoreProgressBar({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-stone/60 px-3.5 py-2.5 text-xs">
           <div className="space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono font-bold text-foreground">{selectedTile.code}</span>
               <span className="font-semibold text-foreground">{selectedTile.label}</span>
               <span className="text-muted-foreground">
                 · {selectedTile.dayGroup} ({formatShortDate(selectedTile.dueDate)})

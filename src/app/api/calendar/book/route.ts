@@ -87,9 +87,9 @@ export async function POST(request: Request) {
 
   if (bookingType === 'mentoring') {
     const day = new Date(`${resolvedDate}T12:00:00Z`).getUTCDay()
-    if (day !== 3 && day !== 4) {
+    if (day !== 2 && day !== 3 && day !== 4) {
       return NextResponse.json(
-        { error: 'Mentoring sessions can only be booked on scheduled Wednesdays or Thursdays.' },
+        { error: 'Mentoring sessions can only be booked Tuesday to Thursday based on program schedule.' },
         { status: 400 }
       )
     }

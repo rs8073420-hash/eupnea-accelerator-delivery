@@ -6,39 +6,25 @@ import { usePortal } from './portal-context'
 
 const QUICK_TEST_ACCOUNTS = [
   {
-    label: 'Elena Vance · Monday New Enrollee',
-    detail: 'Veridian Grid AI (Starts Mon 7 Dec)',
+    label: 'Monday New Enrollee (Demo Profile)',
+    detail: 'Week 1 Starting Mon 7 Dec · Full Onboarding State',
     email: 'elena@veridiangrid.co.uk',
     code: 'EUPNEA-MON26',
     badge: 'Monday Intake',
   },
   {
-    label: 'Marcus Thorne · Active Week 3 Founder',
-    detail: 'Kestrel BioLogistics (Weeks 1–2 at 100%)',
+    label: 'Mid-Program Participant (Demo Profile)',
+    detail: 'Active Week 3 · Weeks 1–2 Complete',
     email: 'marcus@kestrelbio.io',
     code: 'EUPNEA-W3',
     badge: 'Week 3',
   },
   {
-    label: 'Priya Nair · Graduating Founder',
-    detail: 'Aurelia Treasury (Weeks 1–8 Complete)',
+    label: 'Program Graduate (Demo Profile)',
+    detail: 'Final Showcase & Certificate Ready',
     email: 'priya@aureliapay.com',
     code: 'EUPNEA-W8',
     badge: 'Certificate Ready',
-  },
-  {
-    label: 'Sree · Program Operations & Bookings',
-    detail: 'Communications, Bookings, Feedback & Reports',
-    email: 'sree@eupnea.co.uk',
-    code: 'SREE-OPS-2026',
-    badge: 'Team Admin',
-  },
-  {
-    label: 'Panagiotis Dimitrelis · Program Director',
-    detail: 'Consulting Reviews, Curriculum & Cohort Desk',
-    email: 'pdimitrelis@eupnea.co.uk',
-    code: 'PANAGIOTIS-2026',
-    badge: 'Director Admin',
   },
 ]
 
@@ -114,7 +100,7 @@ export function LoginView() {
             <div className="grid gap-3 pt-2 sm:grid-cols-2">
               {[
                 { title: 'Weekly Core Rhythm', desc: 'Mon Material → Wed Assignment → Fri Workshop → Tue Recommendations' },
-                { title: 'Direct Advisory', desc: 'Tailored consulting reviews from Panagiotis & Eupnea practice leads' },
+                { title: 'Direct Advisory', desc: 'Tailored consulting reviews from our Founder & Eupnea advisory leads' },
                 { title: 'Live Calendar & Bookings', desc: 'Mentoring slots, Friday workshops, guest speakers & partner clinics' },
                 { title: 'Partner Ecosystem', desc: 'HubSpot, IWG, WISE & papayaglobal GTM support & partner requests' },
               ].map((item) => (
@@ -133,7 +119,7 @@ export function LoginView() {
           </div>
 
           <div className="relative z-10 mt-8 border-t border-white/15 pt-5 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
-            <span>Program Operations: Sree · clientservices@eupnea.co.uk</span>
+            <span>Accelerator Program Support: Delivery Team · clientservices@eupnea.co.uk</span>
             <span>London, United Kingdom · +44 203 026 1523</span>
           </div>
         </div>
@@ -204,16 +190,16 @@ export function LoginView() {
             </form>
           </div>
 
-          {/* Sandbox quick sign-in section for Panagiotis, Sree & testing ahead of Monday */}
-          <div className="border-t border-border pt-5">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground">
+          {/* Discreet demo sign-in drawer (no cohort peers or team accounts exposed by default) */}
+          <details className="border-t border-border pt-4 group">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground">
+              <span className="inline-flex items-center gap-1.5">
                 <Users className="size-3.5 text-primary" />
-                Pre-Monday Review &amp; Testing Quick Sign-In
+                Participant Demo Access (1-Click Evaluation)
               </span>
-              <span className="font-mono text-[10px] uppercase text-muted-foreground">1-Click Demo</span>
-            </div>
-            <div className="grid gap-2">
+              <span className="font-mono text-[10px] uppercase">Toggle</span>
+            </summary>
+            <div className="mt-3 grid gap-2">
               {QUICK_TEST_ACCOUNTS.map((acc) => (
                 <button
                   key={acc.email}
@@ -224,7 +210,7 @@ export function LoginView() {
                     setAccessCode(acc.code)
                     void handleLogin(acc.email, acc.code)
                   }}
-                  className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-background/70 px-3.5 py-2 text-left transition-all hover:border-primary/60 hover:bg-surface-mist/60"
+                  className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-background/70 px-3.5 py-2 text-left transition-all hover:border-primary/60 hover:bg-surface-mist/60 cursor-pointer"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-xs font-bold text-foreground group-hover:text-primary">
@@ -238,7 +224,7 @@ export function LoginView() {
                 </button>
               ))}
             </div>
-          </div>
+          </details>
         </div>
       </div>
     </div>

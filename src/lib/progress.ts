@@ -133,7 +133,7 @@ export function computeWeekProgress(
       countedInPercent: false,
       dayGroup: 'Tuesday',
       label: 'Book Mentoring (Opt-in)',
-      description: 'Opt-in: Book a Wednesday or Thursday 1-to-1 mentoring slot via Sree’s mentoring booking link. Excluded from %.',
+      description: 'Opt-in: Book a Wednesday or Thursday 1-to-1 mentoring slot via the mentoring booking link. Excluded from %.',
       dueDate: wednesday,
       completed: bmDone,
       isToday: isToday(tuesday),

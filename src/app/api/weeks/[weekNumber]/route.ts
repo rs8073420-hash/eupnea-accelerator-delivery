@@ -106,23 +106,31 @@ export async function POST(
     }
 
     const monday = addDaysIso(participant.startDate, (weekNumber - 1) * 7)
+    const tuesday = addDaysIso(monday, 1)
     const wednesday = addDaysIso(monday, 2)
     const thursday = addDaysIso(monday, 3)
 
-    const derivedDate = slot.dayLabel.toLowerCase().includes('thu') ? thursday : wednesday
+    const lowerDay = slot.dayLabel.toLowerCase()
+    const derivedDate = lowerDay.includes('tue')
+      ? tuesday
+      : lowerDay.includes('thu')
+        ? thursday
+        : wednesday
     const slotDate = requestedDate || derivedDate
 
-    // Strict Wednesday / Thursday schedule validation per Panagiotis specification
+    // Strict Tuesday to Thursday schedule validation per Panagiotis specification
     const utcDay = new Date(`${slotDate}T12:00:00Z`).getUTCDay()
-    if (utcDay !== 3 && utcDay !== 4) {
+    if (utcDay !== 2 && utcDay !== 3 && utcDay !== 4) {
       return NextResponse.json(
         {
           error:
-            'Mentoring sessions can only be booked on scheduled Wednesdays or Thursdays based on program schedule.',
+            'Mentoring sessions can only be booked Tuesday to Thursday based on your program schedule.',
         },
         { status: 400 }
       )
     }
+
+    const dayName = utcDay === 2 ? 'Tuesday' : utcDay === 3 ? 'Wednesday' : 'Thursday'
 
     updateDb((draft) => {
       const rec = getOrCreateWeekRecord(draft, participant.id, weekNumber)
@@ -145,7 +153,7 @@ export async function POST(
         eventId: `evt-w${weekNumber}-bm-deadline`,
         weekNumber,
         bookingType: 'mentoring',
-        title: `Week ${weekNumber} Mentoring · ${slot.mentorName} (${utcDay === 3 ? 'Wednesday' : 'Thursday'})`,
+        title: `Week ${weekNumber} Mentoring · ${slot.mentorName} (${dayName})`,
         date: slotDate,
         timeLabel: slot.timeLabel,
         hostName: slot.mentorName,
@@ -167,6 +175,10 @@ export async function POST(
     const monday = addDaysIso(participant.startDate, (weekNumber - 1) * 7)
     const scheduledFriday = addDaysIso(monday, 4)
     const requestedDate = typeof body.selectedDate === 'string' ? body.selectedDate.trim() : scheduledFriday
+    const requestedTimeSlot =
+      typeof body.selectedTimeSlot === 'string' && body.selectedTimeSlot.trim()
+        ? body.selectedTimeSlot.trim()
+        : week.workshop.timeLabel.replace(/^Friday\s*·\s*/i, '')
 
     // Strict scheduled Friday enforcement per Panagiotis specification
     const utcDay = new Date(`${requestedDate}T12:00:00Z`).getUTCDay()
@@ -189,7 +201,10 @@ export async function POST(
           b.bookingType === 'workshop' &&
           b.status !== 'Cancelled'
       )
-      if (!existing) {
+      if (existing) {
+        existing.timeLabel = requestedTimeSlot
+        if (topicNotes) existing.topicNotes = topicNotes
+      } else {
         draft.bookings.push({
           id: `bk-ws-${Date.now()}`,
           participantId: participant.id,
@@ -198,9 +213,9 @@ export async function POST(
           bookingType: 'workshop',
           title: week.workshop.title,
           date: scheduledFriday,
-          timeLabel: week.workshop.timeLabel,
-          hostName: week.workshop.facilitator,
-          topicNotes: topicNotes || 'Confirmed Friday Workshop seat',
+          timeLabel: requestedTimeSlot,
+          hostName: 'Founder of Eupnea & Advisory Team',
+          topicNotes: topicNotes || `Confirmed Friday Workshop seat (${requestedTimeSlot})`,
           status: 'Confirmed',
           createdAt: now,
         })

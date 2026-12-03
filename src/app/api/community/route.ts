@@ -35,20 +35,29 @@ export async function POST(request: Request) {
   if (body.action === 'create_post') {
     const title = (body.title || '').trim()
     const content = (body.body || '').trim()
-    const channel = body.channel || 'peers'
+    const rawChannel = body.channel || 'team'
+    const channel: CommunityChannel =
+      participant.role !== 'admin' && rawChannel === 'peers' ? 'team' : rawChannel
     if (!title || !content) {
       return NextResponse.json({ error: 'Title and message are required.' }, { status: 400 })
     }
+
+    const displayRoleName =
+      participant.id === 'admin-sree'
+        ? 'Accelerator Program Manager'
+        : participant.id === 'admin-panagiotis'
+          ? 'Founder of Eupnea'
+          : participant.name
 
     updateDb((db) => {
       db.communityPosts.unshift({
         id: `post-${Date.now()}`,
         channel,
         authorId: participant.id,
-        authorName: participant.name,
+        authorName: displayRoleName,
         authorRoleLabel:
           participant.role === 'admin'
-            ? `${participant.title} · Eupnea`
+            ? 'Eupnea Delivery Team'
             : `${participant.title} · ${participant.company}`,
         authorCompany: participant.company,
         title,
@@ -68,16 +77,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Reply content is required.' }, { status: 400 })
     }
 
+    const displayRoleName =
+      participant.id === 'admin-sree'
+        ? 'Accelerator Program Manager'
+        : participant.id === 'admin-panagiotis'
+          ? 'Founder of Eupnea'
+          : participant.name
+
     updateDb((db) => {
       const post = db.communityPosts.find((p) => p.id === postId)
       if (!post) return
       post.replies.push({
         id: `rep-${Date.now()}`,
         authorId: participant.id,
-        authorName: participant.name,
+        authorName: displayRoleName,
         authorRoleLabel:
           participant.role === 'admin'
-            ? `${participant.title} · Eupnea`
+            ? 'Eupnea Delivery Team'
             : `${participant.title} · ${participant.company}`,
         body: content,
         createdAt: now,
@@ -96,12 +112,19 @@ export async function POST(request: Request) {
         ? body.targetParticipantId
         : participant.id
 
+    const dmSenderName =
+      participant.id === 'admin-sree'
+        ? 'Accelerator Program Manager'
+        : participant.id === 'admin-panagiotis'
+          ? 'Founder of Eupnea'
+          : participant.name
+
     updateDb((db) => {
       db.directMessages.push({
         id: `dm-${Date.now()}`,
         participantId: threadParticipantId,
         senderId: participant.id,
-        senderName: participant.name,
+        senderName: dmSenderName,
         senderRole: participant.role,
         body: content,
         createdAt: now,

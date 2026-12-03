@@ -61,19 +61,19 @@ export async function generateTermsPdf(): Promise<Uint8Array> {
   const clauses = [
     {
       heading: '1. Program Participation & Founder Commitment',
-      body: 'Participating founders agree to engage earnestly across the 8-week Eupnea Accelerator Program, completing core weekly actions: downloading Monday program materials (DD), submitting Wednesday assignments (SA), reserving seats by Thursday (BW), attending Friday Workshops (W), and reviewing Tuesday consulting recommendations (R). Mentoring sessions (BM* and M*) are opt-in advisory sessions designed to support your venture without penalising core completion metrics.',
+      body: 'Participating founders agree to engage earnestly across the 8-week Eupnea Accelerator Program, completing weekly activities: downloading current-week Monday program materials, submitting Wednesday assignments, reserving seats for Friday Workshops, attending Friday Workshops, and reviewing Tuesday consulting recommendations. Optional mentoring sessions (Tuesday to Thursday) support your venture without affecting core completion metrics.',
     },
     {
       heading: '2. Confidentiality & Intellectual Property Ownership',
       body: 'Every startup retains 100% ownership of all pre-existing and newly developed intellectual property, pitch decks, financial models, and software submitted inside the Accelerator Delivery Platform. Eupnea advisors, guest speakers, and staff treat all participant submissions as strictly confidential.',
     },
     {
-      heading: '3. Peer Respect & Constructive Cohort Conduct',
-      body: 'Founders commit to maintaining a respectful, non-solicitation environment inside cohort workshops, community threads, and partner office hours. Peer feedback shared during Friday clinics is offered in good faith for founder growth and must not be redistributed outside the cohort without consent.',
+      heading: '3. Constructive Program Conduct & Privacy',
+      body: 'Founders commit to maintaining a respectful, confidential environment across workshops, advisory clinics, and partner introductions. Programme materials are licensed for each participating company and must not be redistributed externally.',
     },
     {
       heading: '4. Bookings, Cancellations & Communications',
-      body: 'Bookings for 1-to-1 mentoring sessions and ecosystem partner clinics (Microsoft, Adobe, HubSpot, Celonis, Informatica) should be confirmed via the platform Calendar and cancelled at least 12 hours in advance if rescheduling is required. Operational enquiries are coordinated by Sree (Program Operations) and clientservices@eupnea.co.uk.',
+      body: 'Bookings for optional 1-to-1 mentoring sessions (Tuesday to Thursday) and Friday Workshops should be confirmed via the platform Calendar and cancelled at least 12 hours in advance if rescheduling is needed. Support enquiries are managed by our Accelerator Program Manager at clientservices@eupnea.co.uk.',
     },
     {
       heading: '5. Responsible Growth & UN Global Compact Alignment',
@@ -148,16 +148,16 @@ export async function generateOrientationPdf(): Promise<Uint8Array> {
       text: 'Our 8-week program translates over 20 years of management consulting, analytics, and venture building into a disciplined weekly execution engine. Every founder progresses at a shared weekly rhythm backed by personalised consulting recommendations.',
     },
     {
-      title: 'The Weekly Core Cadence (Your 13 Progress Tiles)',
-      text: 'Monday (DD): Download the week’s core program material pack. Tuesday (BM*): Optionally book 1-to-1 mentoring (excluded from progress %). Wednesday (M* & SA): Attend opt-in mentoring if booked, and submit your weekly assignment / presentation. Thursday (BW): Reserve your Friday workshop seat. Friday (W): Attend the live cohort workshop. Following Tuesday (R): Receive tailored Eupnea consulting recommendations following advisor review.',
+      title: 'The Weekly Core Cadence',
+      text: 'Monday: Current-week program materials unlock for download (future weeks remain locked until their Monday). Tuesday to Thursday: Optional 1-to-1 mentoring sessions can be booked in advance and appear in your weekly schedule & Calendar (excluded from %). Wednesday: Submit your weekly assignment / presentation. Thursday: Reserve your Friday workshop time slot. Friday: Attend the live workshop. Following Tuesday: Receive tailored Eupnea consulting recommendations.',
     },
     {
       title: 'Inside Each Program Week',
-      text: 'Every week page includes four dedicated workspaces: (1) Questionnaire to gauge your familiarity with the week’s material, (2) Weekly Assignment for brief & deck submission, (3) Downloads for core readings & templates, and (4) Feedback so Sree and Panagiotis can refine support continuously.',
+      text: 'Every week page includes your Schedule & Deadlines plus four core sections: Downloads for readings & templates, Questionnaire to check concept familiarity, Weekly Assignment for brief & deck submission, and Feedback so our Accelerator Program Manager and Delivery Team can support your startup continuously.',
     },
     {
-      title: 'Ecosystem Partners & Support Contacts',
-      text: 'Book office hours with Microsoft, Adobe, HubSpot, Celonis, and Informatica directly via the Calendar or Ecosystem Hub. Reach Sree anytime via Direct Messages inside the platform or at clientservices@eupnea.co.uk.',
+      title: 'Program Partners & Delivery Team Contacts',
+      text: 'Request GTM support or express direct interest with our key partners (HubSpot, IWG, WISE, papayaglobal) inside the Partners section. Message our Delivery Team directly in the platform or at clientservices@eupnea.co.uk.',
     },
   ]
 
@@ -173,14 +173,14 @@ export async function generateOrientationPdf(): Promise<Uint8Array> {
 
   page.drawRectangle({ x: 48, y: 92, width: width - 96, height: 68, color: STONE_BG, borderColor: BORDER, borderWidth: 1 })
   page.drawText('Quick Orientation Checklist for Day 1', { x: 64, y: 140, size: 10.5, font: sansBold, color: TEAL })
-  page.drawText('1. Download & acknowledge Terms & Conditions   2. Confirm your Week 1 Monday Material (1DD)', {
+  page.drawText('1. Download & acknowledge Terms & Conditions   2. Download unlocked current-week materials', {
     x: 64,
     y: 122,
     size: 9,
     font: sans,
     color: SLATE,
   })
-  page.drawText('3. Check Calendar deadlines & book optional mentoring   4. Introduce your startup in the Cohort Lounge', {
+  page.drawText('3. Book future workshops & Tue-Thu mentoring   4. Submit Partner Support preferences', {
     x: 64,
     y: 106,
     size: 9,
@@ -382,17 +382,17 @@ export async function generateCertificatePdf(
   })
 
   const desc1 = `has successfully completed the 8-Week Eupnea Accelerator Program (${participant.cohort}),`
-  const desc2 = `achieving ${overallPercent}% core deliverable completion across ${completedWeeks} of 8 weeks spanning Strategy,`
-  const desc3 = `Customer, Product, Marketing, Channels, Customer Service, Operations, and Investor Readiness.`
+  const desc2 = 'having submitted their Final Presentation / Pitch and participated in the Final Panel Presentation'
+  const desc3 = 'across Discovery, Value Proposition, Positioning, Go-to-Market, Validation, Pitching, and Review.'
   page.drawText(desc1, { x: centerX(desc1, sans, 11.5), y: height - 322, size: 11.5, font: sans, color: SLATE })
   page.drawText(desc2, { x: centerX(desc2, sans, 11.5), y: height - 340, size: 11.5, font: sans, color: SLATE })
   page.drawText(desc3, { x: centerX(desc3, sans, 11.5), y: height - 358, size: 11.5, font: sans, color: SLATE })
 
   // Signature blocks
   page.drawLine({ start: { x: 96, y: 126 }, end: { x: 310, y: 126 }, thickness: 1, color: NAVY })
-  page.drawText('Panagiotis Dimitrelis', { x: 96, y: 138, size: 16, font: serifItalic, color: NAVY })
-  page.drawText('Panagiotis Dimitrelis', { x: 96, y: 108, size: 10.5, font: sansBold, color: NAVY })
-  page.drawText('Founder & Program Director, Eupnea Ltd', { x: 96, y: 94, size: 9, font: sans, color: SLATE })
+  page.drawText('Founder of Eupnea', { x: 96, y: 138, size: 16, font: serifItalic, color: NAVY })
+  page.drawText('Founder of Eupnea', { x: 96, y: 108, size: 10.5, font: sansBold, color: NAVY })
+  page.drawText('Accelerator Program Director, Eupnea Ltd', { x: 96, y: 94, size: 9, font: sans, color: SLATE })
 
   page.drawLine({ start: { x: width - 310, y: 126 }, end: { x: width - 96, y: 126 }, thickness: 1, color: NAVY })
   const issuedDate = formatFullDate(new Date().toISOString().slice(0, 10))
