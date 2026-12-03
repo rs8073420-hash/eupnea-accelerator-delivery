@@ -42,13 +42,14 @@ import {
   type ReviewQueueStage,
 } from '@/lib/filters'
 import { formatShortDate } from '@/lib/progress'
+import { AdminMembersRecords } from '@/components/admin-members-records'
 
-type AdminTab = 'cohort' | 'review' | 'curriculum' | 'comms'
+type AdminTab = 'members' | 'cohort' | 'review' | 'curriculum' | 'comms'
 type CohortQueueTab = 'all' | 'needs_action' | 'at_risk' | 'terms_pending' | 'complete'
 
 function AdminContent() {
   const { data, refresh } = usePortal()
-  const [tab, setTab] = useState<AdminTab>('cohort')
+  const [tab, setTab] = useState<AdminTab>('members')
 
   // Detailed Cohort Matrix filters
   const [cohortQueueTab, setCohortQueueTab] = useState<CohortQueueTab>('all')
@@ -77,21 +78,6 @@ function AdminContent() {
   const [feedbackToneFilter, setFeedbackToneFilter] = useState<'all' | 'attention' | 'positive'>('all')
   const [feedbackScopeFilter, setFeedbackScopeFilter] = useState<'all' | 'weekly' | 'final'>('all')
 
-  // New participant form
-  const [newName, setNewName] = useState('')
-  const [newEmail, setNewEmail] = useState('')
-  const [newCompany, setNewCompany] = useState('')
-  const [newSector, setNewSector] = useState('')
-  const [newStartDate, setNewStartDate] = useState('2026-11-30')
-  const [newCode, setNewCode] = useState('')
-  const [creatingUser, setCreatingUser] = useState(false)
-  const [userCreatedMsg, setUserCreatedMsg] = useState('')
-  const [issuedInvite, setIssuedInvite] = useState<{
-    id: string
-    name: string
-    email: string
-    accessCode: string
-  } | null>(null)
   const [copiedKey, setCopiedKey] = useState<string>('')
 
   // Review & Recommendations state
@@ -474,56 +460,6 @@ function AdminContent() {
     if (res.ok) await refresh()
   }
 
-  const handleCreateParticipant = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setCreatingUser(true)
-    setUserCreatedMsg('')
-    setIssuedInvite(null)
-    try {
-      const res = await fetch('/api/admin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'create_participant',
-          name: newName,
-          email: newEmail,
-          company: newCompany,
-          sector: newSector,
-          startDate: newStartDate,
-          accessCode: newCode,
-        }),
-      })
-      const json = (await res.json()) as {
-        ok?: boolean
-        id?: string
-        email?: string
-        accessCode?: string
-        error?: string
-      }
-      if (!res.ok) {
-        setUserCreatedMsg(json.error || 'Could not add participant.')
-      } else {
-        setUserCreatedMsg(`Created private access for ${newName}!`)
-        if (json.id && json.accessCode) {
-          setIssuedInvite({
-            id: json.id,
-            name: newName.trim(),
-            email: json.email || newEmail.trim().toLowerCase(),
-            accessCode: json.accessCode,
-          })
-        }
-        setNewName('')
-        setNewEmail('')
-        setNewCompany('')
-        setNewSector('')
-        setNewCode('')
-        await refresh()
-      }
-    } finally {
-      setCreatingUser(false)
-    }
-  }
-
   const toggleAttendance = async (field: 'mAttended' | 'wAttended', value: boolean) => {
     await fetch('/api/admin', {
       method: 'POST',
@@ -811,7 +747,8 @@ function AdminContent() {
         {/* Navigation Tabs */}
         <div className="flex flex-wrap gap-2">
           {[
-            { id: 'cohort' as const, label: 'Cohort Matrix & Onboarding', icon: Users },
+            { id: 'members' as const, label: 'Members, Onboarding & Complete Records', icon: UserPlus },
+            { id: 'cohort' as const, label: 'Cohort Filter Matrix', icon: Users },
             { id: 'review' as const, label: 'Review, Attendance & Recommendations (R)', icon: Sparkles },
             { id: 'curriculum' as const, label: 'Populate Materials & Calendar', icon: BookOpen },
             { id: 'comms' as const, label: 'Bookings, Feedback & Messages', icon: MessageSquare },
@@ -871,7 +808,22 @@ function AdminContent() {
         </div>
       </section>
 
-      {/* TAB 1: Cohort Matrix & New Founder Onboarding */}
+      {/* NEW DEDICATED SECTION: Member Onboarding, Credentials & Full 360° Score + Record Inspector */}
+      {tab === 'members' && (
+        <AdminMembersRecords
+          founders={founders}
+          weeksCatalog={weeksCatalog}
+          allWeekRecords={allWeekRecordsMemo}
+          allBookings={allBookingsMemo}
+          allDirectMessages={data.adminData.allDirectMessages}
+          allFinalSurveys={allSurveysMemo}
+          allPartnerRequests={allPartnerRequests}
+          allPartnerInterests={allPartnerInterests}
+          onRefresh={refresh}
+        />
+      )}
+
+      {/* TAB 1: Cohort Matrix */}
       {tab === 'cohort' && (
         <section className="space-y-5">
           {/* Cohort Multi-Facet Filter Console */}
@@ -1059,12 +1011,20 @@ function AdminContent() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Matrix */}
-            <div className="min-w-0 rounded-2xl border border-border bg-card p-6 lg:col-span-8 space-y-4 overflow-x-auto">
+          <div className="min-w-0 rounded-2xl border border-border bg-card p-6 space-y-4 overflow-x-auto">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-serif text-xl font-bold text-foreground">
                 Participating Founders Progress Matrix ({filteredFounders.length} of {founders.length})
               </h2>
+              <button
+                type="button"
+                onClick={() => setTab('members')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+              >
+                <UserPlus className="size-3.5" />
+                Add Member &amp; View Complete Records →
+              </button>
+            </div>
               {filteredFounders.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-border p-6 text-center space-y-2">
                   <p className="text-sm font-bold text-foreground">No founders match the active cohort filters.</p>
@@ -1232,117 +1192,6 @@ function AdminContent() {
                   </div>
                 </>
               )}
-            </div>
-
-          {/* Add New Enrolment Form */}
-          <form
-            onSubmit={handleCreateParticipant}
-            className="min-w-0 rounded-2xl border border-border bg-card p-6 lg:col-span-4 space-y-3.5 self-start"
-          >
-            <h2 className="inline-flex items-center gap-2 font-serif text-xl font-bold text-foreground">
-              <UserPlus className="size-5 text-primary" />
-              Onboard New Founder
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Create participant credentials for Monday’s intake or any upcoming founder.
-            </p>
-            <input
-              type="text"
-              required
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="Founder Full Name"
-              className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs"
-            />
-            <input
-              type="email"
-              required
-              value={newEmail}
-              onChange={(e) => setNewEmail(e.target.value)}
-              placeholder="founder@startup.com"
-              className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs"
-            />
-            <input
-              type="text"
-              required
-              value={newCompany}
-              onChange={(e) => setNewCompany(e.target.value)}
-              placeholder="Startup / Venture Name"
-              className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs"
-            />
-            <input
-              type="text"
-              value={newSector}
-              onChange={(e) => setNewSector(e.target.value)}
-              placeholder="Sector (e.g., B2B SaaS, FinTech)"
-              className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs"
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-[10px] font-bold text-muted-foreground mb-1">
-                  Week 1 Monday
-                </label>
-                <input
-                  type="date"
-                  value={newStartDate}
-                  onChange={(e) => setNewStartDate(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-background px-2.5 py-2 font-mono text-xs"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-bold text-muted-foreground mb-1">
-                  Access Code
-                </label>
-                <input
-                  type="text"
-                  value={newCode}
-                  onChange={(e) => setNewCode(e.target.value)}
-                  placeholder="Auto if blank"
-                  className="w-full rounded-xl border border-border bg-background px-2.5 py-2 font-mono text-xs"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={creatingUser}
-              className="w-full rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90"
-            >
-              {creatingUser ? 'Creating...' : 'Create Participant Account'}
-            </button>
-            {userCreatedMsg && (
-              <p className="rounded-xl bg-surface-sage p-2.5 text-xs font-bold text-teal">
-                {userCreatedMsg}
-              </p>
-            )}
-            {issuedInvite && (
-              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs space-y-2">
-                <p className="font-bold text-foreground">Ready to Share Private Access</p>
-                <p className="font-mono text-[11px] text-muted-foreground">
-                  User ID: <span className="text-foreground">{issuedInvite.id}</span>
-                  <br />
-                  Email: <span className="text-foreground">{issuedInvite.email}</span>
-                  <br />
-                  Code: <strong className="text-amber-700 dark:text-amber-300">{issuedInvite.accessCode}</strong>
-                </p>
-                <button
-                  type="button"
-                  onClick={() =>
-                    void copyParticipantInvite(
-                      'issued',
-                      issuedInvite.name,
-                      issuedInvite.email,
-                      issuedInvite.accessCode
-                    )
-                  }
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 px-3 py-2 text-xs font-bold text-white cursor-pointer"
-                >
-                  {copiedKey === 'issued' ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                  {copiedKey === 'issued' ? 'Invite Copied to Clipboard!' : 'Copy Login Invite to Share'}
-                </button>
-              </div>
-            )}
-          </form>
           </div>
         </section>
       )}
