@@ -5,20 +5,67 @@ import Link from 'next/link'
 import {
   ArrowRight,
   Award,
+  CalendarCheck2,
   CalendarDays,
   CheckCircle2,
   ClipboardCheck,
   Compass,
   Download,
   FileCheck2,
+  Lock,
   MessageSquareHeart,
   Sparkles,
+  Users,
+  Video,
 } from 'lucide-react'
 import { PortalShell } from '@/components/portal-shell'
 import { usePortal } from '@/components/portal-context'
 import { CoreProgressBar } from '@/components/core-progress-bar'
 import { computeFounderMetrics, getNextPendingAction } from '@/lib/filters'
-import { formatFullDate, formatShortDate } from '@/lib/progress'
+import { addDaysIso, formatFullDate, formatShortDate } from '@/lib/progress'
+
+const WEEK_ACCENTS = [
+  {
+    stripe: 'from-sky-500 via-blue-500 to-cyan-400',
+    badge: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35',
+    borderHover: 'hover:border-sky-500/50',
+  },
+  {
+    stripe: 'from-indigo-500 via-violet-500 to-purple-400',
+    badge: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/35',
+    borderHover: 'hover:border-indigo-500/50',
+  },
+  {
+    stripe: 'from-violet-500 via-fuchsia-500 to-pink-400',
+    badge: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/35',
+    borderHover: 'hover:border-violet-500/50',
+  },
+  {
+    stripe: 'from-emerald-500 via-teal-500 to-cyan-400',
+    badge: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35',
+    borderHover: 'hover:border-emerald-500/50',
+  },
+  {
+    stripe: 'from-cyan-500 via-sky-500 to-indigo-400',
+    badge: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/35',
+    borderHover: 'hover:border-cyan-500/50',
+  },
+  {
+    stripe: 'from-amber-500 via-orange-500 to-yellow-400',
+    badge: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35',
+    borderHover: 'hover:border-amber-500/50',
+  },
+  {
+    stripe: 'from-rose-500 via-pink-500 to-amber-400',
+    badge: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35',
+    borderHover: 'hover:border-rose-500/50',
+  },
+  {
+    stripe: 'from-amber-400 via-emerald-500 to-sky-500',
+    badge: 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/35',
+    borderHover: 'hover:border-teal-500/50',
+  },
+]
 
 function OverviewContent() {
   const { data, refresh } = usePortal()
@@ -133,20 +180,21 @@ function OverviewContent() {
       {/* Step 1 & 2: Terms & Conditions + Orientation */}
       <section className="grid gap-5 md:grid-cols-2">
         {/* Terms and Conditions for Participation */}
-        <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-xs">
+        <div className="relative overflow-hidden flex flex-col justify-between rounded-2xl border border-indigo-500/30 bg-card p-6 shadow-xs">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 via-sky-500 to-amber-400" />
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
                 <FileCheck2 className="size-3.5" />
                 Participation Agreement
               </span>
               {participant.termsAcceptedAt ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-teal/15 px-2.5 py-0.5 text-[11px] font-bold text-teal">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                   <CheckCircle2 className="size-3" />
                   Accepted
                 </span>
               ) : (
-                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+                <span className="rounded-full bg-amber-500/15 border border-amber-500/35 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                   Action Required
                 </span>
               )}
@@ -163,9 +211,9 @@ function OverviewContent() {
             <a
               href="/api/downloads/terms"
               onClick={() => setTimeout(() => void refresh(), 700)}
-              className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2 text-xs font-bold text-foreground transition-colors hover:bg-muted"
+              className="inline-flex items-center gap-2 rounded-xl border border-indigo-400/40 bg-indigo-500/10 px-4 py-2 text-xs font-bold text-indigo-800 dark:text-indigo-200 transition-colors hover:bg-indigo-500/20"
             >
-              <Download className="size-3.5 text-primary" />
+              <Download className="size-3.5 text-indigo-500 dark:text-indigo-300" />
               Download T&amp;Cs (PDF)
             </a>
             {!participant.termsAcceptedAt && (
@@ -173,7 +221,7 @@ function OverviewContent() {
                 type="button"
                 disabled={acceptingTerms}
                 onClick={() => void handleAcceptTerms()}
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
               >
                 <CheckCircle2 className="size-3.5" />
                 {acceptingTerms ? 'Recording...' : 'Acknowledge & Accept Terms'}
@@ -238,12 +286,13 @@ function OverviewContent() {
         </div>
       </section>
 
-      {/* Program Weeks 1 to 8 (Clean Executive Overview without Syllabus Clutter) */}
+      {/* Program Weeks 1 to 8 (Multi-Colour Curriculum Roadmap with Weekly Schedule & Mentoring) */}
       <section className="space-y-4">
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-3">
+        <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-xs space-y-3">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 via-violet-500 via-amber-500 to-emerald-500" />
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
+              <p className="font-mono text-xs font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-300">
                 8-Week Accelerator Curriculum
               </p>
               <h2 className="font-serif text-2xl font-bold text-foreground sm:text-3xl">
@@ -254,18 +303,18 @@ function OverviewContent() {
             {nextAction ? (
               <Link
                 href={`/weeks/${nextAction.weekNumber}`}
-                className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-primary/30 bg-surface-mist px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary"
+                className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-sky-400/40 bg-sky-500/12 px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-sky-400"
               >
-                <span className="rounded bg-primary px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary-foreground">
+                <span className="rounded bg-gradient-to-r from-sky-500 to-indigo-600 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
                   NEXT · WEEK {nextAction.weekNumber}
                 </span>
                 <span>
                   {nextAction.tileLabel} (Week {nextAction.weekNumber} · due {formatShortDate(nextAction.dueDate)})
                 </span>
-                <ArrowRight className="size-3.5 text-primary" />
+                <ArrowRight className="size-3.5 text-sky-500" />
               </Link>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-teal/15 px-3.5 py-2 text-xs font-semibold text-teal">
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                 <CheckCircle2 className="size-4" />
                 All Core Activities Complete
               </span>
@@ -273,35 +322,48 @@ function OverviewContent() {
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Current-week materials unlock each Monday; future weeks remain locked while upcoming Friday workshops and Tuesday–Thursday mentoring can be booked in advance.
+            Current-week materials unlock each Monday; future weeks remain locked while Tuesday–Thursday mentoring and Friday workshops are bookable in advance in every week’s schedule.
           </p>
         </div>
 
         <div className="space-y-4">
-          {weeks.map((week) => {
-            const isUnlocked = participant.role === 'admin' || week.weekStartDate <= referenceDate
+          {weeks.map((week, idx) => {
+            const isUnlocked = week.weekStartDate <= referenceDate
+            const theme = WEEK_ACCENTS[idx % WEEK_ACCENTS.length]
+            const wedDeadline = addDaysIso(week.weekStartDate, 2)
+            const fridayDate = addDaysIso(week.weekStartDate, 4)
+            const mentoringBooked = Boolean(week.record?.bmBookedAt)
+            const workshopBooked = Boolean(week.record?.bwBookedAt)
+
             return (
               <article
                 key={week.weekNumber}
-                className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs transition-all hover:border-primary/40 hover:shadow-sm"
+                className={`relative overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs transition-all hover:shadow-md ${theme.borderHover}`}
               >
+                <div className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${theme.stripe}`} />
+
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-surface-stone px-2.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">
+                      <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold ${theme.badge}`}>
+                        Week {week.weekNumber}
+                      </span>
+                      <span className="rounded-full bg-slate-500/15 border border-slate-500/25 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">
                         Starts {formatShortDate(week.weekStartDate)}
                       </span>
                       {isUnlocked ? (
-                        <span className="rounded-full bg-teal/15 px-2.5 py-0.5 text-[11px] font-semibold text-teal">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                          <CheckCircle2 className="size-3" />
                           Materials Unlocked
                         </span>
                       ) : (
-                        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
-                          Materials Unlock {formatShortDate(week.weekStartDate)}
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/35 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                          <Lock className="size-3" />
+                          Unlocks {formatShortDate(week.weekStartDate)}
                         </span>
                       )}
                       {isUnlocked && week.record?.recommendation && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-teal/15 px-2.5 py-0.5 text-[11px] font-semibold text-teal">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 border border-rose-500/35 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300">
                           <Sparkles className="size-3" />
                           Advisory Notes Ready
                         </span>
@@ -323,17 +385,82 @@ function OverviewContent() {
 
                   <Link
                     href={`/weeks/${week.weekNumber}`}
-                    className="shrink-0 self-start rounded-xl border border-border bg-background px-4 py-2 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
+                    className="shrink-0 self-start rounded-xl bg-gradient-to-r from-sky-500/15 via-indigo-500/15 to-violet-500/15 border border-primary/35 px-4 py-2 text-xs font-bold text-foreground transition-colors hover:border-primary hover:from-sky-500 hover:to-indigo-600 hover:text-white"
                   >
-                    {isUnlocked ? `Open Week ${week.weekNumber} →` : `Book Sessions →`}
+                    {isUnlocked ? `Open Week ${week.weekNumber} →` : `Book Sessions in Advance →`}
                   </Link>
                 </div>
 
-                <div className="mt-4 border-t border-border/70 pt-4">
-                  <CoreProgressBar
-                    summary={week.progress}
-                    weekHrefBase={`/weeks/${week.weekNumber}`}
-                  />
+                {/* Progress Bar only unlocked when week's Monday starts (or locked preview) */}
+                {isUnlocked ? (
+                  <div className="mt-4 border-t border-border/70 pt-4">
+                    <CoreProgressBar
+                      summary={week.progress}
+                      weekHrefBase={`/weeks/${week.weekNumber}`}
+                    />
+                  </div>
+                ) : (
+                  <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 font-medium">
+                      <Lock className="size-3.5 shrink-0 text-amber-600 dark:text-amber-300" />
+                      Week {week.weekNumber} materials, questionnaires &amp; assignments unlock on{' '}
+                      <strong>Monday {formatShortDate(week.weekStartDate)}</strong>.
+                    </span>
+                    <span className="font-mono text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                      Advance Session Booking Open Below
+                    </span>
+                  </div>
+                )}
+
+                {/* Weekly Schedule Strip (Mentoring explicitly shown here, excluded from Progress Bar) */}
+                <div className="mt-3.5 grid gap-2.5 border-t border-border/60 pt-3.5 text-xs sm:grid-cols-3">
+                  <Link
+                    href={`/weeks/${week.weekNumber}#sessions`}
+                    className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 transition-colors ${
+                      mentoringBooked
+                        ? 'border-violet-500/50 bg-violet-500/15 text-violet-900 dark:text-violet-200'
+                        : 'border-violet-400/35 bg-violet-500/10 text-violet-900 dark:text-violet-200 hover:border-violet-400'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Users className="size-3.5 shrink-0 text-violet-500 dark:text-violet-300" />
+                      <span className="truncate font-semibold">
+                        Mentoring (Tue–Thu · Opt-in)
+                      </span>
+                    </span>
+                    <span className="shrink-0 rounded-full bg-violet-500/20 px-2 py-0.5 font-mono text-[10px] font-bold">
+                      {mentoringBooked ? 'Booked ✓' : 'Excluded from % · Book'}
+                    </span>
+                  </Link>
+
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-400/35 bg-indigo-500/10 px-3 py-2 text-indigo-900 dark:text-indigo-200">
+                    <span className="flex items-center gap-2 min-w-0">
+                      <CalendarCheck2 className="size-3.5 shrink-0 text-indigo-500 dark:text-indigo-300" />
+                      <span className="truncate font-semibold">Assignment Due</span>
+                    </span>
+                    <span className="shrink-0 font-mono text-[10.5px] font-bold">
+                      {formatShortDate(wedDeadline)}
+                    </span>
+                  </div>
+
+                  <Link
+                    href={`/weeks/${week.weekNumber}#sessions`}
+                    className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 transition-colors ${
+                      workshopBooked
+                        ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-900 dark:text-emerald-200'
+                        : 'border-emerald-400/35 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 hover:border-emerald-400'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Video className="size-3.5 shrink-0 text-emerald-500 dark:text-emerald-300" />
+                      <span className="truncate font-semibold">
+                        Workshop ({formatShortDate(fridayDate)})
+                      </span>
+                    </span>
+                    <span className="shrink-0 rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold">
+                      {workshopBooked ? 'Seat Reserved ✓' : 'Book Fri →'}
+                    </span>
+                  </Link>
                 </div>
               </article>
             )
@@ -445,10 +572,11 @@ function OverviewContent() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <div className="relative overflow-hidden rounded-2xl border border-violet-500/30 bg-card p-5 shadow-xs">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 to-fuchsia-500" />
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
               <div className="min-w-0 space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-300">
                   <ClipboardCheck className="size-3.5" />
                   Week 8 Wrap-Up
                 </span>
@@ -463,17 +591,18 @@ function OverviewContent() {
               </div>
               <Link
                 href="/survey"
-                className="self-start shrink-0 rounded-xl border border-border bg-background px-3.5 py-2 text-xs font-bold text-foreground hover:border-primary hover:text-primary"
+                className="self-start shrink-0 rounded-xl border border-violet-400/40 bg-violet-500/12 px-3.5 py-2 text-xs font-bold text-violet-800 dark:text-violet-200 hover:bg-violet-500 hover:text-white transition-colors"
               >
                 {finalSurvey ? 'View Survey' : 'Complete Survey →'}
               </Link>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+          <div className="relative overflow-hidden rounded-2xl border border-amber-500/35 bg-card p-5 shadow-xs">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-500 via-yellow-500 to-emerald-500" />
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
               <div className="min-w-0 space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-teal">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-300">
                   <Award className="size-3.5" />
                   Graduation
                 </span>
@@ -486,7 +615,7 @@ function OverviewContent() {
               </div>
               <Link
                 href="/certificate"
-                className="self-start shrink-0 rounded-xl bg-teal px-3.5 py-2 text-xs font-bold text-white hover:opacity-90"
+                className="self-start shrink-0 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:opacity-90"
               >
                 View Certificate →
               </Link>

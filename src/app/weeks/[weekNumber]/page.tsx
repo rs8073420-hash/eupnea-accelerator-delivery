@@ -614,11 +614,12 @@ function WeekDetailContent() {
       {/* Weekly Bookings & Attendance (Always Open for Advance Bookings) */}
       <section id="sessions" className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Opt-in Mentoring (Tuesday to Thursday ONLY) */}
-        <div className="min-w-0 rounded-2xl border border-border bg-card p-6 space-y-4 shadow-xs">
+        <div className="relative overflow-hidden min-w-0 rounded-2xl border border-violet-500/35 bg-card p-6 space-y-4 shadow-xs">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 to-fuchsia-500" />
           <div className="flex items-start justify-between gap-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-amber-500 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                Optional Opt-in · Tuesday to Thursday (Excluded from %)
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-violet-400/60 bg-violet-500/12 px-2.5 py-0.5 font-mono text-[10px] font-bold text-violet-800 dark:text-violet-300">
+                Optional · Tuesday to Thursday · Excluded from %
               </span>
               <h2 className="mt-2 font-serif text-xl font-bold text-foreground">
                 Weekly Mentoring Session
@@ -733,11 +734,12 @@ function WeekDetailContent() {
         </div>
 
         {/* Friday Workshop (Scheduled Fridays ONLY + Time Slot Selection) */}
-        <div className="min-w-0 rounded-2xl border border-border bg-card p-6 flex flex-col justify-between space-y-4 shadow-xs">
+        <div className="relative overflow-hidden min-w-0 rounded-2xl border border-emerald-500/35 bg-card p-6 flex flex-col justify-between space-y-4 shadow-xs">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500" />
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-mist px-2.5 py-0.5 font-mono text-[10px] font-bold text-primary">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                   Core Friday Activity · Book by Thursday
                 </span>
                 <h2 className="mt-2 font-serif text-xl font-bold text-foreground">
@@ -838,11 +840,12 @@ function WeekDetailContent() {
 
       {!isLockedFutureWeek && (
         <>
-          {/* SECTION 1: DOWNLOADS (Unlocks Current Week Each Monday) */}
-      <section id="downloads" className="rounded-2xl border border-border bg-card p-6 sm:p-7 space-y-4 shadow-xs">
+      {/* SECTION 1: DOWNLOADS (Unlocks Current Week Each Monday) */}
+      <section id="downloads" className="relative overflow-hidden rounded-2xl border border-sky-500/30 bg-card p-6 sm:p-7 space-y-4 shadow-xs">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 to-blue-600" />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-300">
               Section 1 · Monday Program Materials
             </span>
             <h2 className="font-serif text-2xl font-bold text-foreground">Downloads</h2>
@@ -918,10 +921,11 @@ function WeekDetailContent() {
       </section>
 
       {/* SECTION 2: QUESTIONNAIRE */}
-      <section id="questionnaire" className="rounded-2xl border border-border bg-card p-6 sm:p-7 space-y-5 shadow-xs">
+      <section id="questionnaire" className="relative overflow-hidden rounded-2xl border border-violet-500/30 bg-card p-6 sm:p-7 space-y-5 shadow-xs">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 to-fuchsia-500" />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-300">
               Section 2 · Concept Familiarity Check
             </span>
             <h2 className="font-serif text-2xl font-bold text-foreground">Questionnaire</h2>
@@ -1003,10 +1007,11 @@ function WeekDetailContent() {
       </section>
 
       {/* SECTION 3: WEEKLY ASSIGNMENT */}
-      <section id="assignment" className="rounded-2xl border border-border bg-card p-6 sm:p-7 space-y-5 shadow-xs">
+      <section id="assignment" className="relative overflow-hidden rounded-2xl border border-indigo-500/30 bg-card p-6 sm:p-7 space-y-5 shadow-xs">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 to-violet-600" />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
               Section 3 · Due {week.assignment.dueDayLabel}
             </span>
             <h2 className="font-serif text-2xl font-bold text-foreground">Weekly Assignment</h2>
@@ -1163,10 +1168,11 @@ function WeekDetailContent() {
       </section>
 
       {/* SECTION 4: FEEDBACK */}
-      <section id="feedback" className="rounded-2xl border border-border bg-card p-6 sm:p-7 space-y-5 shadow-xs">
+      <section id="feedback" className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-card p-6 sm:p-7 space-y-5 shadow-xs">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-500 to-rose-500" />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-300">
               Section 4 · Continuous Program Improvement
             </span>
             <h2 className="font-serif text-2xl font-bold text-foreground">Feedback</h2>

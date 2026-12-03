@@ -489,10 +489,11 @@ function CalendarContent() {
       {/* Advance Booking Section (Fridays Workshops & Tue–Thu Mentoring across all 8 weeks) */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Workshop Bookings (Specific Fridays ONLY + Time Slot Choice) */}
-        <div className="min-w-0 rounded-2xl border border-border bg-card p-5 space-y-3.5 shadow-xs">
+        <div className="relative overflow-hidden min-w-0 rounded-2xl border border-emerald-500/35 bg-card p-5 space-y-3.5 shadow-xs">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500" />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="rounded-full bg-surface-mist px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-primary">
+              <span className="rounded-full bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">
                 Workshops · Specific Fridays Only
               </span>
               <h2 className="mt-1.5 font-serif text-lg font-bold text-foreground">
@@ -503,7 +504,7 @@ function CalendarContent() {
               href={data.settings.workshopBookingLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-primary/40 bg-surface-mist px-3 py-1.5 text-xs font-bold text-primary hover:border-primary"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/12 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:border-emerald-400"
             >
               Workshop Booking Link
               <ExternalLink className="size-3" />
@@ -569,10 +570,11 @@ function CalendarContent() {
         </div>
 
         {/* Mentoring Bookings (Tuesday to Thursday ONLY) */}
-        <div className="min-w-0 rounded-2xl border border-border bg-card p-5 space-y-3.5 shadow-xs">
+        <div className="relative overflow-hidden min-w-0 rounded-2xl border border-violet-500/35 bg-card p-5 space-y-3.5 shadow-xs">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 to-fuchsia-500" />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="rounded-full border border-dashed border-amber-500 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-800 dark:text-amber-300">
+              <span className="rounded-full border border-dashed border-violet-400/60 bg-violet-500/12 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-violet-800 dark:text-violet-300">
                 Optional Mentoring · Tuesday to Thursday
               </span>
               <h2 className="mt-1.5 font-serif text-lg font-bold text-foreground">
@@ -583,7 +585,7 @@ function CalendarContent() {
               href={data.settings.mentoringBookingLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-teal/40 bg-surface-sage/60 px-3 py-1.5 text-xs font-bold text-teal hover:border-teal"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/40 bg-violet-500/12 px-3 py-1.5 text-xs font-bold text-violet-700 dark:text-violet-300 hover:border-violet-400"
             >
               Mentoring Booking Link
               <ExternalLink className="size-3" />

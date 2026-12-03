@@ -130,9 +130,19 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               {overallProgress.overallPercent}%
             </span>
           </div>
-          {weeks.map((w) => {
+          {weeks.map((w, idx) => {
             const href = `/weeks/${w.weekNumber}`
             const active = pathname === href
+            const dotColors = [
+              'bg-sky-400',
+              'bg-indigo-400',
+              'bg-violet-400',
+              'bg-emerald-400',
+              'bg-cyan-400',
+              'bg-amber-400',
+              'bg-rose-400',
+              'bg-teal-400',
+            ]
             return (
               <Link
                 key={w.weekNumber}
@@ -145,7 +155,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 <span className="flex items-center gap-2 truncate">
-                  <BookOpen className="size-3.5 shrink-0" />
+                  <span className={`size-2 shrink-0 rounded-full ${dotColors[idx % dotColors.length]}`} />
                   <span className="truncate">
                     W{w.weekNumber}: {w.consultingPillar}
                   </span>

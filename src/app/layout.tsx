@@ -46,7 +46,7 @@ export default function RootLayout({
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
-          storageKey="eupnea-atelier-theme"
+          storageKey="eupnea-atelier-theme-v3"
           enableSystem={false}
         >
           <PortalProvider>{children}</PortalProvider>
