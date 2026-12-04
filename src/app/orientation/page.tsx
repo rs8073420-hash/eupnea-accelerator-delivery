@@ -33,7 +33,30 @@ function OrientationContent() {
   const [busy, setBusy] = useState(false)
 
   if (!data) return null
-  const { participant, partners } = data
+  const { participant, partners, referenceDate, weeks } = data
+  const [selectedMonday, setSelectedMonday] = useState(participant.startDate)
+  const [savingMonday, setSavingMonday] = useState(false)
+  const [mondayMsg, setMondayMsg] = useState('')
+
+  const handleSaveStartMonday = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!selectedMonday) return
+    setSavingMonday(true)
+    setMondayMsg('')
+    try {
+      const res = await fetch('/api/portal', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'select_start_date', startDate: selectedMonday }),
+      })
+      if (res.ok) {
+        setMondayMsg('Schedule updated — Delivery Team confirms final bank-holiday adjustments.')
+        await refresh()
+      }
+    } finally {
+      setSavingMonday(false)
+    }
+  }
 
   const markOrientationDone = async () => {
     setBusy(true)
@@ -78,8 +101,31 @@ function OrientationContent() {
                 Welcome to the Eupnea Accelerator Program
               </h1>
               <p className="text-sm text-muted-foreground">
-                Starts <span className="font-semibold text-foreground">{formatFullDate(participant.startDate)}</span> — Weekly unlocks, bookings &amp; T&amp;Cs.
+                {participant.startDate > referenceDate
+                  ? `Starts ${formatFullDate(participant.startDate)}`
+                  : `Started ${formatFullDate(participant.startDate)}`}{' '}
+                · {participant.programWeeksCount ?? 9}-Week Online Schedule (Holiday Adjusted).
               </p>
+
+              <form onSubmit={handleSaveStartMonday} className="flex flex-wrap items-center gap-2 pt-1">
+                <label className="text-[11px] font-semibold text-muted-foreground">
+                  Preferred Start Monday:
+                </label>
+                <input
+                  type="date"
+                  value={selectedMonday}
+                  onChange={(e) => setSelectedMonday(e.target.value)}
+                  className="rounded-lg border border-border bg-background px-2.5 py-1 font-mono text-xs text-foreground"
+                />
+                <button
+                  type="submit"
+                  disabled={savingMonday}
+                  className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] font-bold text-primary hover:bg-primary hover:text-primary-foreground transition-colors cursor-pointer"
+                >
+                  {savingMonday ? 'Updating...' : 'Update Monday'}
+                </button>
+                {mondayMsg && <span className="text-[11px] font-semibold text-teal">{mondayMsg}</span>}
+              </form>
             </div>
 
             <div className="flex flex-wrap gap-3">
@@ -112,12 +158,12 @@ function OrientationContent() {
           <div className="relative min-h-[210px] lg:col-span-5 border-t lg:border-t-0 lg:border-l border-border">
             <img
               src="/media/hero-mayfair-salon.jpg"
-              alt="Eupnea executive boardroom in Mayfair London"
+              alt="Eupnea virtual accelerator discussion"
               className="h-full w-full object-cover"
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628]/70 via-transparent to-transparent" />
             <p className="absolute bottom-3.5 left-4 right-4 font-mono text-[10px] uppercase tracking-[0.2em] text-amber-300">
-              Mayfair · London Advisory Studio
+              100% Online · Accelerator Program
             </p>
           </div>
         </div>
@@ -142,7 +188,7 @@ function OrientationContent() {
           <ul className="space-y-2 text-xs sm:text-sm text-muted-foreground">
             <li className="flex items-start gap-2">
               <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-sky-400" />
-              <span><strong className="text-foreground">Mondays:</strong> Current-week packs unlock automatically.</span>
+              <span><strong className="text-foreground">Monday:</strong> Current-week packs unlock automatically even if prior weeks are unfinished.</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-violet-400" />
@@ -189,19 +235,28 @@ function OrientationContent() {
             <h3 className="font-serif text-xl font-bold text-foreground">
               Terms and Conditions for Participation
             </h3>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Open or download the official Terms and Conditions PDF document, then confirm your acceptance below.
-            </p>
+            <div className="space-y-1 text-xs text-muted-foreground">
+              <p>Active Schedule ({participant.programWeeksCount ?? 9} Weeks due to holidays):</p>
+              <div className="grid grid-cols-1 gap-1 pt-1">
+                {weeks.map((wk) => (
+                  <p key={wk.weekNumber} className="font-mono text-[11px] text-foreground">
+                    Week {wk.weekNumber} ({wk.displayRange}): {wk.title}
+                  </p>
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="space-y-2.5 pt-2">
             <a
               href="/api/downloads/terms"
+              target="_blank"
+              rel="noopener noreferrer"
               onClick={() => setTimeout(() => void refresh(), 700)}
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground hover:bg-muted"
             >
               <Download className="size-4 text-primary" />
-              Download Official T&amp;Cs (PDF)
+              T&amp;Cs (PDF)
             </a>
             {!participant.termsAcceptedAt && (
               <button
@@ -276,7 +331,9 @@ function OrientationContent() {
                 </span>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">{partner.description}</p>
-              <p className="pt-1 font-mono text-[11px] text-teal">{partner.officeHours}</p>
+              <p className={`pt-1 font-mono text-[11px] ${partner.isScheduled ? 'text-teal font-semibold' : 'text-amber-600 dark:text-amber-300'}`}>
+                {partner.contactLead} · {partner.isScheduled ? (partner.officeHours || 'Scheduled') : 'Not Scheduled Yet'}
+              </p>
             </div>
           ))}
           <div className="rounded-xl border border-dashed border-border bg-surface-sage/50 p-4 flex flex-col justify-between space-y-2">
@@ -286,7 +343,7 @@ function OrientationContent() {
                 Request GTM Partner Support
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Select the GTM areas where your startup needs support and express interest directly with our four key partners.
+                All introductions between participants and program partners happen through our Program Team.
               </p>
             </div>
             <Link href="/community?tab=partners" className="text-xs font-bold text-primary hover:underline">

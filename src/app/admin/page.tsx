@@ -43,6 +43,7 @@ import {
 } from '@/lib/filters'
 import { formatShortDate } from '@/lib/progress'
 import { AdminMembersRecords } from '@/components/admin-members-records'
+import { AdminProgramControls } from '@/components/admin-program-controls'
 
 type AdminTab = 'members' | 'cohort' | 'review' | 'curriculum' | 'comms'
 type CohortQueueTab = 'all' | 'needs_action' | 'at_risk' | 'terms_pending' | 'complete'
@@ -1810,6 +1811,12 @@ function AdminContent() {
               </form>
             </div>
           </div>
+          <AdminProgramControls
+            founders={founders}
+            partners={data.partners}
+            surveyConfig={data.settings.surveyConfig}
+            onRefresh={refresh}
+          />
         </section>
       )}
 

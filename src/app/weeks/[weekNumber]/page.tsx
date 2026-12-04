@@ -243,13 +243,14 @@ function WeekDetailContent() {
     setBookingBusy(true)
     setBookingMsg('')
     try {
-      const fridayIso = addDaysIso(week.weekStartDate, 4)
+      const workshopIso = week.workshopDate || addDaysIso(week.weekStartDate, 4)
+      const dayLabel = week.workshopDayName || 'Friday'
       const res = await fetch(`/api/weeks/${week.weekNumber}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'book_workshop',
-          selectedDate: fridayIso,
+          selectedDate: workshopIso,
           selectedTimeSlot: selectedWorkshopSlot,
         }),
       })
@@ -258,7 +259,7 @@ function WeekDetailContent() {
         setBookingMsg(json.error || 'Could not confirm workshop booking.')
       } else {
         setBookingMsg(
-          `Friday Workshop (${formatShortDate(fridayIso)} · ${selectedWorkshopSlot}) seat confirmed!`
+          `${dayLabel} Workshop (${formatShortDate(workshopIso)} · ${selectedWorkshopSlot}) seat confirmed!`
         )
         await refresh()
       }
@@ -293,13 +294,14 @@ function WeekDetailContent() {
     }
   }
 
-  const isSequentialLocked = !week.isUnlocked
-  const isLockedFutureWeek = week.weekNumber === 1 && week.weekStartDate > data.referenceDate
+  const isLockedFutureWeek = !week.isUnlocked
   const nextWeekObj = data.weeks.find((w) => w.weekNumber === week.weekNumber + 1)
   const canJumpNext = Boolean(nextWeekObj?.isUnlocked)
   const isFreshlyUnlocked = week.weekNumber > 1 && week.isUnlocked && week.progress.percent === 0
+  const workshopIso = week.workshopDate || addDaysIso(week.weekStartDate, 4)
+  const workshopDayName = week.workshopDayName || 'Friday'
 
-  if (isSequentialLocked) {
+  if (isLockedFutureWeek) {
     const highestOpen =
       data.weeks.filter((w) => w.isUnlocked).slice(-1)[0]?.weekNumber ?? 1
     return (
@@ -312,10 +314,10 @@ function WeekDetailContent() {
             Stage {week.weekNumber} Locked
           </span>
           <h1 className="font-serif text-3xl font-bold text-foreground">
-            Complete Week {week.weekNumber - 1} to Unlock Week {week.weekNumber}
+            Week {week.weekNumber} Unlocks Monday {formatFullDate(week.weekStartDate)}
           </h1>
           <p className="text-sm text-muted-foreground max-w-md mx-auto">
-            Each stage unlocks automatically once your previous week reaches <strong>100% progress</strong>.
+            Materials &amp; tasks unlock automatically on their scheduled Monday regardless of prior week completion.
           </p>
         </div>
 
@@ -325,7 +327,7 @@ function WeekDetailContent() {
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-md hover:opacity-95"
           >
             <ArrowLeft className="size-3.5" />
-            Go to Active Week {highestOpen}
+            Go to Week {highestOpen}
           </Link>
           <Link
             href="/"
@@ -545,11 +547,11 @@ function WeekDetailContent() {
             },
             {
               id: `sched-w${week.weekNumber}-ws`,
-              date: addDaysIso(week.weekStartDate, 4),
-              time: 'Fri · GMT Slots',
-              badge: 'Core · Friday',
+              date: workshopIso,
+              time: `${workshopDayName.slice(0, 3)} · GMT Slots`,
+              badge: `Core · ${workshopDayName}`,
               title: week.workshop.title,
-              description: 'Scheduled Friday live workshop — reserve preferred time slot.',
+              description: `Scheduled ${workshopDayName} live workshop — reserve preferred time slot.`,
               host: 'Founder of Eupnea',
               booked: Boolean(record?.bwBookedAt),
             },
@@ -896,8 +898,8 @@ function WeekDetailContent() {
 
             <div className="rounded-xl border border-border/80 bg-background/60 p-3.5 text-xs space-y-2">
               <p>
-                <strong className="text-foreground">Scheduled Friday Date:</strong>{' '}
-                {formatFullDate(addDaysIso(week.weekStartDate, 4))}
+                <strong className="text-foreground">Scheduled {workshopDayName} Date:</strong>{' '}
+                {formatFullDate(workshopIso)}
               </p>
               <p>
                 <strong className="text-foreground">Facilitator:</strong> Founder of Eupnea &amp; Advisory Team
@@ -907,7 +909,7 @@ function WeekDetailContent() {
               </p>
               <div className="pt-1">
                 <label className="mb-1 block text-[11px] font-bold text-foreground">
-                  Choose Available Friday Time Slot (GMT)
+                  Choose Available {workshopDayName} Time Slot (GMT)
                 </label>
                 <select
                   value={selectedWorkshopSlot}
@@ -935,8 +937,8 @@ function WeekDetailContent() {
             >
               <CalendarCheck2 className="size-3.5" />
               {record?.bwBookedAt
-                ? `Update Friday ${formatShortDate(addDaysIso(week.weekStartDate, 4))} Time Slot`
-                : `Confirm Friday ${formatShortDate(addDaysIso(week.weekStartDate, 4))} Seat`}
+                ? `Update ${workshopDayName} ${formatShortDate(workshopIso)} Time Slot`
+                : `Confirm ${workshopDayName} ${formatShortDate(workshopIso)} Seat`}
             </button>
 
             {!isLockedFutureWeek && week.workshop.joinLink && (

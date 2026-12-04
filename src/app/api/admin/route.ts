@@ -3,7 +3,8 @@ import path from 'node:path'
 import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { getOrCreateWeekRecord, readDb, updateDb, UPLOADS_DIR } from '@/lib/db'
-import { computeOverallProgramPercent, getTodayIso } from '@/lib/progress'
+import { computeOverallProgramPercent, getTodayIso, buildHolidayAwareSchedule } from '@/lib/progress'
+import type { WeekScheduleOverride } from '@/lib/types'
 
 export async function GET(request: Request) {
   const participant = await getCurrentParticipant()
@@ -118,8 +119,12 @@ export async function POST(request: Request) {
     const name = String(body.name || '').trim()
     const email = String(body.email || '').trim().toLowerCase()
     const company = String(body.company || '').trim()
-    const startDate = String(body.startDate || '2026-11-30').trim()
+    const startDate = String(body.startDate || '2026-12-07').trim()
     const accessCode = String(body.accessCode || '').trim() || `EUP-${Math.floor(1000 + Math.random() * 9000)}`
+    const holidayPlan = buildHolidayAwareSchedule(startDate)
+    const programWeeksCount = body.programWeeksCount
+      ? Number(body.programWeeksCount)
+      : holidayPlan.programWeeksCount
 
     if (!name || !email || !company) {
       return NextResponse.json({ error: 'Name, email, and startup name are required.' }, { status: 400 })
@@ -144,6 +149,8 @@ export async function POST(request: Request) {
         stage: String(body.stage || 'Growth').trim(),
         cohort: String(body.cohort || 'Eupnea Accelerator Program').trim(),
         startDate,
+        programWeeksCount,
+        customWeekSchedules: holidayPlan.schedules,
         bio: String(body.bio || '').trim(),
         leadAdvisor: 'Founder of Eupnea',
         termsAcceptedAt: null,
@@ -154,6 +161,100 @@ export async function POST(request: Request) {
     })
 
     return NextResponse.json({ ok: true, id, email, accessCode })
+  }
+
+  if (action === 'update_participant_schedule') {
+    const targetId = String(body.participantId || '').trim()
+    const startDate = String(body.startDate || '').trim()
+    const programWeeksCount = Number(body.programWeeksCount || 8)
+    const customWeekSchedules = body.customWeekSchedules as Record<number, WeekScheduleOverride> | undefined
+    if (!targetId || !startDate) {
+      return NextResponse.json({ error: 'Participant and Monday start date are required.' }, { status: 400 })
+    }
+    const basePlan = buildHolidayAwareSchedule(startDate)
+    updateDb((db) => {
+      const target = db.participants.find((p) => p.id === targetId && p.role === 'founder')
+      if (!target) return
+      target.startDate = startDate
+      target.programWeeksCount = Math.min(10, Math.max(8, programWeeksCount || basePlan.programWeeksCount))
+      target.customWeekSchedules = customWeekSchedules || basePlan.schedules
+    })
+    return NextResponse.json({ ok: true })
+  }
+
+  if (action === 'add_partner') {
+    const name = String(body.name || '').trim()
+    const category = String(body.category || '').trim()
+    const perks = String(body.perks || '').trim()
+    const contactLead = String(body.contactLead || '').trim()
+    const officeHours = String(body.officeHours || '').trim()
+    const isScheduled = Boolean(body.isScheduled)
+    const targetParticipantId = String(body.participantId || 'all').trim()
+    const description = String(body.description || '').trim()
+
+    if (!name || !contactLead) {
+      return NextResponse.json({ error: 'Partner name and desk label are required.' }, { status: 400 })
+    }
+
+    const id = `partner-${Date.now()}`
+    updateDb((db) => {
+      if (!Array.isArray(db.partners)) db.partners = []
+      db.partners.push({
+        id,
+        name,
+        logoUrl: typeof body.logoUrl === 'string' && body.logoUrl.trim() ? body.logoUrl.trim() : undefined,
+        category: category || 'GTM Partner Support',
+        perks: perks || 'Curated founder introductions coordinated via Eupnea Program Team',
+        contactLead,
+        officeHours: isScheduled ? officeHours : '',
+        isScheduled,
+        participantId: targetParticipantId || 'all',
+        description: description || `${name} founder support desk.`,
+      })
+    })
+    return NextResponse.json({ ok: true, id })
+  }
+
+  if (action === 'toggle_partner_schedule') {
+    const partnerId = String(body.partnerId || '').trim()
+    const isScheduled = Boolean(body.isScheduled)
+    const officeHours = String(body.officeHours || '').trim()
+    updateDb((db) => {
+      const partner = (db.partners ?? []).find((p) => p.id === partnerId)
+      if (!partner) return
+      partner.isScheduled = isScheduled
+      partner.officeHours = isScheduled ? officeHours : ''
+    })
+    return NextResponse.json({ ok: true })
+  }
+
+  if (action === 'delete_partner') {
+    const partnerId = String(body.partnerId || '').trim()
+    updateDb((db) => {
+      db.partners = (db.partners ?? []).filter((p) => p.id !== partnerId)
+    })
+    return NextResponse.json({ ok: true })
+  }
+
+  if (action === 'update_survey_config') {
+    const title = String(body.title || 'Final Program Survey').trim()
+    const intro = String(body.intro || '').trim()
+    const customQuestionLabel = String(body.customQuestionLabel || '').trim()
+    updateDb((db) => {
+      db.settings.surveyConfig = {
+        title,
+        intro:
+          intro ||
+          'Prepared by Accelerator Program Manager (Sree). Complete in Week 8 ahead of graduation.',
+        customQuestionLabel:
+          customQuestionLabel ||
+          'Key commercial, product, or fundraising milestones achieved during the cohort',
+        updatedBy: participant.name,
+        updatedAt: now,
+      }
+      db.settings.updatedAt = now
+    })
+    return NextResponse.json({ ok: true })
   }
 
   if (action === 'regenerate_access_code') {

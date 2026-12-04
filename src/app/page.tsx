@@ -22,7 +22,7 @@ import { PortalShell } from '@/components/portal-shell'
 import { usePortal } from '@/components/portal-context'
 import { WeekUnlockCelebration } from '@/components/week-unlock-celebration'
 import { getNextPendingAction } from '@/lib/filters'
-import { addDaysIso, formatFullDate, formatShortDate } from '@/lib/progress'
+import { formatFullDate, formatShortDate } from '@/lib/progress'
 
 const WEEK_ACCENTS = [
   {
@@ -87,7 +87,8 @@ function OverviewContent() {
 
   if (!data) return null
 
-  const { participant, weeks, overallProgress, calendarEvents, bookings, finalSurvey, referenceDate } = data
+  const { participant, weeks, overallProgress, calendarEvents, bookings, finalSurvey, referenceDate, isWeek8Unlocked } = data
+  const canOpenWeek8 = isWeek8Unlocked || participant.role === 'admin'
   const activeOrPendingBookings = bookings.filter((b) => b.status !== 'Cancelled')
   const upcomingItems = [
     ...activeOrPendingBookings.map((b) => ({
@@ -156,8 +157,8 @@ function OverviewContent() {
               </h1>
               <p className="text-sm text-muted-foreground max-w-lg">
                 {participant.startDate > referenceDate
-                  ? `Starts Mon ${formatFullDate(participant.startDate)}. Private workspace ready.`
-                  : 'Private workspace for weekly materials, bookings & partner support.'}
+                  ? `Starts ${formatFullDate(participant.startDate)} · ${participant.programWeeksCount ?? 9}-Week Online Program.`
+                  : `Started ${formatFullDate(participant.startDate)} · ${participant.programWeeksCount ?? 9}-Week Online Program.`}
               </p>
             </div>
 
@@ -216,13 +217,13 @@ function OverviewContent() {
           <div className="relative min-h-[210px] lg:col-span-5 border-t lg:border-t-0 lg:border-l border-border">
             <img
               src="/media/hero-mayfair-salon.jpg"
-              alt="Eupnea Mayfair studio"
+              alt="Eupnea virtual accelerator workspace"
               className="h-full w-full object-cover"
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060B18]/85 via-[#060B18]/25 to-transparent" />
             <div className="absolute bottom-4 left-5 right-5 text-white">
               <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-amber-300">
-                Eupnea Atelier · London
+                100% Online Delivery · Eupnea
               </p>
               <p className="font-serif text-lg font-semibold leading-snug">
                 Founder Advisory &amp; Partner Hub
@@ -256,19 +257,18 @@ function OverviewContent() {
             <h2 className="font-serif text-xl font-bold text-foreground">
               Terms and Conditions for Participation
             </h2>
-            <p className="text-xs text-muted-foreground">
-              Review the official 4-page PDF and record your agreement.
-            </p>
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-2.5">
             <a
               href="/api/downloads/terms"
+              target="_blank"
+              rel="noopener noreferrer"
               onClick={() => setTimeout(() => void refresh(), 700)}
               className="inline-flex items-center gap-2 rounded-xl border border-indigo-400/40 bg-indigo-500/10 px-4 py-2 text-xs font-bold text-indigo-800 dark:text-indigo-200 transition-colors hover:bg-indigo-500/20"
             >
               <Download className="size-3.5 text-indigo-500 dark:text-indigo-300" />
-              Official T&amp;Cs (PDF)
+              T&amp;Cs (PDF)
             </a>
             {!participant.termsAcceptedAt && (
               <button
@@ -288,7 +288,7 @@ function OverviewContent() {
           <div className="relative h-32 overflow-hidden border-b border-border">
             <img
               src="/media/advisory-salon-dialogue.jpg"
-              alt="Mayfair atrium advisory discussion"
+              alt="Executive online advisory discussion"
               className="h-full w-full object-cover"
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060B18]/70 via-transparent to-transparent" />
@@ -352,8 +352,8 @@ function OverviewContent() {
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
               {unlockedCount < 8
-                ? `Complete Week ${unlockedCount} (100%) to unlock Week ${unlockedCount + 1} automatically.`
-                : 'Complete all weekly milestones to qualify for your Certificate.'}
+                ? `Unlocks on each scheduled Monday · ${participant.programWeeksCount ?? 9}-Week Cohort Schedule.`
+                : 'All 8 cohort weeks unlocked.'}
             </p>
           </div>
 
@@ -379,7 +379,7 @@ function OverviewContent() {
         <div className="space-y-3">
           {visibleWeeks.map((week, idx) => {
             const theme = WEEK_ACCENTS[idx % WEEK_ACCENTS.length]
-            const fridayDate = addDaysIso(week.weekStartDate, 4)
+            const workshopIso = week.workshopDate || week.weekStartDate
             const mentoringBooked = Boolean(week.record?.bmBookedAt)
             const workshopBooked = Boolean(week.record?.bwBookedAt)
             const isFreshlyUnlocked = week.weekNumber > 1 && week.progress.percent === 0
@@ -414,6 +414,9 @@ function OverviewContent() {
                             {week.progress.percent === 100 ? 'Completed' : 'Active'}
                           </span>
                         )}
+                        <span className="rounded-full border border-border bg-background/70 px-2.5 py-0.5 font-mono text-[10.5px] text-muted-foreground">
+                          {week.displayRange}
+                        </span>
                         <span className={`rounded-full border px-2 py-0.5 font-mono text-[10.5px] font-bold ${theme.badge}`}>
                           {week.progress.percent}% ({week.progress.completedCoreCount}/{week.progress.totalCoreCount})
                         </span>
@@ -452,7 +455,7 @@ function OverviewContent() {
                       }`}
                     >
                       <Video className="size-3.5" />
-                      {workshopBooked ? 'Workshop ✓' : `Fri · ${formatShortDate(fridayDate).replace(/^[A-Za-z]+\s/, '')}`}
+                      {workshopBooked ? 'Workshop ✓' : `${(week.workshopDayName || 'Friday').slice(0, 3)} · ${formatShortDate(workshopIso).replace(/^[A-Za-z]+\s/, '')}`}
                     </Link>
 
                     <Link
@@ -500,13 +503,13 @@ function OverviewContent() {
 
             <div className="p-5 space-y-3">
               <p className="text-xs text-muted-foreground">
-                Reserve Friday workshops, Tue–Thu mentoring &amp; guest speaker seats.
+                Reserve Friday workshops and Tue–Thu sessions with a mentor.
               </p>
 
               <div className="space-y-2">
                 {upcomingItems.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-border/80 bg-background/40 px-4 py-4 text-xs text-muted-foreground text-center">
-                    No sessions scheduled yet. Reserve a Friday workshop or Tue–Thu mentoring slot in Calendar.
+                    No sessions scheduled yet. Reserve a Friday workshop or Tue–Thu mentoring session time slot in Calendar.
                   </p>
                 ) : (
                   upcomingItems.map((item) => (
@@ -583,25 +586,45 @@ function OverviewContent() {
             <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 to-fuchsia-500" />
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-violet-600 dark:text-violet-300">
-                  <ClipboardCheck className="size-3.5" />
-                  Cohort Feedback
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-violet-600 dark:text-violet-300">
+                    <ClipboardCheck className="size-3.5" />
+                    Cohort Feedback
+                  </span>
+                  {!canOpenWeek8 && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                      <Lock className="size-3" />
+                      Locked · Week 8
+                    </span>
+                  )}
+                </div>
                 <h2 className="font-serif text-lg font-bold text-foreground">
                   Final Program Survey
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  {finalSurvey
-                    ? `Submitted ${formatShortDate(finalSurvey.submittedAt.slice(0, 10))}.`
-                    : 'Quick end-of-program rating before graduation.'}
+                  {!canOpenWeek8
+                    ? 'Unlocks in Week 8.'
+                    : finalSurvey
+                      ? `Submitted ${formatShortDate(finalSurvey.submittedAt.slice(0, 10))}.`
+                      : 'Share final cohort feedback in Week 8.'}
                 </p>
               </div>
-              <Link
-                href="/survey"
-                className="self-start sm:self-center shrink-0 rounded-xl border border-violet-400/40 bg-violet-500/15 px-3.5 py-2 text-xs font-bold text-violet-800 dark:text-violet-200 hover:bg-violet-500 hover:text-white transition-colors"
-              >
-                {finalSurvey ? 'View →' : 'Survey →'}
-              </Link>
+              {canOpenWeek8 ? (
+                <Link
+                  href="/survey"
+                  className="self-start sm:self-center shrink-0 rounded-xl border border-violet-400/40 bg-violet-500/15 px-3.5 py-2 text-xs font-bold text-violet-800 dark:text-violet-200 hover:bg-violet-500 hover:text-white transition-colors"
+                >
+                  {finalSurvey ? 'View →' : 'Survey →'}
+                </Link>
+              ) : (
+                <Link
+                  href="/survey"
+                  className="self-start sm:self-center shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-700 dark:text-amber-300"
+                >
+                  <Lock className="size-3" />
+                  Locked
+                </Link>
+              )}
             </div>
           </div>
 
@@ -609,23 +632,43 @@ function OverviewContent() {
             <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-emerald-500 to-teal-500" />
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-300">
-                  <Award className="size-3.5" />
-                  Graduation
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-300">
+                    <Award className="size-3.5" />
+                    Graduation
+                  </span>
+                  {!canOpenWeek8 && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                      <Lock className="size-3" />
+                      Locked · Week 8
+                    </span>
+                  )}
+                </div>
                 <h2 className="font-serif text-lg font-bold text-foreground">
                   Completion and Certificate
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Download your personalised official Eupnea Certificate.
+                  {!canOpenWeek8
+                    ? 'Unlocks in Week 8.'
+                    : 'Download your personalised Eupnea Certificate.'}
                 </p>
               </div>
-              <Link
-                href="/certificate"
-                className="self-start sm:self-center shrink-0 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:opacity-95"
-              >
-                Certificate →
-              </Link>
+              {canOpenWeek8 ? (
+                <Link
+                  href="/certificate"
+                  className="self-start sm:self-center shrink-0 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:opacity-95"
+                >
+                  Certificate →
+                </Link>
+              ) : (
+                <Link
+                  href="/certificate"
+                  className="self-start sm:self-center shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-700 dark:text-amber-300"
+                >
+                  <Lock className="size-3" />
+                  Locked
+                </Link>
+              )}
             </div>
           </div>
         </div>

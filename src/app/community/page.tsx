@@ -643,13 +643,19 @@ function CommunityContent() {
                     <div className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${pTheme.split(' ').slice(0, 2).join(' ')}`} />
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="rounded-lg bg-[#EAE1CF] px-2.5 py-1.5 border border-[#D4AF6A]/45">
-                          <img
-                            src={p.logoUrl}
-                            alt={`${p.name} logo`}
-                            className="h-7 w-auto object-contain"
-                          />
-                        </div>
+                        {p.logoUrl ? (
+                          <div className="rounded-lg bg-[#EAE1CF] px-2.5 py-1.5 border border-[#D4AF6A]/45">
+                            <img
+                              src={p.logoUrl}
+                              alt={`${p.name} logo`}
+                              className="h-7 w-auto object-contain"
+                            />
+                          </div>
+                        ) : (
+                          <span className="inline-flex h-8 items-center justify-center rounded-lg border border-border bg-surface-mist px-3 font-serif text-sm font-bold text-primary">
+                            {p.name}
+                          </span>
+                        )}
                         <span className="rounded-full bg-surface-stone px-2.5 py-0.5 text-[10px] font-semibold text-foreground">
                           {p.category}
                         </span>
@@ -658,8 +664,8 @@ function CommunityContent() {
                       <h3 className="font-serif text-lg font-bold text-foreground">{p.name}</h3>
                       <p className="text-xs text-muted-foreground leading-relaxed">{p.description}</p>
                       <p className="text-xs font-semibold text-foreground">Focus: {p.perks}</p>
-                      <p className="font-mono text-[11px] text-teal">
-                        {p.contactLead} · {p.officeHours}
+                      <p className={`font-mono text-[11px] ${p.isScheduled ? 'text-teal font-semibold' : 'text-amber-600 dark:text-amber-300'}`}>
+                        {p.contactLead} · {p.isScheduled ? (p.officeHours || 'Scheduled') : 'Not Scheduled Yet'}
                       </p>
                     </div>
 
@@ -681,14 +687,9 @@ function CommunityContent() {
                             ? `Interest Expressed (${p.name}) ✓`
                             : `Express Interest to Interact with ${p.name}`}
                       </button>
-                      {p.contactEmail && (
-                        <a
-                          href={`mailto:${p.contactEmail}?subject=${encodeURIComponent(`Eupnea Accelerator Support Enquiry - ${p.name}`)}`}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-[11px] font-semibold text-foreground hover:border-primary hover:text-primary"
-                        >
-                          Contact {p.name} ({p.contactEmail})
-                        </a>
-                      )}
+                      <p className="text-[11px] text-center text-muted-foreground">
+                        All introductions between participants and partners are coordinated through our Program Team.
+                      </p>
                     </div>
                   </div>
                 )

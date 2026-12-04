@@ -1,11 +1,22 @@
 import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
-import { updateDb } from '@/lib/db'
+import { readDb, updateDb } from '@/lib/db'
+import { getTodayIso, getWeekScheduleDates } from '@/lib/progress'
 
 export async function POST(request: Request) {
   const participant = await getCurrentParticipant()
   if (!participant) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const snapshot = readDb()
+  const refDate = getTodayIso(snapshot.settings.referenceDateOverride)
+  const week8Sched = getWeekScheduleDates(participant, 8)
+  if (participant.role !== 'admin' && week8Sched.weekStartDate > refDate) {
+    return NextResponse.json(
+      { error: `Final Program Survey unlocks in Week 8 (Monday ${week8Sched.weekStartDate}).` },
+      { status: 403 }
+    )
   }
 
   const body = (await request.json()) as {

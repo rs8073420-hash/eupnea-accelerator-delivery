@@ -5,10 +5,9 @@ import { getCurrentParticipant } from '@/lib/auth'
 import { getOrCreateWeekRecord, readDb, updateDb, UPLOADS_DIR } from '@/lib/db'
 import { generateWeekMaterialPdf } from '@/lib/pdf-generator'
 import {
-  addDaysIso,
-  computeOverallProgramPercent,
   getTodayIso,
-  isWeekSequentiallyUnlocked,
+  getWeekScheduleDates,
+  isWeekUnlockedBySchedule,
 } from '@/lib/progress'
 
 export async function GET(
@@ -29,18 +28,12 @@ export async function GET(
     return NextResponse.json({ error: 'Program week not found' }, { status: 404 })
   }
 
-  const weekMonday = addDaysIso(participant.startDate, (weekNumber - 1) * 7)
+  const sched = getWeekScheduleDates(participant, weekNumber)
   const refDate = getTodayIso(db.settings.referenceDateOverride)
-  const overall = computeOverallProgramPercent(participant, db.weekRecords, refDate)
-  const seqUnlocked = isWeekSequentiallyUnlocked(weekNumber, overall.weeks)
-
-  if (!seqUnlocked || (weekNumber === 1 && weekMonday > refDate)) {
+  if (!isWeekUnlockedBySchedule(sched.weekStartDate, refDate)) {
     return NextResponse.json(
       {
-        error:
-          weekNumber > 1
-            ? `Complete Week ${weekNumber - 1} (100%) to unlock Week ${weekNumber} materials.`
-            : `Week 1 materials are locked until Monday ${weekMonday}.`,
+        error: `Week ${weekNumber} materials are locked until Monday ${sched.weekStartDate}. Advance session bookings remain open.`,
       },
       { status: 403 }
     )

@@ -58,7 +58,7 @@ export function LoginView() {
           <div className="animate-shimmer-bar pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-400 via-violet-400 to-emerald-400" />
           <img
             src="/media/hero-mayfair-salon.jpg"
-            alt="Eupnea Mayfair studio"
+            alt="Eupnea online accelerator workspace"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628] via-[#0A1628]/80 to-[#0A1628]/40" />
@@ -73,7 +73,7 @@ export function LoginView() {
                 <div>
                   <p className="font-serif text-xl font-bold tracking-tight text-white">EUPNEA</p>
                   <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-amber-300/90">
-                    Mayfair · London
+                    100% Online · Accelerator
                   </p>
                 </div>
               </div>

@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { createInitialDatabase } from './seed-data'
+import { createInitialDatabase, EUPNEA_PARTNERS } from './seed-data'
 import type { AcceleratorDatabase, Participant, ParticipantWeekRecord } from './types'
 
 const DATA_DIR = path.join(process.cwd(), 'data')
@@ -33,6 +33,19 @@ export function readDb(): AcceleratorDatabase {
       parsed.settings.mentoringBookingLink = 'https://calendly.com/sree-eupnea/mentoring-wed-thu'
     }
     if (!Array.isArray(parsed.guestSpeakers)) parsed.guestSpeakers = []
+    if (!Array.isArray(parsed.partners)) {
+      parsed.partners = EUPNEA_PARTNERS.map((p) => ({ ...p }))
+    }
+    if (!parsed.settings.surveyConfig) {
+      parsed.settings.surveyConfig = {
+        title: 'Final Program Survey',
+        intro:
+          'Prepared by Accelerator Program Manager (Sree). Complete in Week 8 to unlock your Final Certificate.',
+        customQuestionLabel: 'Key commercial, product, or fundraising milestones achieved during the cohort',
+        updatedBy: 'Sree',
+        updatedAt: parsed.settings.updatedAt,
+      }
+    }
     if (!Array.isArray(parsed.partnerSupportRequests)) parsed.partnerSupportRequests = []
     if (!Array.isArray(parsed.partnerInterests)) parsed.partnerInterests = []
     return parsed

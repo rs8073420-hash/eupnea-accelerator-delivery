@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { readDb } from '@/lib/db'
 import { generateCertificatePdf } from '@/lib/pdf-generator'
-import { computeOverallProgramPercent, getTodayIso } from '@/lib/progress'
+import { computeOverallProgramPercent, getTodayIso, getWeekScheduleDates } from '@/lib/progress'
 
 export async function GET(request: Request) {
   const participant = await getCurrentParticipant()
@@ -13,13 +13,21 @@ export async function GET(request: Request) {
   const url = new URL(request.url)
   const targetId = url.searchParams.get('participantId')
   const db = readDb()
+  const refDate = getTodayIso(db.settings.referenceDateOverride)
 
   const target =
     participant.role === 'admin' && targetId
       ? db.participants.find((p) => p.id === targetId) ?? participant
       : participant
 
-  const refDate = getTodayIso(db.settings.referenceDateOverride)
+  const week8Sched = getWeekScheduleDates(target, 8)
+  if (participant.role !== 'admin' && week8Sched.weekStartDate > refDate) {
+    return NextResponse.json(
+      { error: `Completion and Certificate unlocks in Week 8 (Monday ${week8Sched.weekStartDate}).` },
+      { status: 403 }
+    )
+  }
+
   const summary = computeOverallProgramPercent(target, db.weekRecords, refDate)
 
   const pdfBytes = await generateCertificatePdf(

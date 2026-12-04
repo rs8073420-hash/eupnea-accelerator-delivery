@@ -12,6 +12,7 @@ import {
   ClipboardCheck,
   Compass,
   LayoutDashboard,
+  Lock,
   LogOut,
   Menu,
   MessageSquareHeart,
@@ -45,18 +46,19 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     return <LoginView />
   }
 
-  const { participant, weeks, overallProgress, settings, referenceDate } = data
+  const { participant, weeks, overallProgress, settings, referenceDate, isWeek8Unlocked } = data
   const isAdmin = participant.role === 'admin'
+  const canOpenWeek8 = isWeek8Unlocked || isAdmin
   const visibleWeeks = weeks.filter((w) => w.isUnlocked)
   const activeWeekNum = visibleWeeks[visibleWeeks.length - 1]?.weekNumber ?? 1
 
   const primaryNav = [
-    { href: '/', label: 'Program Overview', icon: LayoutDashboard },
-    { href: '/orientation', label: 'Orientation & T&Cs', icon: Compass },
-    { href: '/calendar', label: 'Calendar & Bookings', icon: CalendarDays },
-    { href: '/community', label: 'Partners, Speakers & Team', icon: MessageSquareHeart },
-    { href: '/survey', label: 'Final Program Survey', icon: ClipboardCheck },
-    { href: '/certificate', label: 'Completion & Certificate', icon: Award },
+    { href: '/', label: 'Program Overview', icon: LayoutDashboard, locked: false },
+    { href: '/orientation', label: 'Orientation & T&Cs', icon: Compass, locked: false },
+    { href: '/calendar', label: 'Calendar & Bookings', icon: CalendarDays, locked: false },
+    { href: '/community', label: 'Partners, Speakers & Team', icon: MessageSquareHeart, locked: false },
+    { href: '/survey', label: 'Final Program Survey', icon: ClipboardCheck, locked: !canOpenWeek8 },
+    { href: '/certificate', label: 'Completion & Certificate', icon: Award, locked: !canOpenWeek8 },
   ]
 
   const sidebarBody = (
@@ -101,7 +103,8 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 <Icon className="size-4 shrink-0" />
-                <span>{item.label}</span>
+                <span className="truncate">{item.label}</span>
+                {item.locked && <Lock className="ml-auto size-3 shrink-0 text-amber-500" />}
               </Link>
             )
           })}
@@ -257,7 +260,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               </button>
               <div className="flex items-center gap-2 min-w-0">
                 <span className="hidden rounded-full bg-surface-mist px-3 py-0.5 font-mono text-[11px] font-semibold text-primary sm:inline-block">
-                  {isAdmin ? 'Delivery Console' : 'Eupnea Accelerator · London'}
+                  {isAdmin ? 'Delivery Console' : 'Eupnea Accelerator · 100% Online'}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
                   {participant.startDate > referenceDate

@@ -4,10 +4,9 @@ import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { getOrCreateWeekRecord, readDb, updateDb, UPLOADS_DIR } from '@/lib/db'
 import {
-  addDaysIso,
-  computeOverallProgramPercent,
   getTodayIso,
-  isWeekSequentiallyUnlocked,
+  getWeekScheduleDates,
+  isWeekUnlockedBySchedule,
 } from '@/lib/progress'
 
 export async function POST(
@@ -26,12 +25,10 @@ export async function POST(
   }
 
   const snapshot = readDb()
-  const weekMonday = addDaysIso(participant.startDate, (weekNumber - 1) * 7)
+  const sched = getWeekScheduleDates(participant, weekNumber)
+  const weekMonday = sched.weekStartDate
   const refDate = getTodayIso(snapshot.settings.referenceDateOverride)
-  const overall = computeOverallProgramPercent(participant, snapshot.weekRecords, refDate)
-  const isLockedFutureWeek =
-    !isWeekSequentiallyUnlocked(weekNumber, overall.weeks) ||
-    (weekNumber === 1 && weekMonday > refDate)
+  const isLockedFutureWeek = !isWeekUnlockedBySchedule(weekMonday, refDate)
 
   const contentType = request.headers.get('content-type') || ''
   const now = new Date().toISOString()
@@ -130,10 +127,9 @@ export async function POST(
       return NextResponse.json({ error: 'Selected mentoring slot not found.' }, { status: 404 })
     }
 
-    const monday = addDaysIso(participant.startDate, (weekNumber - 1) * 7)
-    const tuesday = addDaysIso(monday, 1)
-    const wednesday = addDaysIso(monday, 2)
-    const thursday = addDaysIso(monday, 3)
+    const tuesday = sched.tuesdayDate
+    const wednesday = sched.wednesdayDate
+    const thursday = sched.thursdayDate
 
     const lowerDay = slot.dayLabel.toLowerCase()
     const derivedDate = lowerDay.includes('tue')
@@ -197,20 +193,18 @@ export async function POST(
       return NextResponse.json({ error: 'Week not found' }, { status: 404 })
     }
     const topicNotes = String(body.topicNotes || '').trim()
-    const monday = addDaysIso(participant.startDate, (weekNumber - 1) * 7)
-    const scheduledFriday = addDaysIso(monday, 4)
-    const requestedDate = typeof body.selectedDate === 'string' ? body.selectedDate.trim() : scheduledFriday
+    const scheduledWorkshopDate = sched.workshopDate
+    const requestedDate = typeof body.selectedDate === 'string' ? body.selectedDate.trim() : scheduledWorkshopDate
     const requestedTimeSlot =
       typeof body.selectedTimeSlot === 'string' && body.selectedTimeSlot.trim()
         ? body.selectedTimeSlot.trim()
-        : week.workshop.timeLabel.replace(/^Friday\s*·\s*/i, '')
+        : `${sched.workshopDayName} · 13:00–14:30 GMT`.replace(/^[A-Za-z]+\s*·\s*/i, '')
 
-    // Strict scheduled Friday enforcement per Panagiotis specification
-    const utcDay = new Date(`${requestedDate}T12:00:00Z`).getUTCDay()
-    if (utcDay !== 5 || requestedDate !== scheduledFriday) {
+    // Strict scheduled Workshop date enforcement (Friday normally, or Wednesday e.g. 2026-12-30 on Christmas bank holiday week)
+    if (requestedDate !== scheduledWorkshopDate) {
       return NextResponse.json(
         {
-          error: `Workshops may only be booked on your scheduled Week ${weekNumber} Friday (${scheduledFriday}).`,
+          error: `Workshops may only be booked on your scheduled Week ${weekNumber} ${sched.workshopDayName} (${scheduledWorkshopDate}).`,
         },
         { status: 400 }
       )
@@ -237,7 +231,7 @@ export async function POST(
           weekNumber,
           bookingType: 'workshop',
           title: week.workshop.title,
-          date: scheduledFriday,
+          date: scheduledWorkshopDate,
           timeLabel: requestedTimeSlot,
           hostName: 'Founder of Eupnea & Advisory Team',
           topicNotes: topicNotes || `Confirmed Friday Workshop seat (${requestedTimeSlot})`,

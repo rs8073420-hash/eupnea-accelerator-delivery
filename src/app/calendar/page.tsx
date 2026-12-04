@@ -335,7 +335,8 @@ function CalendarContent() {
   const allowedTueIso = addDaysIso(weekMonday, 1)
   const allowedWedIso = addDaysIso(weekMonday, 2)
   const allowedThuIso = addDaysIso(weekMonday, 3)
-  const allowedFriIso = addDaysIso(weekMonday, 4)
+  const allowedWorkshopIso = selectedWeekObj?.workshopDate ?? addDaysIso(weekMonday, 4)
+  const allowedWorkshopDay = selectedWeekObj?.workshopDayName || 'Friday'
 
   const filteredMentoringSlots = (selectedWeekObj?.mentoringSlots ?? []).filter((slot) => {
     const lower = slot.dayLabel.toLowerCase()
@@ -357,7 +358,7 @@ function CalendarContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'book_workshop',
-          selectedDate: allowedFriIso,
+          selectedDate: allowedWorkshopIso,
           selectedTimeSlot: selectedWorkshopSlot,
         }),
       })
@@ -366,7 +367,7 @@ function CalendarContent() {
         setBookingMsg(json.error || 'Could not confirm workshop.')
       } else {
         setBookingMsg(
-          `Confirmed Week ${bookWeekNum} Friday Workshop (${formatShortDate(allowedFriIso)} · ${selectedWorkshopSlot}).`
+          `Confirmed Week ${bookWeekNum} ${allowedWorkshopDay} Workshop (${formatShortDate(allowedWorkshopIso)} · ${selectedWorkshopSlot}).`
         )
         await refresh()
       }
@@ -553,10 +554,10 @@ function CalendarContent() {
             </div>
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-foreground">
-                Friday Date
+                {allowedWorkshopDay} Date
               </label>
               <div className="rounded-xl border border-border bg-surface-stone/60 px-3 py-2 font-mono text-xs font-bold text-foreground">
-                Fri · {formatFullDate(allowedFriIso)}
+                {allowedWorkshopDay.slice(0, 3)} · {formatFullDate(allowedWorkshopIso)}
               </div>
             </div>
             <div>
@@ -584,7 +585,7 @@ function CalendarContent() {
             className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-60 cursor-pointer"
           >
             <CalendarCheck2 className="size-3.5" />
-            Confirm Week {bookWeekNum} Friday Workshop ({formatShortDate(allowedFriIso)})
+            Confirm Week {bookWeekNum} {allowedWorkshopDay} Workshop ({formatShortDate(allowedWorkshopIso)})
           </button>
         </div>
 

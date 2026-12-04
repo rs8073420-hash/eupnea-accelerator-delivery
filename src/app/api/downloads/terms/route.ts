@@ -33,7 +33,7 @@ export async function GET() {
     headers: {
       'Content-Type': 'application/pdf',
       'Content-Disposition':
-        'attachment; filename="Eupnea-Accelerator-Program-Terms-and-Conditions.pdf"',
+        'inline; filename="Eupnea-Accelerator-Program-Terms-and-Conditions.pdf"',
       'Cache-Control': 'no-store',
     },
   })

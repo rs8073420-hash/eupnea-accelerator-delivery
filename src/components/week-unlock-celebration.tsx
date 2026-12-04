@@ -108,13 +108,13 @@ export function WeekUnlockCelebration({
             <div>
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                 <Sparkles className="size-3" />
-                Week {targetWeek.weekNumber - 1} Complete (100%) · Stage Unlocked
+                Scheduled Monday Unlock · Stage {targetWeek.weekNumber}
               </span>
               <h2 className="mt-1 font-serif text-lg sm:text-xl font-bold text-foreground">
-                Week {targetWeek.weekNumber} Unlocked: {targetWeek.title}
+                Week {targetWeek.weekNumber} Now Open: {targetWeek.title}
               </h2>
               <p className="text-xs text-muted-foreground">
-                Materials, mentoring slots, assignment brief &amp; Friday workshop are now open.
+                Materials, mentoring slots, assignment brief &amp; scheduled workshop are now available.
               </p>
             </div>
           </div>

@@ -2,10 +2,10 @@
 
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Award, CheckCircle2, ClipboardCheck, Star } from 'lucide-react'
+import { Award, CheckCircle2, ClipboardCheck, Lock, Star } from 'lucide-react'
 import { PortalShell } from '@/components/portal-shell'
 import { usePortal } from '@/components/portal-context'
-import { formatShortDate } from '@/lib/progress'
+import { formatFullDate, formatShortDate } from '@/lib/progress'
 
 function SurveyContent() {
   const { data, refresh } = usePortal()
@@ -39,6 +39,39 @@ function SurveyContent() {
   }, [data?.finalSurvey])
 
   if (!data) return null
+
+  const canOpenWeek8 = data.isWeek8Unlocked || data.participant.role === 'admin'
+  const week8Start = data.weeks.find((w) => w.weekNumber === 8)?.weekStartDate
+  const surveyCfg = data.settings.surveyConfig
+
+  if (!canOpenWeek8) {
+    return (
+      <div className="animate-enter mx-auto max-w-2xl rounded-3xl border border-amber-500/40 bg-card p-8 sm:p-10 text-center space-y-5 shadow-lg">
+        <span className="mx-auto inline-flex size-14 items-center justify-center rounded-2xl bg-amber-500/15 border border-amber-500/35 text-amber-500 animate-float-slow">
+          <Lock className="size-7" />
+        </span>
+        <div className="space-y-2">
+          <span className="inline-block rounded-full bg-amber-500/15 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-300">
+            Locked Until Week 8
+          </span>
+          <h1 className="font-serif text-3xl font-bold text-foreground">
+            Final Program Survey
+          </h1>
+          <p className="text-sm text-muted-foreground max-w-md mx-auto">
+            {week8Start
+              ? `Unlocks automatically in Week 8 on Monday ${formatFullDate(week8Start)}. Provided by our Accelerator Program Manager (Sree).`
+              : 'Unlocks in Week 8 ahead of program graduation.'}
+          </p>
+        </div>
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-xs font-bold text-foreground hover:bg-muted"
+        >
+          Back to Program Overview
+        </Link>
+      </div>
+    )
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -81,10 +114,10 @@ function SurveyContent() {
               End-of-Cohort Evaluation
             </span>
             <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">
-              Final Program Survey
+              {surveyCfg?.title || 'Final Program Survey'}
             </h1>
             <p className="text-sm text-muted-foreground max-w-xl">
-              Rate your cohort experience ahead of graduation and Certificate issue.
+              {surveyCfg?.intro || 'Rate your cohort experience ahead of graduation and Certificate issue.'}
             </p>
           </div>
 
@@ -174,7 +207,8 @@ function SurveyContent() {
 
         <div>
           <label className="block text-xs font-bold text-foreground mb-1.5">
-            Key Commercial, Product, or Fundraising Milestones Achieved During the Cohort
+            {surveyCfg?.customQuestionLabel ||
+              'Key Commercial, Product, or Fundraising Milestones Achieved During the Cohort'}
           </label>
           <textarea
             rows={3}

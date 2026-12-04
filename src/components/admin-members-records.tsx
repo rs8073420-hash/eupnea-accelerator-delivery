@@ -83,7 +83,7 @@ export function AdminMembersRecords({
   const [newCompany, setNewCompany] = useState('')
   const [newSector, setNewSector] = useState('')
   const [newStage, setNewStage] = useState('Growth')
-  const [newStartDate, setNewStartDate] = useState('2026-11-30')
+  const [newStartDate, setNewStartDate] = useState('2026-12-07')
   const [newCode, setNewCode] = useState('')
   const [creating, setCreating] = useState(false)
   const [statusMsg, setStatusMsg] = useState('')

@@ -1,5 +1,32 @@
 export type UserRole = 'founder' | 'admin'
 
+export interface WeekScheduleOverride {
+  startDate: string // ISO YYYY-MM-DD (when this week unlocks)
+  workshopDate: string // ISO YYYY-MM-DD (usually Friday, or shifted Wednesday e.g. 2026-12-30 on Christmas holiday week)
+  displayRange?: string // e.g., "21–30 Dec · Wed 30 Dec"
+}
+
+export interface ProgramPartner {
+  id: string
+  name: string
+  logoUrl?: string
+  category: string
+  perks: string
+  contactLead: string
+  officeHours: string // Exact scheduled day/time when scheduled, empty otherwise
+  isScheduled: boolean // False -> displays "{contactLead} · Not Scheduled Yet"; True -> displays "{contactLead} · {officeHours || 'Scheduled'}"
+  participantId?: string | null // null / 'all' = shown to cohort; specific ID = shown specifically to that founder
+  description: string
+}
+
+export interface SurveyConfig {
+  title: string
+  intro: string
+  customQuestionLabel?: string
+  updatedBy?: string
+  updatedAt?: string
+}
+
 export interface Participant {
   id: string
   role: UserRole
@@ -12,6 +39,8 @@ export interface Participant {
   stage: string
   cohort: string
   startDate: string // ISO YYYY-MM-DD (Monday of Week 1)
+  programWeeksCount?: number // 8 standard weeks, or 9 / 10 weeks when bank holidays extend delivery
+  customWeekSchedules?: Record<number, WeekScheduleOverride>
   bio: string
   leadAdvisor: string
   termsAcceptedAt: string | null
@@ -254,6 +283,7 @@ export interface SystemSettings {
   termsVersion: string
   workshopBookingLink: string
   mentoringBookingLink: string
+  surveyConfig?: SurveyConfig
   updatedAt: string
 }
 
@@ -268,6 +298,7 @@ export interface AcceleratorDatabase {
   directMessages: DirectMessage[]
   finalSurveys: FinalSurveySubmission[]
   guestSpeakers: GuestSpeakerAnnouncement[]
+  partners: ProgramPartner[]
   partnerSupportRequests: PartnerSupportRequest[]
   partnerInterests: PartnerInterestExpression[]
 }

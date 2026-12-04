@@ -1,4 +1,12 @@
-import type { Participant, ParticipantWeekRecord, ProgressTile, WeekProgressSummary } from './types'
+import type {
+  Participant,
+  ParticipantWeekRecord,
+  ProgressTile,
+  WeekProgressSummary,
+  WeekScheduleOverride,
+} from './types'
+
+export const DEFAULT_COHORT_START_ISO = '2026-12-07'
 
 /**
  * Adds `days` to an ISO YYYY-MM-DD string in UTC to avoid DST shifts.
@@ -14,7 +22,99 @@ export function getTodayIso(referenceDateOverride?: string | null): string {
   if (referenceDateOverride && /^\d{4}-\d{2}-\d{2}$/.test(referenceDateOverride)) {
     return referenceDateOverride
   }
-  return new Date().toISOString().slice(0, 10)
+  const sysIso = new Date().toISOString().slice(0, 10)
+  return sysIso < DEFAULT_COHORT_START_ISO ? DEFAULT_COHORT_START_ISO : sysIso
+}
+
+/**
+ * Builds the 8-week schedule for a given Monday startDate.
+ * If the cohort spans UK Christmas/New Year bank holidays (Dec 25 & Jan 1) — e.g. Monday 2026-12-07 —
+ * extends into 9 weeks: Week 3 adds 3 days (21–30 Dec) with the Workshop on Wednesday 30/12
+ * instead of Dec 25 / Jan 1, shifting Weeks 4–8 to Jan 4 – Feb 5.
+ */
+export function buildHolidayAwareSchedule(startDateIso: string): {
+  programWeeksCount: number
+  schedules: Record<number, WeekScheduleOverride>
+} {
+  if (startDateIso === '2026-12-07') {
+    return {
+      programWeeksCount: 9,
+      schedules: {
+        1: { startDate: '2026-12-07', workshopDate: '2026-12-11', displayRange: '7–11/12 Friday' },
+        2: { startDate: '2026-12-14', workshopDate: '2026-12-18', displayRange: '14–18/12 Friday' },
+        3: { startDate: '2026-12-21', workshopDate: '2026-12-30', displayRange: '21–30/12 Wednesday' },
+        4: { startDate: '2027-01-04', workshopDate: '2027-01-08', displayRange: '4–8/1 Friday' },
+        5: { startDate: '2027-01-11', workshopDate: '2027-01-15', displayRange: '11–15/1 Friday' },
+        6: { startDate: '2027-01-18', workshopDate: '2027-01-22', displayRange: '17–22/1 Friday' },
+        7: { startDate: '2027-01-25', workshopDate: '2027-01-29', displayRange: '24–29/1 Friday' },
+        8: { startDate: '2027-02-01', workshopDate: '2027-02-05', displayRange: '1–5/2 Friday' },
+      },
+    }
+  }
+
+  const schedules: Record<number, WeekScheduleOverride> = {}
+  let weekOffsetDays = 0
+  let totalWeeks = 8
+
+  for (let w = 1; w <= 8; w += 1) {
+    const mon = addDaysIso(startDateIso, weekOffsetDays)
+    const fri = addDaysIso(mon, 4)
+    const mmDdFri = fri.slice(5)
+    // Automatically skip Christmas Day (12-25) & New Year's Day (01-01) bank-holiday Fridays
+    if (mmDdFri === '12-25' || mmDdFri === '01-01') {
+      const wed = addDaysIso(mon, 9) // Wednesday of following week (+3 working days)
+      schedules[w] = {
+        startDate: mon,
+        workshopDate: wed,
+        displayRange: `${mon.slice(8)}–${wed.slice(8)}/${wed.slice(5, 7)} Wednesday`,
+      }
+      weekOffsetDays += 14
+      totalWeeks += 1
+    } else {
+      schedules[w] = {
+        startDate: mon,
+        workshopDate: fri,
+        displayRange: `${Number(mon.slice(8))}–${Number(fri.slice(8))}/${Number(fri.slice(5, 7))} Friday`,
+      }
+      weekOffsetDays += 7
+    }
+  }
+
+  return { programWeeksCount: Math.min(10, totalWeeks), schedules }
+}
+
+export function getWeekScheduleDates(
+  participant: Pick<Participant, 'startDate' | 'customWeekSchedules'>,
+  weekNumber: number
+): {
+  weekStartDate: string
+  workshopDate: string
+  workshopDayName: string
+  displayRange: string
+  tuesdayDate: string
+  wednesdayDate: string
+  thursdayDate: string
+  reviewTuesdayDate: string
+} {
+  const auto = buildHolidayAwareSchedule(participant.startDate).schedules[weekNumber]
+  const custom = participant.customWeekSchedules?.[weekNumber]
+  const weekStartDate = custom?.startDate ?? auto?.startDate ?? addDaysIso(participant.startDate, (weekNumber - 1) * 7)
+  const workshopDate = custom?.workshopDate ?? auto?.workshopDate ?? addDaysIso(weekStartDate, 4)
+  const workshopUtcDay = new Date(`${workshopDate}T12:00:00Z`).getUTCDay()
+  const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  const workshopDayName = dayNames[workshopUtcDay] || 'Friday'
+  const displayRange = custom?.displayRange ?? auto?.displayRange ?? `${formatShortDate(weekStartDate)} – ${formatShortDate(workshopDate)}`
+
+  return {
+    weekStartDate,
+    workshopDate,
+    workshopDayName,
+    displayRange,
+    tuesdayDate: addDaysIso(weekStartDate, 1),
+    wednesdayDate: addDaysIso(weekStartDate, 2),
+    thursdayDate: addDaysIso(weekStartDate, 3),
+    reviewTuesdayDate: workshopUtcDay === 3 ? addDaysIso(workshopDate, 6) : addDaysIso(weekStartDate, 8),
+  }
 }
 
 export function formatShortDate(isoDate: string): string {
@@ -64,16 +164,21 @@ export function computeWeekProgress(
   weekNumber: number,
   cohortStartDate: string,
   record: ParticipantWeekRecord | undefined,
-  referenceDateIso: string
+  referenceDateIso: string,
+  customWeekSchedules?: Record<number, WeekScheduleOverride>
 ): WeekProgressSummary {
-  const w = weekNumber
-  const monday = addDaysIso(cohortStartDate, (w - 1) * 7)
-  const tuesday = addDaysIso(monday, 1)
-  const wednesday = addDaysIso(monday, 2)
-  const thursday = addDaysIso(monday, 3)
-  const friday = addDaysIso(monday, 4)
-  const nextTuesday = addDaysIso(monday, 8)
+  const sched = getWeekScheduleDates(
+    { startDate: cohortStartDate, customWeekSchedules },
+    weekNumber
+  )
+  const monday = sched.weekStartDate
+  const tuesday = sched.tuesdayDate
+  const wednesday = sched.wednesdayDate
+  const thursday = sched.thursdayDate
+  const friday = sched.workshopDate
+  const nextTuesday = sched.reviewTuesdayDate
 
+  const w = weekNumber
   const dayEnded = (isoDay: string) => referenceDateIso > isoDay
   const isToday = (isoDay: string) => referenceDateIso === isoDay
 
@@ -287,14 +392,14 @@ export function computeWeekProgress(
 }
 
 export function getParticipantCurrentWeek(participant: Participant, referenceDateIso: string): number {
-  const [sy, sm, sd] = participant.startDate.split('-').map(Number)
-  const [ry, rm, rd] = referenceDateIso.split('-').map(Number)
-  const startMs = Date.UTC(sy, sm - 1, sd)
-  const refMs = Date.UTC(ry, rm - 1, rd)
-  const diffDays = Math.floor((refMs - startMs) / (1000 * 60 * 60 * 24))
-  if (diffDays < 0) return 1
-  const week = Math.floor(diffDays / 7) + 1
-  return Math.min(8, Math.max(1, week))
+  let latestOpen = 1
+  for (let w = 1; w <= 8; w += 1) {
+    const sched = getWeekScheduleDates(participant, w)
+    if (sched.weekStartDate <= referenceDateIso) {
+      latestOpen = w
+    }
+  }
+  return latestOpen
 }
 
 export function computeOverallProgramPercent(
@@ -309,7 +414,13 @@ export function computeOverallProgramPercent(
   const weeks = Array.from({ length: 8 }, (_, idx) => {
     const weekNumber = idx + 1
     const rec = records.find((r) => r.participantId === participant.id && r.weekNumber === weekNumber)
-    return computeWeekProgress(weekNumber, participant.startDate, rec, referenceDateIso)
+    return computeWeekProgress(
+      weekNumber,
+      participant.startDate,
+      rec,
+      referenceDateIso,
+      participant.customWeekSchedules
+    )
   })
 
   const totalCoreCompleted = weeks.reduce((acc, w) => acc + w.completedCoreCount, 0)
@@ -320,15 +431,13 @@ export function computeOverallProgramPercent(
 }
 
 /**
- * Sequential Cohort Progression Rule:
- * - Week 1 is always visible/active once cohort starts (week1Monday <= referenceDate).
- * - Week N (2..8) becomes visible & unlocked ONLY after Week N-1 reaches 100% completion.
+ * Calendar Monday Unlock Rule (Consideration 6):
+ * Every week unlocks automatically on its scheduled Monday (weekStartDate <= referenceDateIso)
+ * even if a participant has not completed the previous week.
  */
-export function isWeekSequentiallyUnlocked(
-  weekNumber: number,
-  weekSummaries: WeekProgressSummary[]
+export function isWeekUnlockedBySchedule(
+  weekStartDate: string,
+  referenceDateIso: string
 ): boolean {
-  if (weekNumber <= 1) return true
-  const prevSummary = weekSummaries.find((s) => s.weekNumber === weekNumber - 1)
-  return prevSummary?.percent === 100
+  return weekStartDate <= referenceDateIso
 }

@@ -12,6 +12,7 @@ import type {
   ParticipantWeekRecord,
   PartnerInterestExpression,
   PartnerSupportRequest,
+  ProgramPartner,
   ProgramWeek,
   SystemSettings,
   WeekProgressSummary,
@@ -21,6 +22,9 @@ export interface WeekWithProgress extends ProgramWeek {
   record: ParticipantWeekRecord | null
   progress: WeekProgressSummary
   weekStartDate: string
+  workshopDate: string
+  workshopDayName: string
+  displayRange: string
   isUnlocked: boolean
 }
 
@@ -41,6 +45,7 @@ export interface PortalState {
   settings: SystemSettings
   referenceDate: string
   currentWeek: number
+  isWeek8Unlocked: boolean
   overallProgress: {
     overallPercent: number
     completedWeeksCount: number
@@ -61,17 +66,7 @@ export interface PortalState {
     cohort: string
     bio: string
   }>
-  partners: Array<{
-    id: string
-    name: string
-    logoUrl: string
-    category: string
-    perks: string
-    contactLead: string
-    contactEmail?: string
-    officeHours: string
-    description: string
-  }>
+  partners: ProgramPartner[]
   partnerSupportRequest: PartnerSupportRequest | null
   partnerInterests: PartnerInterestExpression[]
   guestSpeakers: GuestSpeakerAnnouncement[]

@@ -3,10 +3,12 @@ import { getCurrentParticipant } from '@/lib/auth'
 import { readDb, sanitizeParticipant, updateDb } from '@/lib/db'
 import {
   addDaysIso,
+  buildHolidayAwareSchedule,
   computeOverallProgramPercent,
   getParticipantCurrentWeek,
   getTodayIso,
-  isWeekSequentiallyUnlocked,
+  getWeekScheduleDates,
+  isWeekUnlockedBySchedule,
 } from '@/lib/progress'
 import { EUPNEA_PARTNERS } from '@/lib/seed-data'
 
@@ -26,28 +28,36 @@ export async function GET() {
       db.weekRecords.find(
         (r) => r.participantId === participant.id && r.weekNumber === week.weekNumber
       ) ?? null
-    const weekStartDate = addDaysIso(participant.startDate, (week.weekNumber - 1) * 7)
-    const isUnlocked = isWeekSequentiallyUnlocked(week.weekNumber, overall.weeks)
+    const sched = getWeekScheduleDates(participant, week.weekNumber)
+    const weekStartDate = sched.weekStartDate
+    const isUnlocked = isWeekUnlockedBySchedule(weekStartDate, referenceDate)
 
     const scopedWeek = isUnlocked
-      ? week
+      ? {
+          ...week,
+          workshop: {
+            ...week.workshop,
+            timeLabel: `${sched.workshopDayName} · 13:00–14:30 GMT`,
+          },
+        }
       : {
           ...week,
-          briefDescription: `Complete Week ${week.weekNumber - 1} (100%) to unlock Week ${week.weekNumber}.`,
+          briefDescription: `Week ${week.weekNumber} unlocks automatically on Monday ${weekStartDate}. Advance bookings remain open.`,
           learningOutcomes: [],
           downloads: week.downloads.map((d) => ({
             ...d,
-            description: `Complete Week ${week.weekNumber - 1} to unlock.`,
+            description: `Unlocks Monday ${weekStartDate}`,
           })),
           questionnaire: [],
           assignment: {
             ...week.assignment,
-            brief: `Complete Week ${week.weekNumber - 1} to unlock this assignment.`,
+            brief: `Assignment instructions unlock on Monday ${weekStartDate}.`,
             deliverables: [],
           },
           workshop: {
             ...week.workshop,
-            summary: `Unlocks automatically once Week ${week.weekNumber - 1} reaches 100%.`,
+            timeLabel: `${sched.workshopDayName} · 13:00–14:30 GMT`,
+            summary: `Advance seat booking is open for scheduled ${sched.workshopDayName} slots. Full workshop details unlock on Monday ${weekStartDate}.`,
             joinLink: '',
           },
         }
@@ -57,9 +67,15 @@ export async function GET() {
       record,
       progress: overall.weeks[idx],
       weekStartDate,
+      workshopDate: sched.workshopDate,
+      workshopDayName: sched.workshopDayName,
+      displayRange: sched.displayRange,
       isUnlocked,
     }
   })
+
+  const week8Sched = getWeekScheduleDates(participant, 8)
+  const isWeek8Unlocked = isWeekUnlockedBySchedule(week8Sched.weekStartDate, referenceDate)
 
   const isAdmin = participant.role === 'admin'
 
@@ -130,11 +146,20 @@ export async function GET() {
     safeParticipant.leadAdvisor = 'Founder of Eupnea'
   }
 
+  const visiblePartners = (db.partners?.length ? db.partners : EUPNEA_PARTNERS).filter(
+    (ptr) =>
+      isAdmin ||
+      !ptr.participantId ||
+      ptr.participantId === 'all' ||
+      ptr.participantId === participant.id
+  )
+
   const payload: Record<string, unknown> = {
     participant: safeParticipant,
     settings: db.settings,
     referenceDate,
     currentWeek,
+    isWeek8Unlocked,
     overallProgress: {
       overallPercent: overall.overallPercent,
       completedWeeksCount: overall.completedWeeksCount,
@@ -146,7 +171,7 @@ export async function GET() {
     directMessages,
     finalSurvey,
     peers,
-    partners: EUPNEA_PARTNERS,
+    partners: visiblePartners,
     partnerSupportRequest:
       db.partnerSupportRequests.find((r) => r.participantId === participant.id) ?? null,
     partnerInterests: db.partnerInterests.filter((i) => i.participantId === participant.id),
@@ -187,10 +212,11 @@ export async function PATCH(request: Request) {
   }
 
   const body = (await request.json()) as {
-    action?: 'accept_terms' | 'complete_orientation' | 'update_profile'
+    action?: 'accept_terms' | 'complete_orientation' | 'update_profile' | 'select_start_date'
     bio?: string
     title?: string
     sector?: string
+    startDate?: string
   }
 
   const now = new Date().toISOString()
@@ -206,6 +232,11 @@ export async function PATCH(request: Request) {
       if (typeof body.bio === 'string') target.bio = body.bio.trim()
       if (typeof body.title === 'string' && body.title.trim()) target.title = body.title.trim()
       if (typeof body.sector === 'string' && body.sector.trim()) target.sector = body.sector.trim()
+    } else if (body.action === 'select_start_date' && typeof body.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.startDate)) {
+      const plan = buildHolidayAwareSchedule(body.startDate)
+      target.startDate = body.startDate
+      target.programWeeksCount = plan.programWeeksCount
+      target.customWeekSchedules = plan.schedules
     }
   })
 

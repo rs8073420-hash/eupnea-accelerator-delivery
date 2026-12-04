@@ -1,14 +1,14 @@
 import type {
   AcceleratorDatabase,
   CalendarEvent,
-  CommunityPost,
-  DirectMessage,
   GuestSpeakerAnnouncement,
   Participant,
   ParticipantBooking,
   ParticipantWeekRecord,
+  ProgramPartner,
   ProgramWeek,
 } from './types'
+import { buildHolidayAwareSchedule } from './progress'
 
 export const PARTNER_SUPPORT_DESCRIPTION =
   'Our accelerator has partnered with a broad range of businesses that can help a startup participating in our program to implement their GTM plan, for example to create their workplace, build their team, do banking for business, deploy a sales platform, provide customer service, design marketing activities, form partnerships, etc.'
@@ -23,7 +23,7 @@ export const PARTNER_SUPPORT_AREAS = [
   'Form partnerships',
 ] as const
 
-export const EUPNEA_PARTNERS = [
+export const EUPNEA_PARTNERS: ProgramPartner[] = [
   {
     id: 'partner-hubspot',
     name: 'HubSpot',
@@ -31,8 +31,9 @@ export const EUPNEA_PARTNERS = [
     category: 'Sales Platform, Marketing & Customer Service',
     perks: 'CRM startup onboarding, sales pipeline setup & marketing automation guidance',
     contactLead: 'HubSpot for Startups Desk',
-    contactEmail: 'startups-uk@hubspot.com',
-    officeHours: 'Wednesdays · 14:00–16:00 GMT',
+    officeHours: '',
+    isScheduled: false,
+    participantId: 'all',
     description:
       'All-in-one customer platform to deploy your sales pipeline, run targeted marketing campaigns, and manage customer service at startup scale.',
   },
@@ -43,8 +44,9 @@ export const EUPNEA_PARTNERS = [
     category: 'Flexible Workplaces & Office Infrastructure',
     perks: 'Access to global Regus, Spaces & HQ flexible offices and meeting rooms',
     contactLead: 'IWG Founder Workspace Desk',
-    contactEmail: 'founders-uk@iwgplc.com',
-    officeHours: 'Tuesdays & Thursdays · 10:00–12:00 GMT',
+    officeHours: '',
+    isScheduled: false,
+    participantId: 'all',
     description:
       'Create your flexible workplace anywhere with on-demand workspaces, co-working desks, business addresses, and client meeting rooms worldwide.',
   },
@@ -55,8 +57,9 @@ export const EUPNEA_PARTNERS = [
     category: 'Business Banking & Global Payments',
     perks: 'Multi-currency business accounts, international payouts & transparent FX',
     contactLead: 'Wise Business Startup Support',
-    contactEmail: 'business-onboarding@wise.com',
-    officeHours: 'Thursdays · 13:00–15:00 GMT',
+    officeHours: '',
+    isScheduled: false,
+    participantId: 'all',
     description:
       'Fast, low-cost international business banking with multi-currency local account details, batch supplier payouts, and corporate expense cards.',
   },
@@ -67,8 +70,9 @@ export const EUPNEA_PARTNERS = [
     category: 'Global Team Building, Payroll & EOR',
     perks: 'Employer of Record (EOR), compliant international hiring & global payroll',
     contactLead: 'Papaya Global Startup Growth Team',
-    contactEmail: 'growth@papayaglobal.com',
-    officeHours: 'Wednesdays · 11:00–13:00 GMT',
+    officeHours: '',
+    isScheduled: false,
+    participantId: 'all',
     description:
       'Build and scale your team internationally with compliant Employer of Record hiring, automated multi-country payroll, and contractor payments.',
   },
@@ -449,6 +453,7 @@ function buildCalendarEvents(): CalendarEvent[] {
 }
 
 export function createInitialDatabase(): AcceleratorDatabase {
+  const defaultHolidayPlan = buildHolidayAwareSchedule('2026-12-07')
   const participants: Participant[] = [
     {
       id: 'founder-starter',
@@ -461,13 +466,15 @@ export function createInitialDatabase(): AcceleratorDatabase {
       sector: 'Technology',
       stage: 'Growth',
       cohort: 'Eupnea Accelerator Program',
-      startDate: '2026-11-30',
+      startDate: '2026-12-07',
+      programWeeksCount: defaultHolidayPlan.programWeeksCount,
+      customWeekSchedules: defaultHolidayPlan.schedules,
       bio: '',
       leadAdvisor: 'Founder of Eupnea',
       termsAcceptedAt: null,
       termsDownloadedAt: null,
       orientationCompletedAt: null,
-      createdAt: '2026-12-01T10:00:00.000Z',
+      createdAt: '2026-12-07T09:00:00.000Z',
     },
     {
       id: 'admin-sree',
@@ -480,13 +487,15 @@ export function createInitialDatabase(): AcceleratorDatabase {
       sector: 'Program Operations',
       stage: 'Program Team',
       cohort: 'All Cohorts',
-      startDate: '2026-11-30',
+      startDate: '2026-12-07',
+      programWeeksCount: defaultHolidayPlan.programWeeksCount,
+      customWeekSchedules: defaultHolidayPlan.schedules,
       bio: 'Manages participant communications, session bookings, feedback collection, and reporting.',
       leadAdvisor: 'Founder of Eupnea',
-      termsAcceptedAt: '2026-11-30T09:00:00.000Z',
-      termsDownloadedAt: '2026-11-30T09:00:00.000Z',
-      orientationCompletedAt: '2026-11-30T09:00:00.000Z',
-      createdAt: '2026-11-30T09:00:00.000Z',
+      termsAcceptedAt: '2026-12-07T09:00:00.000Z',
+      termsDownloadedAt: '2026-12-07T09:00:00.000Z',
+      orientationCompletedAt: '2026-12-07T09:00:00.000Z',
+      createdAt: '2026-12-07T09:00:00.000Z',
     },
     {
       id: 'admin-panagiotis',
@@ -499,21 +508,21 @@ export function createInitialDatabase(): AcceleratorDatabase {
       sector: 'Management Consulting & Accelerator',
       stage: 'Program Director',
       cohort: 'All Cohorts',
-      startDate: '2026-11-30',
+      startDate: '2026-12-07',
+      programWeeksCount: defaultHolidayPlan.programWeeksCount,
+      customWeekSchedules: defaultHolidayPlan.schedules,
       bio: 'Founder of Eupnea.',
       leadAdvisor: 'Founder of Eupnea',
-      termsAcceptedAt: '2026-11-30T09:00:00.000Z',
-      termsDownloadedAt: '2026-11-30T09:00:00.000Z',
-      orientationCompletedAt: '2026-11-30T09:00:00.000Z',
-      createdAt: '2026-11-30T09:00:00.000Z',
+      termsAcceptedAt: '2026-12-07T09:00:00.000Z',
+      termsDownloadedAt: '2026-12-07T09:00:00.000Z',
+      orientationCompletedAt: '2026-12-07T09:00:00.000Z',
+      createdAt: '2026-12-07T09:00:00.000Z',
     },
   ]
 
   // Strictly empty initial transactional database (no dummy submissions, bookings, messages, or records)
   const weekRecords: ParticipantWeekRecord[] = []
   const bookings: ParticipantBooking[] = []
-  const communityPosts: CommunityPost[] = []
-  const directMessages: DirectMessage[] = []
 
   return {
     settings: {
@@ -522,17 +531,25 @@ export function createInitialDatabase(): AcceleratorDatabase {
       termsVersion: 'October 2026 Edition (v2.1)',
       workshopBookingLink: 'https://calendly.com/eupnea-accelerator/friday-workshops',
       mentoringBookingLink: 'https://calendly.com/eupnea-accelerator/mentoring-tue-thu',
-      updatedAt: '2026-12-03T12:00:00.000Z',
+      surveyConfig: {
+        title: 'Final Program Survey',
+        intro: 'Prepared by Accelerator Program Manager (Sree). Complete in Week 8 to unlock your Final Certificate.',
+        customQuestionLabel: 'Key commercial, product, or fundraising milestones achieved during the cohort',
+        updatedBy: 'Sree',
+        updatedAt: '2026-12-07T09:00:00.000Z',
+      },
+      updatedAt: '2026-12-07T09:00:00.000Z',
     },
     participants,
     weeks: buildWeeks(),
     weekRecords,
     calendarEvents: buildCalendarEvents(),
     bookings,
-    communityPosts,
-    directMessages,
+    communityPosts: [],
+    directMessages: [],
     finalSurveys: [],
     guestSpeakers: GUEST_SPEAKERS,
+    partners: EUPNEA_PARTNERS.map((p) => ({ ...p })),
     partnerSupportRequests: [],
     partnerInterests: [],
   }

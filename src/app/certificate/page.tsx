@@ -2,19 +2,19 @@
 
 import React from 'react'
 import Link from 'next/link'
-import { Award, CheckCircle2, Clock, Download, Printer } from 'lucide-react'
+import { Award, CheckCircle2, Clock, Download, Lock, Printer } from 'lucide-react'
 import { PortalShell } from '@/components/portal-shell'
 import { usePortal } from '@/components/portal-context'
-import { addDaysIso } from '@/lib/progress'
+import { addDaysIso, formatFullDate } from '@/lib/progress'
 
-function formatCohortMonthSpan(startIso: string): string {
+function formatCohortMonthSpan(startIso: string, weeksCount = 9): string {
   const fmt = (iso: string) => {
     const [y, m, d] = iso.split('-').map(Number)
     return new Date(Date.UTC(y, m - 1, d))
       .toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
       .toUpperCase()
   }
-  const endIso = addDaysIso(startIso, 56)
+  const endIso = addDaysIso(startIso, Math.max(8, weeksCount) * 7 - 3)
   const a = fmt(startIso)
   const b = fmt(endIso)
   return a === b ? a : `${a} - ${b}`
@@ -25,8 +25,38 @@ function CertificateContent() {
 
   if (!data) return null
 
-  const { participant, finalSurvey, weeks } = data
+  const { participant, finalSurvey, weeks, isWeek8Unlocked } = data
+  const canOpenWeek8 = isWeek8Unlocked || participant.role === 'admin'
   const week8 = weeks.find((w) => w.weekNumber === 8)
+
+  if (!canOpenWeek8) {
+    return (
+      <div className="animate-enter mx-auto max-w-2xl rounded-3xl border border-amber-500/40 bg-card p-8 sm:p-10 text-center space-y-5 shadow-lg">
+        <span className="mx-auto inline-flex size-14 items-center justify-center rounded-2xl bg-amber-500/15 border border-amber-500/35 text-amber-500 animate-float-slow">
+          <Lock className="size-7" />
+        </span>
+        <div className="space-y-2">
+          <span className="inline-block rounded-full bg-amber-500/15 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-300">
+            Locked Until Week 8
+          </span>
+          <h1 className="font-serif text-3xl font-bold text-foreground">
+            Completion and Certificate
+          </h1>
+          <p className="text-sm text-muted-foreground max-w-md mx-auto">
+            {week8?.weekStartDate
+              ? `Unlocks automatically in Week 8 on Monday ${formatFullDate(week8.weekStartDate)}.`
+              : 'Unlocks in Week 8 upon Final Presentation & Review.'}
+          </p>
+        </div>
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-xs font-bold text-foreground hover:bg-muted"
+        >
+          Back to Program Overview
+        </Link>
+      </div>
+    )
+  }
   const finalPresentationSubmitted = Boolean(
     week8?.record?.saSubmittedAt || (week8?.record?.submissions?.length ?? 0) > 0
   )
@@ -187,7 +217,7 @@ function CertificateContent() {
           {/* Warm Sand Horizontal Cohort Date Ribbon matching CERTIFICATE 2.pdf */}
           <div className="bg-[#E5D8C0] border-y border-[#D4C3A3] py-4 px-6 text-center">
             <p className="font-sans text-sm font-bold tracking-[0.08em] text-[#454A52] sm:text-base">
-              {formatCohortMonthSpan(participant.startDate)}
+              {formatCohortMonthSpan(participant.startDate, participant.programWeeksCount ?? 9)}
             </p>
           </div>
 
