@@ -17,7 +17,9 @@ import type { ProgressTile, WeekProgressSummary } from '@/lib/types'
 interface CoreProgressBarProps {
   summary: WeekProgressSummary
   compact?: boolean
-  weekHrefBase?: string // e.g., "/weeks/1" if clicked from overview, or "" when already on week page
+  weekHrefBase?: string
+  workshopDayName?: string
+  onTileAction?: (anchor: string) => void
 }
 
 const TILE_PALETTE = {
@@ -83,6 +85,8 @@ export function CoreProgressBar({
   summary,
   compact = false,
   weekHrefBase,
+  workshopDayName = 'Friday',
+  onTileAction,
 }: CoreProgressBarProps) {
   const [selectedTile, setSelectedTile] = useState<ProgressTile | null>(null)
 
@@ -115,21 +119,21 @@ export function CoreProgressBar({
 
   const getShortTileTitle = (tile: ProgressTile) => {
     if (tile.kind === 'day') return 'Day'
-    if (tile.key.endsWith('DD')) return compact ? 'Materials' : 'Download Pack'
-    if (tile.key.endsWith('SA')) return compact ? 'Submit' : 'Submit Work'
-    if (tile.key.endsWith('BW')) return compact ? 'Book Fri' : 'Book Workshop'
-    if (tile.key.endsWith('W')) return compact ? 'Workshop' : 'Friday Session'
+    if (tile.key.endsWith('DD')) return compact ? 'Pack' : 'Download Pack'
+    if (tile.key.endsWith('SA')) return compact ? 'Work' : 'Submit Work'
+    if (tile.key.endsWith('BW')) return compact ? 'Seat' : 'Book Workshop'
+    if (tile.key.endsWith('W')) return compact ? 'Live' : `${workshopDayName} Live`
     if (tile.key.endsWith('R')) return compact ? 'Advice' : 'Advisory Notes'
     return tile.label
   }
 
   return (
-    <div className="space-y-2.5">
-      {/* Progress bar & crisp multi-colour summary */}
+    <div className="space-y-2">
+      {/* Compact single-line summary */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Core Progress
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Weekly Milestones
           </span>
           <span
             className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-xs font-bold ${
@@ -143,32 +147,12 @@ export function CoreProgressBar({
             {summary.percent}%
           </span>
           <span className="text-xs text-muted-foreground">
-            {summary.completedCoreCount}/{summary.totalCoreCount} core activities
+            {summary.completedCoreCount}/{summary.totalCoreCount} completed
           </span>
         </div>
-
-        <div className="hidden items-center gap-3 text-[11px] text-muted-foreground md:flex">
-          <span className="inline-flex items-center gap-1">
-            <span className="inline-block size-2 rounded-xs bg-sky-500" />
-            Download
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="inline-block size-2 rounded-xs bg-indigo-500" />
-            Submit Work
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="inline-block size-2 rounded-xs bg-amber-500" />
-            Book Workshop
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="inline-block size-2 rounded-xs bg-emerald-500" />
-            Friday Session
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="inline-block size-2 rounded-xs bg-rose-500" />
-            Advisory Notes
-          </span>
-        </div>
+        <span className="hidden text-[11px] text-muted-foreground sm:inline">
+          Click any step below for details
+        </span>
       </div>
 
       {/* Multi-spectrum architectural progress meter */}
@@ -190,7 +174,12 @@ export function CoreProgressBar({
             <button
               key={tile.key}
               type="button"
-              onClick={() => setSelectedTile(isSelected ? null : tile)}
+              onClick={() => {
+                setSelectedTile(isSelected ? null : tile)
+                if (tile.actionAnchor && onTileAction) {
+                  onTileAction(tile.actionAnchor)
+                }
+              }}
               title={`${tile.dayGroup} (${formatShortDate(tile.dueDate)}) — ${tile.label}`}
               className={`group relative flex flex-col items-center justify-center rounded-xl border transition-all duration-200 hover:-translate-y-0.5 cursor-pointer snap-start ${
                 isDay
@@ -224,7 +213,9 @@ export function CoreProgressBar({
                 >
                   {tile.dayGroup === 'Following Tuesday'
                     ? 'Tue+1'
-                    : tile.dayGroup.slice(0, 3)}
+                    : tile.kind === 'core' && tile.dayGroup === 'Friday'
+                      ? workshopDayName.slice(0, 3)
+                      : tile.dayGroup.slice(0, 3)}
                 </span>
               )}
             </button>
@@ -256,7 +247,7 @@ export function CoreProgressBar({
             <p className="text-muted-foreground">{selectedTile.description}</p>
           </div>
 
-          {selectedTile.actionAnchor && (
+          {selectedTile.actionAnchor && !onTileAction && (
             <Link
               href={
                 weekHrefBase
