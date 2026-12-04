@@ -6,6 +6,7 @@ import {
   computeOverallProgramPercent,
   getParticipantCurrentWeek,
   getTodayIso,
+  isWeekSequentiallyUnlocked,
 } from '@/lib/progress'
 import { EUPNEA_PARTNERS } from '@/lib/seed-data'
 
@@ -26,27 +27,27 @@ export async function GET() {
         (r) => r.participantId === participant.id && r.weekNumber === week.weekNumber
       ) ?? null
     const weekStartDate = addDaysIso(participant.startDate, (week.weekNumber - 1) * 7)
-    const isWeekUnlocked = weekStartDate <= referenceDate
+    const isUnlocked = isWeekSequentiallyUnlocked(week.weekNumber, overall.weeks)
 
-    const scopedWeek = isWeekUnlocked
+    const scopedWeek = isUnlocked
       ? week
       : {
           ...week,
-          briefDescription: `Week ${week.weekNumber} materials and tasks unlock on Monday ${weekStartDate}. Advance session bookings remain open.`,
+          briefDescription: `Complete Week ${week.weekNumber - 1} (100%) to unlock Week ${week.weekNumber}.`,
           learningOutcomes: [],
           downloads: week.downloads.map((d) => ({
             ...d,
-            description: `Locked until Monday ${weekStartDate}`,
+            description: `Complete Week ${week.weekNumber - 1} to unlock.`,
           })),
           questionnaire: [],
           assignment: {
             ...week.assignment,
-            brief: `Assignment instructions unlock on Monday ${weekStartDate}.`,
+            brief: `Complete Week ${week.weekNumber - 1} to unlock this assignment.`,
             deliverables: [],
           },
           workshop: {
             ...week.workshop,
-            summary: `Advance seat booking is open for scheduled Friday slots. Full workshop brief and room link unlock on Monday ${weekStartDate}.`,
+            summary: `Unlocks automatically once Week ${week.weekNumber - 1} reaches 100%.`,
             joinLink: '',
           },
         }
@@ -56,6 +57,7 @@ export async function GET() {
       record,
       progress: overall.weeks[idx],
       weekStartDate,
+      isUnlocked,
     }
   })
 

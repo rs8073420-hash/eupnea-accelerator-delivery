@@ -12,7 +12,6 @@ import {
   ClipboardCheck,
   Compass,
   LayoutDashboard,
-  Lock,
   LogOut,
   Menu,
   MessageSquareHeart,
@@ -46,8 +45,10 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     return <LoginView />
   }
 
-  const { participant, weeks, currentWeek, overallProgress, settings, referenceDate } = data
+  const { participant, weeks, overallProgress, settings, referenceDate } = data
   const isAdmin = participant.role === 'admin'
+  const visibleWeeks = weeks.filter((w) => w.isUnlocked)
+  const activeWeekNum = visibleWeeks[visibleWeeks.length - 1]?.weekNumber ?? 1
 
   const primaryNav = [
     { href: '/', label: 'Program Overview', icon: LayoutDashboard },
@@ -121,20 +122,20 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           )}
         </div>
 
-        {/* Weeks 1-8 direct jumper */}
+        {/* Progressive Unlocked Weeks Only */}
         <div className="space-y-1">
           <div className="flex items-center justify-between px-2.5 pb-1">
             <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Program Weeks 1–8
+              Active Weeks ({visibleWeeks.length}/8)
             </span>
             <span className="font-mono text-[10px] font-bold text-teal">
               {overallProgress.overallPercent}%
             </span>
           </div>
-          {weeks.map((w, idx) => {
+          {visibleWeeks.map((w, idx) => {
             const href = `/weeks/${w.weekNumber}`
             const active = pathname === href
-            const isLocked = w.weekStartDate > referenceDate
+            const isFresh = w.weekNumber > 1 && w.progress.percent === 0
             const dotColors = [
               'bg-sky-400',
               'bg-indigo-400',
@@ -150,30 +151,26 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 key={w.weekNumber}
                 href={href}
                 onClick={() => setMobileNavOpen(false)}
-                className={`flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-xs transition-colors ${
+                className={`animate-enter flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-xs transition-all ${
                   active
-                    ? 'bg-primary/14 font-bold text-primary'
-                    : isLocked
-                      ? 'text-muted-foreground/75 hover:bg-muted/60 hover:text-foreground'
+                    ? 'bg-primary/14 font-bold text-primary shadow-xs'
+                    : isFresh
+                      ? 'bg-emerald-500/12 font-semibold text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/20'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
               >
                 <span className="flex items-center gap-2 truncate">
-                  {isLocked ? (
-                    <Lock className="size-3 shrink-0 text-amber-500" />
-                  ) : (
-                    <span className={`size-2 shrink-0 rounded-full ${dotColors[idx % dotColors.length]}`} />
-                  )}
+                  <span className={`size-2 shrink-0 rounded-full ${dotColors[idx % dotColors.length]} ${isFresh ? 'animate-pulse' : ''}`} />
                   <span className="truncate">
                     W{w.weekNumber}: {w.consultingPillar}
                   </span>
                 </span>
-                {isLocked ? (
-                  <span className="font-mono text-[10px] text-amber-600 dark:text-amber-300 shrink-0">
-                    {formatShortDate(w.weekStartDate).replace(/^[A-Za-z]+\s/, '')}
-                  </span>
-                ) : w.progress.percent === 100 ? (
+                {w.progress.percent === 100 ? (
                   <CheckCircle2 className="size-3.5 shrink-0 text-teal" />
+                ) : isFresh ? (
+                  <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-700 dark:text-emerald-200">
+                    NEW
+                  </span>
                 ) : (
                   <span className="font-mono text-[10px] font-semibold">
                     {w.progress.percent}%
@@ -265,7 +262,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 <span className="truncate text-xs text-muted-foreground">
                   {participant.startDate > referenceDate
                     ? `Starts ${formatShortDate(participant.startDate)}`
-                    : `Week ${currentWeek} · ${formatShortDate(referenceDate)}`}
+                    : `Week ${activeWeekNum} · ${formatShortDate(referenceDate)}`}
                 </span>
                 {isAdmin && settings.referenceDateOverride && (
                   <span className="hidden sm:inline-block rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
@@ -308,7 +305,9 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-3.5 py-5 pb-24 sm:px-6 sm:py-8 lg:pb-10">
-          {children}
+          <div key={pathname} className="animate-enter">
+            {children}
+          </div>
         </main>
 
         {/* Mobile Bottom App Dock Navigation (Phone View Only) */}
@@ -319,7 +318,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           <div className="mx-auto grid max-w-md grid-cols-5 px-1 py-1.5">
             {[
               { href: '/', label: 'Home', icon: LayoutDashboard, match: (p: string) => p === '/' },
-              { href: `/weeks/${currentWeek}`, label: `Week ${currentWeek}`, icon: BookOpen, match: (p: string) => p.startsWith('/weeks') },
+              { href: `/weeks/${activeWeekNum}`, label: `Week ${activeWeekNum}`, icon: BookOpen, match: (p: string) => p.startsWith('/weeks') },
               { href: '/calendar', label: 'Calendar', icon: CalendarDays, match: (p: string) => p === '/calendar' },
               { href: '/community', label: 'Partners', icon: MessageSquareHeart, match: (p: string) => p === '/community' },
               { href: '/certificate', label: 'Cert', icon: Award, match: (p: string) => p === '/certificate' },

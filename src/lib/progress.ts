@@ -318,3 +318,17 @@ export function computeOverallProgramPercent(
 
   return { overallPercent, completedWeeksCount, weeks }
 }
+
+/**
+ * Sequential Cohort Progression Rule:
+ * - Week 1 is always visible/active once cohort starts (week1Monday <= referenceDate).
+ * - Week N (2..8) becomes visible & unlocked ONLY after Week N-1 reaches 100% completion.
+ */
+export function isWeekSequentiallyUnlocked(
+  weekNumber: number,
+  weekSummaries: WeekProgressSummary[]
+): boolean {
+  if (weekNumber <= 1) return true
+  const prevSummary = weekSummaries.find((s) => s.weekNumber === weekNumber - 1)
+  return prevSummary?.percent === 100
+}

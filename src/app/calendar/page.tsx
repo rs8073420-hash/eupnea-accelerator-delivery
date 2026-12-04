@@ -328,7 +328,9 @@ function CalendarContent() {
     }
   }
 
-  const selectedWeekObj = data.weeks.find((w) => w.weekNumber === bookWeekNum) ?? data.weeks[0]
+  const visibleWeeks = data.weeks.filter((w) => w.isUnlocked)
+  const selectedWeekObj =
+    visibleWeeks.find((w) => w.weekNumber === bookWeekNum) ?? visibleWeeks[0] ?? data.weeks[0]
   const weekMonday = selectedWeekObj?.weekStartDate ?? data.participant.startDate
   const allowedTueIso = addDaysIso(weekMonday, 1)
   const allowedWedIso = addDaysIso(weekMonday, 2)
@@ -542,7 +544,7 @@ function CalendarContent() {
                 onChange={(e) => setBookWeekNum(Number(e.target.value))}
                 className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
               >
-                {data.weeks.map((w) => (
+                {visibleWeeks.map((w) => (
                   <option key={w.weekNumber} value={w.weekNumber}>
                     Week {w.weekNumber}: {w.title}
                   </option>

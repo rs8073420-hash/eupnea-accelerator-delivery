@@ -4,7 +4,12 @@ import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { getOrCreateWeekRecord, readDb, updateDb, UPLOADS_DIR } from '@/lib/db'
 import { generateWeekMaterialPdf } from '@/lib/pdf-generator'
-import { addDaysIso, getTodayIso } from '@/lib/progress'
+import {
+  addDaysIso,
+  computeOverallProgramPercent,
+  getTodayIso,
+  isWeekSequentiallyUnlocked,
+} from '@/lib/progress'
 
 export async function GET(
   _request: Request,
@@ -26,10 +31,16 @@ export async function GET(
 
   const weekMonday = addDaysIso(participant.startDate, (weekNumber - 1) * 7)
   const refDate = getTodayIso(db.settings.referenceDateOverride)
-  if (weekMonday > refDate) {
+  const overall = computeOverallProgramPercent(participant, db.weekRecords, refDate)
+  const seqUnlocked = isWeekSequentiallyUnlocked(weekNumber, overall.weeks)
+
+  if (!seqUnlocked || (weekNumber === 1 && weekMonday > refDate)) {
     return NextResponse.json(
       {
-        error: `Week ${weekNumber} materials are locked until Monday ${weekMonday}. Future workshops and mentoring sessions can still be booked in advance.`,
+        error:
+          weekNumber > 1
+            ? `Complete Week ${weekNumber - 1} (100%) to unlock Week ${weekNumber} materials.`
+            : `Week 1 materials are locked until Monday ${weekMonday}.`,
       },
       { status: 403 }
     )

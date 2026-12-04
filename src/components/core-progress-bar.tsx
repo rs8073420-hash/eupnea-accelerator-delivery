@@ -172,9 +172,9 @@ export function CoreProgressBar({
       </div>
 
       {/* Multi-spectrum architectural progress meter */}
-      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-300/60 dark:bg-slate-800/80">
+      <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-300/60 dark:bg-slate-800/80">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-sky-500 via-indigo-500 via-amber-500 to-emerald-500 transition-all duration-500"
+          className="animate-shimmer-bar h-full rounded-full bg-gradient-to-r from-sky-500 via-indigo-500 via-amber-500 to-emerald-500 transition-all duration-700 ease-out"
           style={{ width: `${summary.percent}%` }}
         />
       </div>
@@ -192,7 +192,7 @@ export function CoreProgressBar({
               type="button"
               onClick={() => setSelectedTile(isSelected ? null : tile)}
               title={`${tile.dayGroup} (${formatShortDate(tile.dueDate)}) — ${tile.label}`}
-              className={`group relative flex flex-col items-center justify-center rounded-xl border transition-all cursor-pointer snap-start ${
+              className={`group relative flex flex-col items-center justify-center rounded-xl border transition-all duration-200 hover:-translate-y-0.5 cursor-pointer snap-start ${
                 isDay
                   ? 'shrink-0 min-w-[44px] px-2 py-1.5 md:flex-[0.65] md:min-w-0 md:px-1.5'
                   : compact

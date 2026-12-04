@@ -54,7 +54,8 @@ export function LoginView() {
       />
       <div className="relative z-10 mx-auto grid w-full max-w-5xl gap-8 lg:grid-cols-12 lg:items-stretch">
         {/* Left compact editorial showcase */}
-        <div className="relative overflow-hidden rounded-3xl border border-[#1B2B45] bg-[#0A1628] text-white p-7 sm:p-9 lg:col-span-6 flex flex-col justify-between shadow-lg">
+        <div className="animate-enter relative overflow-hidden rounded-3xl border border-[#1B2B45] bg-[#0A1628] text-white p-7 sm:p-9 lg:col-span-6 flex flex-col justify-between shadow-lg">
+          <div className="animate-shimmer-bar pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-400 via-violet-400 to-emerald-400" />
           <img
             src="/media/hero-mayfair-salon.jpg"
             alt="Eupnea Mayfair studio"
@@ -67,7 +68,7 @@ export function LoginView() {
                 <img
                   src="/media/eupnea-logo.png"
                   alt="Eupnea"
-                  className="size-10 rounded-xl bg-[#EAE1CF] p-1 object-contain shadow-xs"
+                  className="animate-float-slow size-10 rounded-xl bg-[#EAE1CF] p-1 object-contain shadow-xs"
                 />
                 <div>
                   <p className="font-serif text-xl font-bold tracking-tight text-white">EUPNEA</p>

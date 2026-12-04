@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { PortalShell } from '@/components/portal-shell'
 import { usePortal } from '@/components/portal-context'
+import { WeekUnlockCelebration } from '@/components/week-unlock-celebration'
 import { getNextPendingAction } from '@/lib/filters'
 import { addDaysIso, formatFullDate, formatShortDate } from '@/lib/progress'
 
@@ -78,8 +79,11 @@ function OverviewContent() {
   const { data, refresh } = usePortal()
   const [acceptingTerms, setAcceptingTerms] = useState(false)
 
-  const weeksList = useMemo(() => data?.weeks ?? [], [data?.weeks])
-  const nextAction = useMemo(() => getNextPendingAction(weeksList), [weeksList])
+  const visibleWeeks = useMemo(
+    () => (data?.weeks ?? []).filter((w) => w.isUnlocked),
+    [data?.weeks]
+  )
+  const nextAction = useMemo(() => getNextPendingAction(visibleWeeks), [visibleWeeks])
 
   if (!data) return null
 
@@ -113,7 +117,7 @@ function OverviewContent() {
     (b) => b.status === 'Confirmed' || b.status === 'Attended'
   ).length
 
-  const unlockedCount = weeks.filter((w) => w.weekStartDate <= referenceDate).length
+  const unlockedCount = visibleWeeks.length
 
   const handleAcceptTerms = async () => {
     setAcceptingTerms(true)
@@ -131,9 +135,11 @@ function OverviewContent() {
 
   return (
     <div className="space-y-7">
+      <WeekUnlockCelebration participantId={participant.id} weeks={weeks} />
+
       {/* Executive Editorial Hero */}
-      <section className="relative overflow-hidden rounded-3xl border border-sky-500/25 bg-card shadow-lg">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 via-indigo-500 via-amber-400 to-emerald-500" />
+      <section className="animate-enter relative overflow-hidden rounded-3xl border border-sky-500/25 bg-card shadow-lg">
+        <div className="animate-shimmer-bar pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 via-indigo-500 via-amber-400 to-emerald-500" />
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div className="p-6 sm:p-8 lg:col-span-7 flex flex-col justify-between space-y-5">
             <div className="space-y-3">
@@ -157,9 +163,9 @@ function OverviewContent() {
 
             {/* Crisp Visual Highlights Row */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="rounded-2xl border border-sky-500/30 bg-sky-500/10 p-3">
+              <div className="animate-enter stagger-1 card-hover rounded-2xl border border-sky-500/30 bg-sky-500/10 p-3">
                 <div className="flex items-center gap-2">
-                  <span className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 text-white">
+                  <span className="animate-float-slow flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 text-white">
                     <Sparkles className="size-3.5" />
                   </span>
                   <span className="font-mono text-base font-bold text-foreground tabular-nums">
@@ -169,7 +175,7 @@ function OverviewContent() {
                 <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">Core Progress</p>
               </div>
 
-              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+              <div className="animate-enter stagger-2 card-hover rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3">
                 <div className="flex items-center gap-2">
                   <span className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white">
                     <Layers className="size-3.5" />
@@ -178,10 +184,10 @@ function OverviewContent() {
                     {unlockedCount}/8
                   </span>
                 </div>
-                <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">Weeks Open</p>
+                <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">Weeks Unlocked</p>
               </div>
 
-              <div className="rounded-2xl border border-violet-500/30 bg-violet-500/10 p-3">
+              <div className="animate-enter stagger-3 card-hover rounded-2xl border border-violet-500/30 bg-violet-500/10 p-3">
                 <div className="flex items-center gap-2">
                   <span className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white">
                     <CalendarDays className="size-3.5" />
@@ -193,7 +199,7 @@ function OverviewContent() {
                 <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">Booked Sessions</p>
               </div>
 
-              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3">
+              <div className="animate-enter stagger-4 card-hover rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3">
                 <div className="flex items-center gap-2">
                   <span className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-white">
                     <Award className="size-3.5" />
@@ -333,19 +339,21 @@ function OverviewContent() {
         </div>
       </section>
 
-      {/* Program Weeks 1 to 8 */}
+      {/* Active Unlocked Week(s) — Progressive Unlock */}
       <section className="space-y-4">
-        <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-xs flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 via-violet-500 via-amber-500 to-emerald-500" />
+        <div className="animate-enter stagger-2 relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-xs flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="animate-shimmer-bar pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 via-violet-500 via-amber-500 to-emerald-500" />
           <div>
             <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-300">
-              8-Week Curriculum
+              {unlockedCount < 8 ? `Active Stage · ${unlockedCount} of 8 Unlocked` : 'All 8 Stages Unlocked'}
             </p>
             <h2 className="font-serif text-2xl font-bold text-foreground sm:text-3xl">
-              Program Weeks 1–8
+              {unlockedCount === 1 ? 'Program Week 1' : `Program Weeks 1–${unlockedCount}`}
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Materials unlock each Monday · Future mentoring &amp; workshops bookable now
+              {unlockedCount < 8
+                ? `Complete Week ${unlockedCount} (100%) to unlock Week ${unlockedCount + 1} automatically.`
+                : 'Complete all weekly milestones to qualify for your Certificate.'}
             </p>
           </div>
 
@@ -363,66 +371,61 @@ function OverviewContent() {
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="size-4" />
-              All Complete
+              All Unlocked Weeks Complete
             </span>
           )}
         </div>
 
         <div className="space-y-3">
-          {weeks.map((week, idx) => {
-            const isUnlocked = week.weekStartDate <= referenceDate
+          {visibleWeeks.map((week, idx) => {
             const theme = WEEK_ACCENTS[idx % WEEK_ACCENTS.length]
             const fridayDate = addDaysIso(week.weekStartDate, 4)
             const mentoringBooked = Boolean(week.record?.bmBookedAt)
             const workshopBooked = Boolean(week.record?.bwBookedAt)
+            const isFreshlyUnlocked = week.weekNumber > 1 && week.progress.percent === 0
 
             return (
               <article
                 key={week.weekNumber}
-                className={`card-hover relative overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-xs ${theme.borderHover}`}
+                className={`${isFreshlyUnlocked ? 'animate-unlock-card border-emerald-400/65' : 'animate-enter border-border'} card-hover relative overflow-hidden rounded-2xl border bg-card p-4 sm:p-5 shadow-xs ${theme.borderHover}`}
+                style={{ animationDelay: isFreshlyUnlocked ? '0ms' : `${Math.min(idx, 5) * 80}ms` }}
               >
-                <div className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${theme.stripe}`} />
+                <div className={`${isFreshlyUnlocked ? 'animate-shimmer-bar' : ''} pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${theme.stripe}`} />
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-start gap-3.5 min-w-0">
                     {/* Jewel Medallion Week Number */}
                     <div
-                      className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${theme.num} font-mono text-sm font-extrabold text-white shadow-md`}
+                      className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${theme.num} font-mono text-sm font-extrabold text-white shadow-md ${isFreshlyUnlocked ? 'animate-float-slow' : ''}`}
                     >
                       0{week.weekNumber}
                     </div>
 
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        {isUnlocked ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
-                            <CheckCircle2 className="size-3" />
-                            Unlocked
+                        {isFreshlyUnlocked ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-emerald-500 to-sky-500 px-2.5 py-0.5 text-[10.5px] font-bold text-white shadow-xs">
+                            <Sparkles className="size-3" />
+                            Newly Unlocked
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/35 px-2.5 py-0.5 text-[10.5px] font-bold text-amber-800 dark:text-amber-300">
-                            <Lock className="size-3" />
-                            Locked · Unlocks Mon {formatShortDate(week.weekStartDate).replace(/^[A-Za-z]+\s/, '')}
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                            <CheckCircle2 className="size-3" />
+                            {week.progress.percent === 100 ? 'Completed' : 'Active'}
                           </span>
                         )}
-                        {isUnlocked && (
-                          <span className={`rounded-full border px-2 py-0.5 font-mono text-[10.5px] font-bold ${theme.badge}`}>
-                            {week.progress.percent}% ({week.progress.completedCoreCount}/{week.progress.totalCoreCount})
-                          </span>
-                        )}
+                        <span className={`rounded-full border px-2 py-0.5 font-mono text-[10.5px] font-bold ${theme.badge}`}>
+                          {week.progress.percent}% ({week.progress.completedCoreCount}/{week.progress.totalCoreCount})
+                        </span>
                       </div>
 
                       <h3 className="font-serif text-lg sm:text-xl font-bold text-foreground truncate">
-                        {isUnlocked ? (
-                          <Link
-                            href={`/weeks/${week.weekNumber}`}
-                            className="hover:text-primary transition-colors"
-                          >
-                            {week.title}
-                          </Link>
-                        ) : (
-                          <span>{week.title}</span>
-                        )}
+                        <Link
+                          href={`/weeks/${week.weekNumber}`}
+                          className="hover:text-primary transition-colors"
+                        >
+                          {week.title}
+                        </Link>
                       </h3>
                     </div>
                   </div>
@@ -456,19 +459,17 @@ function OverviewContent() {
                       href={`/weeks/${week.weekNumber}`}
                       className={`rounded-xl bg-gradient-to-r ${theme.num} px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:opacity-95 transition-opacity`}
                     >
-                      {isUnlocked ? 'Open →' : 'Book →'}
+                      Open →
                     </Link>
                   </div>
                 </div>
 
-                {isUnlocked && (
-                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-300/60 dark:bg-slate-800/80">
-                    <div
-                      className={`h-full rounded-full bg-gradient-to-r ${theme.stripe} transition-all duration-500`}
-                      style={{ width: `${week.progress.percent}%` }}
-                    />
-                  </div>
-                )}
+                <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-300/60 dark:bg-slate-800/80">
+                  <div
+                    className={`animate-shimmer-bar h-full rounded-full bg-gradient-to-r ${theme.stripe} transition-all duration-700 ease-out`}
+                    style={{ width: `${week.progress.percent}%` }}
+                  />
+                </div>
               </article>
             )
           })}
@@ -476,7 +477,7 @@ function OverviewContent() {
       </section>
 
       {/* Bottom Dashboard Showcase */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <section className="animate-enter stagger-3 grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="card-hover min-w-0 overflow-hidden rounded-2xl border border-sky-500/30 bg-card lg:col-span-6 flex flex-col justify-between shadow-xs">
           <div>
             <div className="relative h-32 overflow-hidden border-b border-border">

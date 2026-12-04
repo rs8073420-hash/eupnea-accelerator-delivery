@@ -21,6 +21,7 @@ export interface WeekWithProgress extends ProgramWeek {
   record: ParticipantWeekRecord | null
   progress: WeekProgressSummary
   weekStartDate: string
+  isUnlocked: boolean
 }
 
 export interface ResolvedCalendarEvent extends CalendarEvent {

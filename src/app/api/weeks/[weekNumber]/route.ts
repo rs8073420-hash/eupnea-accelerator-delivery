@@ -3,7 +3,12 @@ import path from 'node:path'
 import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { getOrCreateWeekRecord, readDb, updateDb, UPLOADS_DIR } from '@/lib/db'
-import { addDaysIso, getTodayIso } from '@/lib/progress'
+import {
+  addDaysIso,
+  computeOverallProgramPercent,
+  getTodayIso,
+  isWeekSequentiallyUnlocked,
+} from '@/lib/progress'
 
 export async function POST(
   request: Request,
@@ -23,7 +28,10 @@ export async function POST(
   const snapshot = readDb()
   const weekMonday = addDaysIso(participant.startDate, (weekNumber - 1) * 7)
   const refDate = getTodayIso(snapshot.settings.referenceDateOverride)
-  const isLockedFutureWeek = weekMonday > refDate
+  const overall = computeOverallProgramPercent(participant, snapshot.weekRecords, refDate)
+  const isLockedFutureWeek =
+    !isWeekSequentiallyUnlocked(weekNumber, overall.weeks) ||
+    (weekNumber === 1 && weekMonday > refDate)
 
   const contentType = request.headers.get('content-type') || ''
   const now = new Date().toISOString()

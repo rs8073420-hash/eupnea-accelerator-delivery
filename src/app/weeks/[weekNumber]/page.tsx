@@ -22,6 +22,7 @@ import {
 import { PortalShell } from '@/components/portal-shell'
 import { usePortal } from '@/components/portal-context'
 import { CoreProgressBar } from '@/components/core-progress-bar'
+import { WeekUnlockCelebration } from '@/components/week-unlock-celebration'
 import { addDaysIso, formatFullDate, formatShortDate } from '@/lib/progress'
 
 function WeekDetailContent() {
@@ -292,10 +293,55 @@ function WeekDetailContent() {
     }
   }
 
-  const isLockedFutureWeek = week.weekStartDate > data.referenceDate
+  const isSequentialLocked = !week.isUnlocked
+  const isLockedFutureWeek = week.weekNumber === 1 && week.weekStartDate > data.referenceDate
+  const nextWeekObj = data.weeks.find((w) => w.weekNumber === week.weekNumber + 1)
+  const canJumpNext = Boolean(nextWeekObj?.isUnlocked)
+  const isFreshlyUnlocked = week.weekNumber > 1 && week.isUnlocked && week.progress.percent === 0
+
+  if (isSequentialLocked) {
+    const highestOpen =
+      data.weeks.filter((w) => w.isUnlocked).slice(-1)[0]?.weekNumber ?? 1
+    return (
+      <div className="animate-enter mx-auto max-w-2xl rounded-3xl border border-amber-500/40 bg-card p-8 sm:p-10 text-center space-y-5 shadow-lg">
+        <span className="mx-auto inline-flex size-14 items-center justify-center rounded-2xl bg-amber-500/15 border border-amber-500/35 text-amber-500 animate-float-slow">
+          <Lock className="size-7" />
+        </span>
+        <div className="space-y-2">
+          <span className="inline-block rounded-full bg-amber-500/15 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-300">
+            Stage {week.weekNumber} Locked
+          </span>
+          <h1 className="font-serif text-3xl font-bold text-foreground">
+            Complete Week {week.weekNumber - 1} to Unlock Week {week.weekNumber}
+          </h1>
+          <p className="text-sm text-muted-foreground max-w-md mx-auto">
+            Each stage unlocks automatically once your previous week reaches <strong>100% progress</strong>.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <Link
+            href={`/weeks/${highestOpen}`}
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-md hover:opacity-95"
+          >
+            <ArrowLeft className="size-3.5" />
+            Go to Active Week {highestOpen}
+          </Link>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-xs font-bold text-foreground hover:bg-muted"
+          >
+            Program Overview
+          </Link>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-7">
+      <WeekUnlockCelebration participantId={data.participant.id} weeks={data.weeks} />
+
       {/* Top Breadcrumb & Week Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
@@ -315,10 +361,10 @@ function WeekDetailContent() {
               ← Week {week.weekNumber - 1}
             </Link>
           )}
-          {week.weekNumber < 8 && (
+          {canJumpNext && (
             <Link
               href={`/weeks/${week.weekNumber + 1}`}
-              className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
+              className="rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25"
             >
               Week {week.weekNumber + 1} →
             </Link>
@@ -327,7 +373,10 @@ function WeekDetailContent() {
       </div>
 
       {/* Bespoke Editorial Week Hero with Strategy Desk Photography */}
-      <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+      <section className={`${isFreshlyUnlocked ? 'animate-unlock-card border-emerald-400/60' : 'animate-enter border-border'} relative overflow-hidden rounded-3xl border bg-card shadow-sm`}>
+        {isFreshlyUnlocked && (
+          <div className="animate-shimmer-bar pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400 via-sky-400 to-amber-400" />
+        )}
         <div className="grid grid-cols-1 lg:grid-cols-12">
           <div className="p-6 sm:p-8 lg:col-span-8 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -337,6 +386,12 @@ function WeekDetailContent() {
               <span className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
                 Unlocks Monday {formatFullDate(week.weekStartDate)}
               </span>
+              {isFreshlyUnlocked && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-emerald-500 to-sky-500 px-3 py-1 text-[11px] font-bold text-white shadow-xs">
+                  <Sparkles className="size-3" />
+                  Newly Unlocked Stage
+                </span>
+              )}
               {isLockedFutureWeek && (
                 <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
                   Future Week Locked Until Monday
