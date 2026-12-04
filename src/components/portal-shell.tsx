@@ -12,6 +12,7 @@ import {
   ClipboardCheck,
   Compass,
   LayoutDashboard,
+  Lock,
   LogOut,
   Menu,
   MessageSquareHeart,
@@ -133,6 +134,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           {weeks.map((w, idx) => {
             const href = `/weeks/${w.weekNumber}`
             const active = pathname === href
+            const isLocked = w.weekStartDate > referenceDate
             const dotColors = [
               'bg-sky-400',
               'bg-indigo-400',
@@ -151,16 +153,26 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 className={`flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-xs transition-colors ${
                   active
                     ? 'bg-primary/14 font-bold text-primary'
-                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                    : isLocked
+                      ? 'text-muted-foreground/75 hover:bg-muted/60 hover:text-foreground'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
               >
                 <span className="flex items-center gap-2 truncate">
-                  <span className={`size-2 shrink-0 rounded-full ${dotColors[idx % dotColors.length]}`} />
+                  {isLocked ? (
+                    <Lock className="size-3 shrink-0 text-amber-500" />
+                  ) : (
+                    <span className={`size-2 shrink-0 rounded-full ${dotColors[idx % dotColors.length]}`} />
+                  )}
                   <span className="truncate">
                     W{w.weekNumber}: {w.consultingPillar}
                   </span>
                 </span>
-                {w.progress.percent === 100 ? (
+                {isLocked ? (
+                  <span className="font-mono text-[10px] text-amber-600 dark:text-amber-300 shrink-0">
+                    {formatShortDate(w.weekStartDate).replace(/^[A-Za-z]+\s/, '')}
+                  </span>
+                ) : w.progress.percent === 100 ? (
                   <CheckCircle2 className="size-3.5 shrink-0 text-teal" />
                 ) : (
                   <span className="font-mono text-[10px] font-semibold">

@@ -26,7 +26,7 @@ export async function GET(
 
   const weekMonday = addDaysIso(participant.startDate, (weekNumber - 1) * 7)
   const refDate = getTodayIso(db.settings.referenceDateOverride)
-  if (participant.role !== 'admin' && weekMonday > refDate) {
+  if (weekMonday > refDate) {
     return NextResponse.json(
       {
         error: `Week ${weekNumber} materials are locked until Monday ${weekMonday}. Future workshops and mentoring sessions can still be booked in advance.`,

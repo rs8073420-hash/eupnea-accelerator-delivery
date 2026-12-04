@@ -402,7 +402,7 @@ function OverviewContent() {
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/35 px-2.5 py-0.5 text-[10.5px] font-bold text-amber-800 dark:text-amber-300">
                             <Lock className="size-3" />
-                            Mon {formatShortDate(week.weekStartDate).replace(/^[A-Za-z]+\s/, '')}
+                            Locked · Unlocks Mon {formatShortDate(week.weekStartDate).replace(/^[A-Za-z]+\s/, '')}
                           </span>
                         )}
                         {isUnlocked && (
@@ -413,12 +413,16 @@ function OverviewContent() {
                       </div>
 
                       <h3 className="font-serif text-lg sm:text-xl font-bold text-foreground truncate">
-                        <Link
-                          href={`/weeks/${week.weekNumber}`}
-                          className="hover:text-primary transition-colors"
-                        >
-                          {week.title}
-                        </Link>
+                        {isUnlocked ? (
+                          <Link
+                            href={`/weeks/${week.weekNumber}`}
+                            className="hover:text-primary transition-colors"
+                          >
+                            {week.title}
+                          </Link>
+                        ) : (
+                          <span>{week.title}</span>
+                        )}
                       </h3>
                     </div>
                   </div>

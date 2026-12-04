@@ -3,7 +3,7 @@ import path from 'node:path'
 import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { getOrCreateWeekRecord, readDb, updateDb, UPLOADS_DIR } from '@/lib/db'
-import { addDaysIso } from '@/lib/progress'
+import { addDaysIso, getTodayIso } from '@/lib/progress'
 
 export async function POST(
   request: Request,
@@ -20,11 +20,22 @@ export async function POST(
     return NextResponse.json({ error: 'Invalid program week' }, { status: 400 })
   }
 
+  const snapshot = readDb()
+  const weekMonday = addDaysIso(participant.startDate, (weekNumber - 1) * 7)
+  const refDate = getTodayIso(snapshot.settings.referenceDateOverride)
+  const isLockedFutureWeek = weekMonday > refDate
+
   const contentType = request.headers.get('content-type') || ''
   const now = new Date().toISOString()
 
   // Handle multipart file upload for Weekly Assignment (SA)
   if (contentType.includes('multipart/form-data')) {
+    if (isLockedFutureWeek) {
+      return NextResponse.json(
+        { error: `Week ${weekNumber} assignments unlock on Monday ${weekMonday}.` },
+        { status: 403 }
+      )
+    }
     const formData = await request.formData()
     const title = String(formData.get('title') || `Week ${weekNumber} Assignment`).trim()
     const notes = String(formData.get('notes') || '').trim()
@@ -77,6 +88,12 @@ export async function POST(
   const action = String(body.action || '')
 
   if (action === 'submit_questionnaire') {
+    if (isLockedFutureWeek) {
+      return NextResponse.json(
+        { error: `Week ${weekNumber} questionnaire unlocks on Monday ${weekMonday}.` },
+        { status: 403 }
+      )
+    }
     const answers = (body.answers ?? {}) as Record<string, string | number>
     const numericScores = Object.values(answers).filter((v): v is number => typeof v === 'number')
     const averageFamiliarity = numericScores.length
@@ -225,6 +242,12 @@ export async function POST(
   }
 
   if (action === 'submit_feedback') {
+    if (isLockedFutureWeek) {
+      return NextResponse.json(
+        { error: `Week ${weekNumber} feedback unlocks on Monday ${weekMonday}.` },
+        { status: 403 }
+      )
+    }
     const materialRating = Number(body.materialRating || 5)
     const sessionRating = Number(body.sessionRating || 5)
     const clarityRating = Number(body.clarityRating || 5)

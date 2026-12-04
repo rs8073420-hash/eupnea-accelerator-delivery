@@ -25,11 +25,37 @@ export async function GET() {
       db.weekRecords.find(
         (r) => r.participantId === participant.id && r.weekNumber === week.weekNumber
       ) ?? null
+    const weekStartDate = addDaysIso(participant.startDate, (week.weekNumber - 1) * 7)
+    const isWeekUnlocked = weekStartDate <= referenceDate
+
+    const scopedWeek = isWeekUnlocked
+      ? week
+      : {
+          ...week,
+          briefDescription: `Week ${week.weekNumber} materials and tasks unlock on Monday ${weekStartDate}. Advance session bookings remain open.`,
+          learningOutcomes: [],
+          downloads: week.downloads.map((d) => ({
+            ...d,
+            description: `Locked until Monday ${weekStartDate}`,
+          })),
+          questionnaire: [],
+          assignment: {
+            ...week.assignment,
+            brief: `Assignment instructions unlock on Monday ${weekStartDate}.`,
+            deliverables: [],
+          },
+          workshop: {
+            ...week.workshop,
+            summary: `Advance seat booking is open for scheduled Friday slots. Full workshop brief and room link unlock on Monday ${weekStartDate}.`,
+            joinLink: '',
+          },
+        }
+
     return {
-      ...week,
+      ...scopedWeek,
       record,
       progress: overall.weeks[idx],
-      weekStartDate: addDaysIso(participant.startDate, (week.weekNumber - 1) * 7),
+      weekStartDate,
     }
   })
 
@@ -139,6 +165,7 @@ export async function GET() {
           weekSummaries: founderProgress.weeks,
         }
       }),
+      weeksCatalog: db.weeks,
       allWeekRecords: db.weekRecords,
       allBookings: db.bookings,
       allDirectMessages: db.directMessages,

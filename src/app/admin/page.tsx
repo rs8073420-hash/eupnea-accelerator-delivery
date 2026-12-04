@@ -150,7 +150,10 @@ function AdminContent() {
     setWsLink(data.settings.workshopBookingLink || '')
     setMtLink(data.settings.mentoringBookingLink || '')
   }, [data?.settings])
-  const weeksCatalog = useMemo(() => data?.weeks ?? [], [data?.weeks])
+  const weeksCatalog = useMemo(
+    () => data?.adminData?.weeksCatalog ?? data?.weeks ?? [],
+    [data?.adminData?.weeksCatalog, data?.weeks]
+  )
 
   const surveyFounderIds = useMemo(
     () => new Set(allSurveysMemo.map((s) => s.participantId)),
@@ -383,14 +386,13 @@ function AdminContent() {
   }, [data?.settings.referenceDateOverride])
 
   useEffect(() => {
-    if (!data) return
-    const wk = data.weeks.find((w) => w.weekNumber === editWeekNum)
+    const wk = weeksCatalog.find((w) => w.weekNumber === editWeekNum)
     if (!wk) return
     setEditTitle(wk.title)
     setEditDesc(wk.briefDescription)
     setEditAssignTitle(wk.assignment.title)
     setEditAssignBrief(wk.assignment.brief)
-  }, [editWeekNum, data?.weeks])
+  }, [editWeekNum, weeksCatalog])
 
   useEffect(() => {
     if (!data?.adminData || !reviewFounderId) return
@@ -1339,7 +1341,7 @@ function AdminContent() {
                   onChange={(e) => setReviewWeek(Number(e.target.value))}
                   className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-sm"
                 >
-                  {data.weeks.map((w) => (
+                  {weeksCatalog.map((w) => (
                     <option key={w.weekNumber} value={w.weekNumber}>
                       Week {w.weekNumber}: {w.title}
                     </option>
@@ -1517,7 +1519,7 @@ function AdminContent() {
                   onChange={(e) => setEditWeekNum(Number(e.target.value))}
                   className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-bold"
                 >
-                  {data.weeks.map((w) => (
+                  {weeksCatalog.map((w) => (
                     <option key={w.weekNumber} value={w.weekNumber}>
                       Week {w.weekNumber}
                     </option>

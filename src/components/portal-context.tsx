@@ -76,6 +76,7 @@ export interface PortalState {
   guestSpeakers: GuestSpeakerAnnouncement[]
   adminData?: {
     founders: AdminFounderOverview[]
+    weeksCatalog: ProgramWeek[]
     allWeekRecords: ParticipantWeekRecord[]
     allBookings: ParticipantBooking[]
     allDirectMessages: DirectMessage[]

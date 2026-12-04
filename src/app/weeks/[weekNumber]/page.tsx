@@ -13,6 +13,7 @@ import {
   Download,
   ExternalLink,
   FileUp,
+  Lock,
   MessageCircle,
   Sparkles,
   Star,
@@ -291,8 +292,7 @@ function WeekDetailContent() {
     }
   }
 
-  const isLockedFutureWeek =
-    data.participant.role !== 'admin' && week.weekStartDate > data.referenceDate
+  const isLockedFutureWeek = week.weekStartDate > data.referenceDate
 
   return (
     <div className="space-y-7">
@@ -387,9 +387,11 @@ function WeekDetailContent() {
           </div>
         </div>
 
-        <div className="border-t border-border px-6 py-5 sm:px-8">
-          <CoreProgressBar summary={week.progress} />
-        </div>
+        {!isLockedFutureWeek && (
+          <div className="border-t border-border px-6 py-5 sm:px-8">
+            <CoreProgressBar summary={week.progress} />
+          </div>
+        )}
 
         {!isLockedFutureWeek && (
           <div className="flex gap-2 overflow-x-auto border-t border-border/70 px-4 py-3.5 sm:flex-wrap sm:overflow-visible sm:px-8 sm:py-4">
@@ -415,13 +417,25 @@ function WeekDetailContent() {
       </section>
 
       {isLockedFutureWeek ? (
-        <section className="rounded-2xl border border-amber-500/40 bg-amber-500/12 p-5 text-sm text-amber-950 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
-          <p className="font-serif text-base sm:text-lg font-bold">
-            Week {week.weekNumber} Unlocks Mon {formatFullDate(week.weekStartDate)}
-          </p>
-          <span className="text-xs font-medium">
-            Advance mentoring &amp; Friday workshop booking open below.
-          </span>
+        <section className="rounded-2xl border border-amber-500/40 bg-amber-500/12 p-5 text-sm text-amber-950 dark:text-amber-200 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-2 font-serif text-base sm:text-lg font-bold">
+              <Lock className="size-4 text-amber-500 shrink-0" />
+              Week {week.weekNumber} Materials Locked Until Mon {formatFullDate(week.weekStartDate)}
+            </p>
+            <span className="text-xs font-medium">
+              Advance mentoring &amp; Friday workshop booking open below.
+            </span>
+          </div>
+          {data.participant.role === 'admin' && (
+            <p className="text-xs text-amber-800 dark:text-amber-300/90">
+              Delivery Team view mirrors participant Monday-unlock rules. To upload future materials or simulate future Mondays, open{' '}
+              <Link href="/admin" className="font-bold underline">
+                Delivery Team Console
+              </Link>
+              .
+            </p>
+          )}
         </section>
       ) : (
         <>
@@ -870,16 +884,18 @@ function WeekDetailContent() {
                 : `Confirm Friday ${formatShortDate(addDaysIso(week.weekStartDate, 4))} Seat`}
             </button>
 
-            <a
-              href={week.workshop.joinLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 py-2 text-xs font-bold text-foreground hover:bg-muted"
-            >
-              <Video className="size-3.5 text-primary" />
-              Workshop Room Link
-              <ExternalLink className="size-3" />
-            </a>
+            {!isLockedFutureWeek && week.workshop.joinLink && (
+              <a
+                href={week.workshop.joinLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3.5 py-2 text-xs font-bold text-foreground hover:bg-muted"
+              >
+                <Video className="size-3.5 text-primary" />
+                Workshop Room Link
+                <ExternalLink className="size-3" />
+              </a>
+            )}
           </div>
           {record?.bwBookedAt && !record?.wAttended && (
             <p className="text-[11px] text-muted-foreground">
@@ -901,7 +917,7 @@ function WeekDetailContent() {
             </span>
             <h2 className="font-serif text-2xl font-bold text-foreground">Downloads</h2>
           </div>
-          {data.participant.role !== 'admin' && week.weekStartDate > data.referenceDate ? (
+          {week.weekStartDate > data.referenceDate ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
               Unlocks Monday {formatShortDate(week.weekStartDate)}
             </span>
@@ -913,7 +929,7 @@ function WeekDetailContent() {
           ) : null}
         </div>
 
-        {data.participant.role !== 'admin' && week.weekStartDate > data.referenceDate && (
+        {week.weekStartDate > data.referenceDate && (
           <div className="rounded-xl border border-amber-300/80 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/25 px-4 py-3 text-xs text-amber-950 dark:text-amber-200">
             <strong>Future Week Materials Locked:</strong> Week {week.weekNumber} materials unlock automatically on{' '}
             <strong>Monday {formatFullDate(week.weekStartDate)}</strong>. You can still book Week {week.weekNumber} mentoring sessions (Tue–Thu) and Friday Workshop seats in advance above.
@@ -923,7 +939,7 @@ function WeekDetailContent() {
         <div className="grid gap-3 md:grid-cols-3">
           {week.downloads.map((item) => {
             const downloaded = record?.downloadedMaterialIds.includes(item.id)
-            const locked = data.participant.role !== 'admin' && week.weekStartDate > data.referenceDate
+            const locked = week.weekStartDate > data.referenceDate
             return (
               <div
                 key={item.id}
