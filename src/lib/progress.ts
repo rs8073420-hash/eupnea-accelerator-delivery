@@ -2,11 +2,13 @@ import type {
   Participant,
   ParticipantWeekRecord,
   ProgressTile,
+  RolloutLockMode,
   WeekProgressSummary,
   WeekScheduleOverride,
 } from './types'
 
 export const DEFAULT_COHORT_START_ISO = '2026-12-07'
+export const DEFAULT_ROLLOUT_LOCK_ISO = '2026-12-07'
 
 /**
  * Adds `days` to an ISO YYYY-MM-DD string in UTC to avoid DST shifts.
@@ -22,8 +24,7 @@ export function getTodayIso(referenceDateOverride?: string | null): string {
   if (referenceDateOverride && /^\d{4}-\d{2}-\d{2}$/.test(referenceDateOverride)) {
     return referenceDateOverride
   }
-  const sysIso = new Date().toISOString().slice(0, 10)
-  return sysIso < DEFAULT_COHORT_START_ISO ? DEFAULT_COHORT_START_ISO : sysIso
+  return new Date().toISOString().slice(0, 10)
 }
 
 /**
@@ -431,13 +432,36 @@ export function computeOverallProgramPercent(
 }
 
 /**
+ * Determines whether all 8 weeks are currently open for pre-rollout review/setup:
+ * - 'open_all': keeps all 8 weeks open manually
+ * - 'lock_schedule': enforces weekly Monday locks immediately
+ * - 'auto' (default): keeps all 8 weeks available BEFORE Monday rollout (2026-12-07),
+ *   and automatically enforces progressive Monday locking ON & AFTER Monday 2026-12-07.
+ */
+export function isPreRolloutOpenAll(
+  referenceDateIso: string,
+  settings?: { rolloutLockDate?: string | null; rolloutMode?: RolloutLockMode }
+): boolean {
+  const mode = settings?.rolloutMode ?? 'auto'
+  if (mode === 'open_all') return true
+  if (mode === 'lock_schedule') return false
+  const rolloutIso = settings?.rolloutLockDate || DEFAULT_ROLLOUT_LOCK_ISO
+  return referenceDateIso < rolloutIso
+}
+
+/**
  * Calendar Monday Unlock Rule (Consideration 6):
- * Every week unlocks automatically on its scheduled Monday (weekStartDate <= referenceDateIso)
- * even if a participant has not completed the previous week.
+ * - Pre-rollout (before rollout Monday): all 8 weeks remain open for setup & review.
+ * - From rollout Monday onwards: every week unlocks automatically on its scheduled Monday
+ *   (weekStartDate <= referenceDateIso) even if prior weeks are unfinished.
  */
 export function isWeekUnlockedBySchedule(
   weekStartDate: string,
-  referenceDateIso: string
+  referenceDateIso: string,
+  settings?: { rolloutLockDate?: string | null; rolloutMode?: RolloutLockMode }
 ): boolean {
+  if (isPreRolloutOpenAll(referenceDateIso, settings)) {
+    return true
+  }
   return weekStartDate <= referenceDateIso
 }

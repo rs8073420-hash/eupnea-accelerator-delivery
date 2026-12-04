@@ -702,6 +702,19 @@ function AdminContent() {
     await refresh()
   }
 
+  const handleSetRolloutMode = async (mode: 'auto' | 'open_all' | 'lock_schedule') => {
+    await fetch('/api/admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'set_rollout_mode',
+        rolloutMode: mode,
+        rolloutLockDate: data?.settings.rolloutLockDate || '2026-12-07',
+      }),
+    })
+    await refresh()
+  }
+
   const handleSendAdminDm = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!dmReplyBody.trim() || !dmReplyTarget) return
@@ -775,16 +788,54 @@ function AdminContent() {
           })}
         </div>
 
-        {/* Review Testing Date Simulator */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface-stone/60 px-4 py-3 text-xs">
-          <div>
-            <span className="font-bold text-foreground">Cohort Date Simulation (For Daily Design &amp; Rollout Testing): </span>
-            <span className="text-muted-foreground">
-              Currently evaluating Day (<code className="font-mono font-bold text-foreground">D</code>) tiles against{' '}
-              <strong className="whitespace-nowrap font-mono text-primary">{data.referenceDate}</strong>.
-            </span>
+        {/* Review Testing Date Simulator & Rollout Lock Control */}
+        <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface-stone/60 px-4 py-3 text-xs lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-1">
+            <div>
+              <span className="font-bold text-foreground">Rollout Schedule &amp; Date Control: </span>
+              <span className="text-muted-foreground">
+                Active Date:{' '}
+                <strong className="whitespace-nowrap font-mono text-primary">{data.referenceDate}</strong>
+                {' · '}
+                {data.isPreRollout ? (
+                  <strong className="text-emerald-700 dark:text-emerald-300">
+                    All 8 Weeks Open Today (Monday Lock starts {data.settings.rolloutLockDate || '2026-12-07'})
+                  </strong>
+                ) : (
+                  <strong className="text-amber-700 dark:text-amber-300">
+                    Monday Rollout Lock Active
+                  </strong>
+                )}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-semibold text-muted-foreground">Week Access Mode:</span>
+              {(
+                [
+                  { id: 'auto', label: 'Auto (Open Today → Lock Mon 7 Dec)' },
+                  { id: 'open_all', label: 'All 8 Weeks Open' },
+                  { id: 'lock_schedule', label: 'Lock Future Weeks Now' },
+                ] as const
+              ).map((m) => {
+                const activeMode = (data.settings.rolloutMode || 'auto') === m.id
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => void handleSetRolloutMode(m.id)}
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                      activeMode
+                        ? 'bg-teal text-white'
+                        : 'border border-border bg-card text-foreground hover:bg-muted'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                )
+              })}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <input
               type="date"
               value={simDate}
@@ -793,8 +844,8 @@ function AdminContent() {
             />
             <button
               type="button"
-              onClick={() => void handleSetSimDate(simDate || '2026-12-10')}
-              className="rounded-lg bg-primary px-3 py-1 font-bold text-primary-foreground"
+              onClick={() => void handleSetSimDate(simDate || '2026-12-07')}
+              className="rounded-lg bg-primary px-3 py-1 font-bold text-primary-foreground cursor-pointer"
             >
               Apply Test Date
             </button>
@@ -802,7 +853,7 @@ function AdminContent() {
               <button
                 type="button"
                 onClick={() => void handleSetSimDate(null)}
-                className="rounded-lg border border-border bg-card px-3 py-1 font-semibold"
+                className="rounded-lg border border-border bg-card px-3 py-1 font-semibold cursor-pointer"
               >
                 Reset to Live Today
               </button>

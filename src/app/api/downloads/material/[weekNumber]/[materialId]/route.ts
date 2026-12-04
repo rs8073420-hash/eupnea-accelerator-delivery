@@ -30,7 +30,7 @@ export async function GET(
 
   const sched = getWeekScheduleDates(participant, weekNumber)
   const refDate = getTodayIso(db.settings.referenceDateOverride)
-  if (!isWeekUnlockedBySchedule(sched.weekStartDate, refDate)) {
+  if (!isWeekUnlockedBySchedule(sched.weekStartDate, refDate, db.settings)) {
     return NextResponse.json(
       {
         error: `Week ${weekNumber} materials are locked until Monday ${sched.weekStartDate}. Advance session bookings remain open.`,

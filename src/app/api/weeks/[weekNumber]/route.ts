@@ -28,7 +28,7 @@ export async function POST(
   const sched = getWeekScheduleDates(participant, weekNumber)
   const weekMonday = sched.weekStartDate
   const refDate = getTodayIso(snapshot.settings.referenceDateOverride)
-  const isLockedFutureWeek = !isWeekUnlockedBySchedule(weekMonday, refDate)
+  const isLockedFutureWeek = !isWeekUnlockedBySchedule(weekMonday, refDate, snapshot.settings)
 
   const contentType = request.headers.get('content-type') || ''
   const now = new Date().toISOString()

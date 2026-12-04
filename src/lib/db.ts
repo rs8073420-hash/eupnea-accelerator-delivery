@@ -26,6 +26,12 @@ export function readDb(): AcceleratorDatabase {
   try {
     const raw = fs.readFileSync(DB_PATH, 'utf-8')
     const parsed = JSON.parse(raw) as AcceleratorDatabase
+    if (!parsed.settings.rolloutLockDate) {
+      parsed.settings.rolloutLockDate = '2026-12-07'
+    }
+    if (!parsed.settings.rolloutMode) {
+      parsed.settings.rolloutMode = 'auto'
+    }
     if (!parsed.settings.workshopBookingLink) {
       parsed.settings.workshopBookingLink = 'https://calendly.com/sree-eupnea/friday-workshops'
     }

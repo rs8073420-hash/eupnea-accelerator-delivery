@@ -379,6 +379,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true })
   }
 
+  if (action === 'set_rollout_mode') {
+    const rawMode = String(body.rolloutMode || 'auto').trim()
+    const rolloutMode =
+      rawMode === 'open_all' || rawMode === 'lock_schedule' || rawMode === 'auto'
+        ? rawMode
+        : 'auto'
+    const rolloutLockDate =
+      typeof body.rolloutLockDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.rolloutLockDate.trim())
+        ? body.rolloutLockDate.trim()
+        : undefined
+    updateDb((db) => {
+      db.settings.rolloutMode = rolloutMode
+      if (rolloutLockDate) {
+        db.settings.rolloutLockDate = rolloutLockDate
+      }
+      db.settings.updatedAt = now
+    })
+    return NextResponse.json({ ok: true, rolloutMode })
+  }
+
   if (action === 'update_booking_links') {
     const workshopBookingLink = String(body.workshopBookingLink || '').trim()
     const mentoringBookingLink = String(body.mentoringBookingLink || '').trim()

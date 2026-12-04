@@ -87,7 +87,7 @@ function OverviewContent() {
 
   if (!data) return null
 
-  const { participant, weeks, overallProgress, calendarEvents, bookings, finalSurvey, referenceDate, isWeek8Unlocked } = data
+  const { participant, weeks, overallProgress, calendarEvents, bookings, finalSurvey, referenceDate, isPreRollout, isWeek8Unlocked } = data
   const canOpenWeek8 = isWeek8Unlocked || participant.role === 'admin'
   const activeOrPendingBookings = bookings.filter((b) => b.status !== 'Cancelled')
   const upcomingItems = [
@@ -136,7 +136,11 @@ function OverviewContent() {
 
   return (
     <div className="space-y-7">
-      <WeekUnlockCelebration participantId={participant.id} weeks={weeks} />
+      <WeekUnlockCelebration
+        participantId={participant.id}
+        weeks={weeks}
+        isPreRollout={isPreRollout}
+      />
 
       {/* Executive Editorial Hero */}
       <section className="animate-enter relative overflow-hidden rounded-3xl border border-sky-500/25 bg-card shadow-lg">
@@ -345,15 +349,21 @@ function OverviewContent() {
           <div className="animate-shimmer-bar pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 via-violet-500 via-amber-500 to-emerald-500" />
           <div>
             <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-300">
-              {unlockedCount < 8 ? `Active Stage · ${unlockedCount} of 8 Unlocked` : 'All 8 Stages Unlocked'}
+              {isPreRollout
+                ? 'Pre-Rollout Open Access · All 8 Weeks Available Today'
+                : unlockedCount < 8
+                  ? `Active Stage · ${unlockedCount} of 8 Unlocked`
+                  : 'All 8 Stages Unlocked'}
             </p>
             <h2 className="font-serif text-2xl font-bold text-foreground sm:text-3xl">
               {unlockedCount === 1 ? 'Program Week 1' : `Program Weeks 1–${unlockedCount}`}
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              {unlockedCount < 8
-                ? `Unlocks on each scheduled Monday · ${participant.programWeeksCount ?? 9}-Week Cohort Schedule.`
-                : 'All 8 cohort weeks unlocked.'}
+              {isPreRollout
+                ? `All 8 weeks are unlocked today for review and material preparation. Weekly Monday locking begins on Monday ${formatFullDate(data.settings.rolloutLockDate || '2026-12-07')}.`
+                : unlockedCount < 8
+                  ? `Unlocks on each scheduled Monday · ${participant.programWeeksCount ?? 9}-Week Cohort Schedule.`
+                  : 'All 8 cohort weeks unlocked.'}
             </p>
           </div>
 
@@ -382,7 +392,7 @@ function OverviewContent() {
             const workshopIso = week.workshopDate || week.weekStartDate
             const mentoringBooked = Boolean(week.record?.bmBookedAt)
             const workshopBooked = Boolean(week.record?.bwBookedAt)
-            const isFreshlyUnlocked = week.weekNumber > 1 && week.progress.percent === 0
+            const isFreshlyUnlocked = !isPreRollout && week.weekNumber > 1 && week.progress.percent === 0
 
             return (
               <article

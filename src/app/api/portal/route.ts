@@ -8,6 +8,7 @@ import {
   getParticipantCurrentWeek,
   getTodayIso,
   getWeekScheduleDates,
+  isPreRolloutOpenAll,
   isWeekUnlockedBySchedule,
 } from '@/lib/progress'
 import { EUPNEA_PARTNERS } from '@/lib/seed-data'
@@ -20,6 +21,7 @@ export async function GET() {
 
   const db = readDb()
   const referenceDate = getTodayIso(db.settings.referenceDateOverride)
+  const isPreRollout = isPreRolloutOpenAll(referenceDate, db.settings)
   const overall = computeOverallProgramPercent(participant, db.weekRecords, referenceDate)
   const currentWeek = getParticipantCurrentWeek(participant, referenceDate)
 
@@ -30,7 +32,7 @@ export async function GET() {
       ) ?? null
     const sched = getWeekScheduleDates(participant, week.weekNumber)
     const weekStartDate = sched.weekStartDate
-    const isUnlocked = isWeekUnlockedBySchedule(weekStartDate, referenceDate)
+    const isUnlocked = isWeekUnlockedBySchedule(weekStartDate, referenceDate, db.settings)
 
     const scopedWeek = isUnlocked
       ? {
@@ -75,7 +77,7 @@ export async function GET() {
   })
 
   const week8Sched = getWeekScheduleDates(participant, 8)
-  const isWeek8Unlocked = isWeekUnlockedBySchedule(week8Sched.weekStartDate, referenceDate)
+  const isWeek8Unlocked = week8Sched.weekStartDate <= referenceDate
 
   const isAdmin = participant.role === 'admin'
 
@@ -159,6 +161,7 @@ export async function GET() {
     settings: db.settings,
     referenceDate,
     currentWeek,
+    isPreRollout,
     isWeek8Unlocked,
     overallProgress: {
       overallPercent: overall.overallPercent,

@@ -277,9 +277,13 @@ export interface FinalSurveySubmission {
   additionalComments: string
 }
 
+export type RolloutLockMode = 'auto' | 'open_all' | 'lock_schedule'
+
 export interface SystemSettings {
   cohortName: string
   referenceDateOverride: string | null // YYYY-MM-DD override for testing Day tiles in review calls
+  rolloutLockDate?: string | null // ISO YYYY-MM-DD (Monday when progressive weekly locking activates, default 2026-12-07)
+  rolloutMode?: RolloutLockMode // 'auto' unlocks all weeks pre-rollout & locks on Monday rollout; 'open_all' keeps open; 'lock_schedule' enforces Monday lock immediately
   termsVersion: string
   workshopBookingLink: string
   mentoringBookingLink: string

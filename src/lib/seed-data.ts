@@ -528,6 +528,8 @@ export function createInitialDatabase(): AcceleratorDatabase {
     settings: {
       cohortName: 'Eupnea Accelerator Program',
       referenceDateOverride: null,
+      rolloutLockDate: '2026-12-07',
+      rolloutMode: 'auto',
       termsVersion: 'October 2026 Edition (v2.1)',
       workshopBookingLink: 'https://calendly.com/eupnea-accelerator/friday-workshops',
       mentoringBookingLink: 'https://calendly.com/eupnea-accelerator/mentoring-tue-thu',

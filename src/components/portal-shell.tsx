@@ -46,11 +46,11 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     return <LoginView />
   }
 
-  const { participant, weeks, overallProgress, settings, referenceDate, isWeek8Unlocked } = data
+  const { participant, weeks, overallProgress, settings, referenceDate, isPreRollout, isWeek8Unlocked } = data
   const isAdmin = participant.role === 'admin'
   const canOpenWeek8 = isWeek8Unlocked || isAdmin
   const visibleWeeks = weeks.filter((w) => w.isUnlocked)
-  const activeWeekNum = visibleWeeks[visibleWeeks.length - 1]?.weekNumber ?? 1
+  const activeWeekNum = isPreRollout ? 1 : (visibleWeeks[visibleWeeks.length - 1]?.weekNumber ?? 1)
 
   const primaryNav = [
     { href: '/', label: 'Program Overview', icon: LayoutDashboard, locked: false },
@@ -129,7 +129,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         <div className="space-y-1">
           <div className="flex items-center justify-between px-2.5 pb-1">
             <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Active Weeks ({visibleWeeks.length}/8)
+              {isPreRollout ? 'All Weeks Open (8/8)' : `Active Weeks (${visibleWeeks.length}/8)`}
             </span>
             <span className="font-mono text-[10px] font-bold text-teal">
               {overallProgress.overallPercent}%
@@ -138,7 +138,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           {visibleWeeks.map((w, idx) => {
             const href = `/weeks/${w.weekNumber}`
             const active = pathname === href
-            const isFresh = w.weekNumber > 1 && w.progress.percent === 0
+            const isFresh = !isPreRollout && w.weekNumber > 1 && w.progress.percent === 0
             const dotColors = [
               'bg-sky-400',
               'bg-indigo-400',

@@ -330,7 +330,7 @@ function WeekDetailContent() {
   const isLockedFutureWeek = !week.isUnlocked
   const nextWeekObj = data.weeks.find((w) => w.weekNumber === week.weekNumber + 1)
   const canJumpNext = Boolean(nextWeekObj?.isUnlocked)
-  const isFreshlyUnlocked = week.weekNumber > 1 && week.isUnlocked && week.progress.percent === 0
+  const isFreshlyUnlocked = !data.isPreRollout && week.weekNumber > 1 && week.isUnlocked && week.progress.percent === 0
   const workshopIso = week.workshopDate || addDaysIso(week.weekStartDate, 4)
   const workshopDayName = week.workshopDayName || 'Friday'
 
@@ -401,7 +401,11 @@ function WeekDetailContent() {
 
   return (
     <div className="space-y-5">
-      <WeekUnlockCelebration participantId={data.participant.id} weeks={data.weeks} />
+      <WeekUnlockCelebration
+        participantId={data.participant.id}
+        weeks={data.weeks}
+        isPreRollout={data.isPreRollout}
+      />
 
       {/* Compact Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">

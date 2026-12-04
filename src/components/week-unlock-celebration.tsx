@@ -8,6 +8,7 @@ import type { WeekWithProgress } from './portal-context'
 interface WeekUnlockCelebrationProps {
   participantId: string
   weeks: WeekWithProgress[]
+  isPreRollout?: boolean
 }
 
 const CONFETTI_PIECES = [
@@ -30,6 +31,7 @@ const CONFETTI_PIECES = [
 export function WeekUnlockCelebration({
   participantId,
   weeks,
+  isPreRollout = false,
 }: WeekUnlockCelebrationProps) {
   const unlockedWeeks = weeks.filter((w) => w.isUnlocked)
   const highestUnlocked = unlockedWeeks[unlockedWeeks.length - 1]
@@ -39,7 +41,7 @@ export function WeekUnlockCelebration({
   const [celebratedWeek, setCelebratedWeek] = useState<WeekWithProgress | null>(null)
 
   useEffect(() => {
-    if (!participantId || highestWeekNum <= 1 || !highestUnlocked) return
+    if (isPreRollout || !participantId || highestWeekNum <= 1 || !highestUnlocked) return
     const storageKey = `eupnea-celebrated-unlock-max-${participantId}`
     let seenMax = 1
     try {
@@ -62,7 +64,9 @@ export function WeekUnlockCelebration({
       }, 6500)
       return () => window.clearTimeout(timer)
     }
-  }, [participantId, highestWeekNum, highestUnlocked])
+  }, [isPreRollout, participantId, highestWeekNum, highestUnlocked])
+
+  if (isPreRollout) return null
 
   // Also show a rich persistent unlock toast banner whenever a new week (Week 2+) is unlocked with 0% progress
   const activeFreshUnlock =

@@ -45,6 +45,7 @@ export interface PortalState {
   settings: SystemSettings
   referenceDate: string
   currentWeek: number
+  isPreRollout: boolean
   isWeek8Unlocked: boolean
   overallProgress: {
     overallPercent: number
