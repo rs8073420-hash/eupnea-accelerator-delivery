@@ -72,6 +72,7 @@ export async function POST(request: Request) {
   if (contentType.includes('multipart/form-data')) {
     const formData = await request.formData()
     const weekNumber = Number(formData.get('weekNumber'))
+    const replaceMaterialId = String(formData.get('replaceMaterialId') || '').trim()
     const title = String(formData.get('title') || '').trim()
     const description = String(formData.get('description') || '').trim()
     const fileType = String(formData.get('fileType') || 'PDF Guide') as
@@ -82,17 +83,23 @@ export async function POST(request: Request) {
     const isCoreMaterial = formData.get('isCoreMaterial') === 'true'
     const file = formData.get('file')
 
-    if (!weekNumber || !title) {
+    if (!weekNumber || (!title && !replaceMaterialId)) {
       return NextResponse.json({ error: 'Week and material title required.' }, { status: 400 })
     }
 
-    const materialId = `w${weekNumber}-custom-${Date.now()}`
-    let sizeLabel = '420 KB'
+    const materialId = replaceMaterialId || `w${weekNumber}-custom-${Date.now()}`
+    let sizeLabel: string | null = replaceMaterialId ? null : '420 KB'
 
     if (file && file instanceof File && file.size > 0) {
       if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true })
+      const prefix = `material-${materialId}-`
+      for (const existingFile of fs.readdirSync(UPLOADS_DIR)) {
+        if (existingFile.startsWith(prefix)) {
+          fs.unlinkSync(path.join(UPLOADS_DIR, existingFile))
+        }
+      }
       const cleanName = path.basename(file.name).replace(/[^a-zA-Z0-9._-]/g, '_')
-      const stored = `material-${materialId}-${cleanName}`
+      const stored = `${prefix}${cleanName}`
       fs.writeFileSync(path.join(UPLOADS_DIR, stored), Buffer.from(await file.arrayBuffer()))
       sizeLabel = `${Math.max(1, Math.round(file.size / 1024))} KB`
     }
@@ -100,16 +107,27 @@ export async function POST(request: Request) {
     updateDb((db) => {
       const week = db.weeks.find((w) => w.weekNumber === weekNumber)
       if (!week) return
-      week.downloads.push({
-        id: materialId,
-        title,
-        description: description || 'Uploaded by Eupnea Program Team',
-        fileType,
-        fileSize: sizeLabel,
-        isCoreMaterial,
-      })
+      const existing = replaceMaterialId
+        ? week.downloads.find((d) => d.id === replaceMaterialId)
+        : undefined
+      if (existing) {
+        if (title) existing.title = title
+        if (description) existing.description = description
+        if (formData.get('fileType')) existing.fileType = fileType
+        if (formData.has('isCoreMaterial')) existing.isCoreMaterial = isCoreMaterial
+        if (sizeLabel) existing.fileSize = sizeLabel
+      } else {
+        week.downloads.push({
+          id: materialId,
+          title: title || `Week ${weekNumber} Workshop Material`,
+          description: description || 'Uploaded by Eupnea Program Team',
+          fileType,
+          fileSize: sizeLabel || '420 KB',
+          isCoreMaterial,
+        })
+      }
     })
-    return NextResponse.json({ ok: true })
+    return NextResponse.json({ ok: true, materialId })
   }
 
   const body = (await request.json()) as Record<string, unknown>
@@ -320,7 +338,48 @@ export async function POST(request: Request) {
       if (typeof body.assignmentBrief === 'string' && body.assignmentBrief.trim()) {
         week.assignment.brief = body.assignmentBrief.trim()
       }
+      if (typeof body.workshopTitle === 'string' && body.workshopTitle.trim()) {
+        week.workshop.title = body.workshopTitle.trim()
+      }
+      if (typeof body.workshopSummary === 'string' && body.workshopSummary.trim()) {
+        week.workshop.summary = body.workshopSummary.trim()
+      }
+      if (typeof body.workshopJoinLink === 'string') {
+        week.workshop.joinLink = body.workshopJoinLink.trim()
+      }
+      if (typeof body.workshopFacilitator === 'string' && body.workshopFacilitator.trim()) {
+        week.workshop.facilitator = body.workshopFacilitator.trim()
+      }
+      if (typeof body.learningOutcomes === 'string' && body.learningOutcomes.trim()) {
+        const items = body.learningOutcomes
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean)
+        if (items.length > 0) week.learningOutcomes = items
+      }
     })
+    return NextResponse.json({ ok: true })
+  }
+
+  if (action === 'delete_week_material') {
+    const weekNumber = Number(body.weekNumber)
+    const materialId = String(body.materialId || '').trim()
+    if (!weekNumber || !materialId) {
+      return NextResponse.json({ error: 'Week number and materialId required.' }, { status: 400 })
+    }
+    updateDb((db) => {
+      const week = db.weeks.find((w) => w.weekNumber === weekNumber)
+      if (!week) return
+      week.downloads = week.downloads.filter((d) => d.id !== materialId)
+    })
+    if (fs.existsSync(UPLOADS_DIR)) {
+      const prefix = `material-${materialId}-`
+      for (const existingFile of fs.readdirSync(UPLOADS_DIR)) {
+        if (existingFile.startsWith(prefix)) {
+          fs.unlinkSync(path.join(UPLOADS_DIR, existingFile))
+        }
+      }
+    }
     return NextResponse.json({ ok: true })
   }
 

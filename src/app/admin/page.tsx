@@ -96,6 +96,12 @@ function AdminContent() {
   const [editDesc, setEditDesc] = useState('')
   const [editAssignTitle, setEditAssignTitle] = useState('')
   const [editAssignBrief, setEditAssignBrief] = useState('')
+  const [editWsTitle, setEditWsTitle] = useState('')
+  const [editWsSummary, setEditWsSummary] = useState('')
+  const [editWsJoinLink, setEditWsJoinLink] = useState('')
+  const [editOutcomes, setEditOutcomes] = useState('')
+  const [matReplaceId, setMatReplaceId] = useState('')
+  const [matFileType, setMatFileType] = useState<'PDF Guide' | 'Workbook' | 'Deck Template' | 'Checklist'>('PDF Guide')
   const [matTitle, setMatTitle] = useState('')
   const [matDesc, setMatDesc] = useState('')
   const [matIsCore, setMatIsCore] = useState(false)
@@ -393,6 +399,11 @@ function AdminContent() {
     setEditDesc(wk.briefDescription)
     setEditAssignTitle(wk.assignment.title)
     setEditAssignBrief(wk.assignment.brief)
+    setEditWsTitle(wk.workshop.title)
+    setEditWsSummary(wk.workshop.summary)
+    setEditWsJoinLink(wk.workshop.joinLink)
+    setEditOutcomes((wk.learningOutcomes || []).join('\n'))
+    setMatReplaceId('')
   }, [editWeekNum, weeksCatalog])
 
   useEffect(() => {
@@ -556,6 +567,10 @@ function AdminContent() {
         briefDescription: editDesc,
         assignmentTitle: editAssignTitle,
         assignmentBrief: editAssignBrief,
+        workshopTitle: editWsTitle,
+        workshopSummary: editWsSummary,
+        workshopJoinLink: editWsJoinLink,
+        learningOutcomes: editOutcomes,
       }),
     })
     if (res.ok) {
@@ -566,19 +581,34 @@ function AdminContent() {
 
   const handleAddMaterial = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!matTitle.trim()) return
+    if (!matTitle.trim() && !matReplaceId) return
     const fd = new FormData()
     fd.append('weekNumber', String(editWeekNum))
+    if (matReplaceId) fd.append('replaceMaterialId', matReplaceId)
+    fd.append('fileType', matFileType)
     fd.append('title', matTitle)
     fd.append('description', matDesc)
     fd.append('isCoreMaterial', String(matIsCore))
     if (matFile) fd.append('file', matFile)
     const res = await fetch('/api/admin', { method: 'POST', body: fd })
     if (res.ok) {
+      setMatReplaceId('')
       setMatTitle('')
       setMatDesc('')
       setMatFile(null)
-      setCurrMsg(`Added material to Week ${editWeekNum} Downloads.`)
+      setCurrMsg(`${matReplaceId ? 'Updated' : 'Added'} material for Week ${editWeekNum} Downloads.`)
+      await refresh()
+    }
+  }
+
+  const handleDeleteWeekMaterial = async (materialId: string, title: string) => {
+    const res = await fetch('/api/admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'delete_week_material', weekNumber: editWeekNum, materialId }),
+    })
+    if (res.ok) {
+      setCurrMsg(`Removed "${title}" from Week ${editWeekNum}.`)
       await refresh()
     }
   }
@@ -1606,15 +1636,48 @@ function AdminContent() {
                 placeholder="Assignment Brief"
                 className="w-full rounded-xl border border-border bg-background p-3 text-xs"
               />
+              <div className="border-t border-border pt-3 space-y-2.5">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-teal">
+                  Workshop Content &amp; Live Meeting Details
+                </p>
+                <input
+                  type="text"
+                  value={editWsTitle}
+                  onChange={(e) => setEditWsTitle(e.target.value)}
+                  placeholder="Workshop Title"
+                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs"
+                />
+                <textarea
+                  rows={2}
+                  value={editWsSummary}
+                  onChange={(e) => setEditWsSummary(e.target.value)}
+                  placeholder="Workshop agenda / summary..."
+                  className="w-full rounded-xl border border-border bg-background p-3 text-xs"
+                />
+                <input
+                  type="url"
+                  value={editWsJoinLink}
+                  onChange={(e) => setEditWsJoinLink(e.target.value)}
+                  placeholder="Live Workshop Meeting URL (Zoom / Google Meet)"
+                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2 font-mono text-xs"
+                />
+                <textarea
+                  rows={3}
+                  value={editOutcomes}
+                  onChange={(e) => setEditOutcomes(e.target.value)}
+                  placeholder="Key Learning Outcomes (1 per line)"
+                  className="w-full rounded-xl border border-border bg-background p-3 text-xs"
+                />
+              </div>
               <button
                 type="submit"
-                className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+                className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground cursor-pointer"
               >
                 Save Week {editWeekNum} Details
               </button>
             </form>
 
-            {/* Upload Material + Add Calendar Event */}
+            {/* Upload / Replace Material + Add Calendar Event */}
             <div className="space-y-6 lg:col-span-6">
               <form
                 onSubmit={handleAddMaterial}
@@ -1622,14 +1685,53 @@ function AdminContent() {
               >
                 <h2 className="inline-flex items-center gap-2 font-serif text-lg font-bold">
                   <FileUp className="size-4 text-primary" />
-                  Add Material to Week {editWeekNum} Downloads
+                  Upload or Replace Week {editWeekNum} Materials
                 </h2>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <select
+                    value={matReplaceId}
+                    onChange={(e) => {
+                      const id = e.target.value
+                      setMatReplaceId(id)
+                      const wk = weeksCatalog.find((w) => w.weekNumber === editWeekNum)
+                      const existing = wk?.downloads.find((d) => d.id === id)
+                      if (existing) {
+                        setMatTitle(existing.title)
+                        setMatDesc(existing.description)
+                        setMatFileType(existing.fileType)
+                        setMatIsCore(existing.isCoreMaterial)
+                      }
+                    }}
+                    className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold"
+                  >
+                    <option value="">+ Add New Material Item</option>
+                    {(weeksCatalog.find((w) => w.weekNumber === editWeekNum)?.downloads ?? []).map((d) => (
+                      <option key={d.id} value={d.id}>
+                        Replace: {d.title}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={matFileType}
+                    onChange={(e) =>
+                      setMatFileType(
+                        e.target.value as 'PDF Guide' | 'Workbook' | 'Deck Template' | 'Checklist'
+                      )
+                    }
+                    className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold"
+                  >
+                    <option value="PDF Guide">PDF Guide</option>
+                    <option value="Workbook">Workbook</option>
+                    <option value="Deck Template">Deck Template</option>
+                    <option value="Checklist">Checklist</option>
+                  </select>
+                </div>
                 <input
                   type="text"
-                  required
+                  required={!matReplaceId}
                   value={matTitle}
                   onChange={(e) => setMatTitle(e.target.value)}
-                  placeholder="Document Title (e.g., Week 1 Financial Model Template)"
+                  placeholder="Document Title (e.g., Week 1 Workshop Slides & Workbook)"
                   className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs"
                 />
                 <input
@@ -1654,19 +1756,42 @@ function AdminContent() {
                 </label>
                 <button
                   type="submit"
-                  className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+                  className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground cursor-pointer"
                 >
-                  Publish Material
+                  {matReplaceId ? 'Save & Replace Material' : 'Publish Material'}
                 </button>
+
+                <div className="border-t border-border pt-3 space-y-1.5">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Current Week {editWeekNum} Materials
+                  </p>
+                  {(weeksCatalog.find((w) => w.weekNumber === editWeekNum)?.downloads ?? []).map((d) => (
+                    <div
+                      key={d.id}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-border/80 bg-background/60 px-2.5 py-1.5 text-[11px]"
+                    >
+                      <span className="truncate font-medium">
+                        [{d.fileType}] {d.title} ({d.fileSize})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteWeekMaterial(d.id, d.title)}
+                        className="shrink-0 text-rose-500 hover:underline font-bold cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </form>
 
-              {/* Sree Separate Booking Links Manager */}
+              {/* Separate Booking Links Manager */}
               <form
                 onSubmit={handleSaveBookingLinks}
                 className="rounded-2xl border border-border bg-card p-6 space-y-3"
               >
                 <h2 className="font-serif text-lg font-bold text-foreground">
-                  Sree’s Separate Booking Links (Fridays &amp; Wed/Thu)
+                  Workshop &amp; Mentoring Booking Links (Fridays / Wed Holiday &amp; Tue–Thu)
                 </h2>
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold">

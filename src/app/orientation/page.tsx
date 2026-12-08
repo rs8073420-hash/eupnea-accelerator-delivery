@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowRight,
@@ -22,8 +22,8 @@ const TILE_GUIDE = [
   { label: 'Day', badge: 'bg-slate-500/20 text-foreground border border-slate-500/35', title: 'Day Elapsed Marker', rule: 'Marked automatically when Mon, Tue, Wed, Thu, Fri, and Following Tuesday end.' },
   { label: 'Mon · Pack', badge: 'bg-sky-500 text-white', title: 'Download Material', rule: 'Current-week pack unlocks Monday (future weeks stay locked). Counts toward %.' },
   { label: 'Wed · Work', badge: 'bg-indigo-500 text-white', title: 'Submit Weekly Work', rule: 'Upload weekly assignment or pitch deck by Wednesday (counts toward %).' },
-  { label: 'Thu · Seat', badge: 'bg-amber-500 text-white', title: 'Book Friday Workshop', rule: 'Choose your Friday time slot in advance (counts toward %).' },
-  { label: 'Fri · Live', badge: 'bg-emerald-600 text-white', title: 'Attend Friday Workshop', rule: 'Live cohort session every Friday (counts toward %).' },
+  { label: 'Thu · Seat', badge: 'bg-amber-500 text-white', title: 'Book Workshop', rule: 'Choose your Friday (or holiday Wednesday) workshop slot in advance (counts toward %).' },
+  { label: 'Fri · Live', badge: 'bg-emerald-600 text-white', title: 'Attend Workshop', rule: 'Live cohort session each program week (counts toward %).' },
   { label: 'Tue+1 · Notes', badge: 'bg-rose-500 text-white', title: 'Advisory Notes', rule: 'Tailored guidance from the Founder of Eupnea & Delivery Team (counts toward %).' },
   { label: 'Tue–Thu · Schedule', badge: 'border border-dashed border-violet-400 bg-violet-500/15 text-violet-700 dark:text-violet-300', title: 'Optional Mentoring (Schedule)', rule: 'Bookable Tuesday–Thursday in Weekly Schedule & Calendar. Excluded from progress bar.' },
 ]
@@ -31,16 +31,27 @@ const TILE_GUIDE = [
 function OrientationContent() {
   const { data, refresh } = usePortal()
   const [busy, setBusy] = useState(false)
+  const [selectedMonday, setSelectedMonday] = useState(data?.participant.startDate ?? '2026-12-07')
+  const [savingMonday, setSavingMonday] = useState(false)
+  const [mondayMsg, setMondayMsg] = useState('')
+
+  useEffect(() => {
+    if (data?.participant.startDate) {
+      setSelectedMonday(data.participant.startDate)
+    }
+  }, [data?.participant.startDate])
 
   if (!data) return null
   const { participant, partners, referenceDate, weeks } = data
-  const [selectedMonday, setSelectedMonday] = useState(participant.startDate)
-  const [savingMonday, setSavingMonday] = useState(false)
-  const [mondayMsg, setMondayMsg] = useState('')
 
   const handleSaveStartMonday = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedMonday) return
+    const utcDay = new Date(`${selectedMonday}T12:00:00Z`).getUTCDay()
+    if (utcDay !== 1) {
+      setMondayMsg('Please choose a Monday as your cohort start date.')
+      return
+    }
     setSavingMonday(true)
     setMondayMsg('')
     try {

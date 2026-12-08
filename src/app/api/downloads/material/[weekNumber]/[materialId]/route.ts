@@ -10,8 +10,23 @@ import {
   isWeekUnlockedBySchedule,
 } from '@/lib/progress'
 
+const MIME_BY_EXT: Record<string, string> = {
+  '.pdf': 'application/pdf',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.ppt': 'application/vnd.ms-powerpoint',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.doc': 'application/msword',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.xls': 'application/vnd.ms-excel',
+  '.csv': 'text/csv; charset=utf-8',
+  '.zip': 'application/zip',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+}
+
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ weekNumber: string; materialId: string }> }
 ) {
   const participant = await getCurrentParticipant()
@@ -56,6 +71,8 @@ export async function GET(
   })
 
   // Check if Delivery Team uploaded an actual custom file for this materialId
+  const url = new URL(request.url)
+  const openInline = url.searchParams.get('inline') === '1'
   const customPrefix = `material-${materialId}-`
   if (fs.existsSync(UPLOADS_DIR)) {
     const match = fs.readdirSync(UPLOADS_DIR).find((f) => f.startsWith(customPrefix))
@@ -63,11 +80,14 @@ export async function GET(
       const filePath = path.join(UPLOADS_DIR, match)
       const bytes = fs.readFileSync(filePath)
       const downloadName = match.slice(customPrefix.length)
+      const ext = path.extname(downloadName).toLowerCase()
+      const contentType = MIME_BY_EXT[ext] || 'application/octet-stream'
+      const disposition = openInline && ext === '.pdf' ? 'inline' : 'attachment'
       return new NextResponse(bytes, {
         status: 200,
         headers: {
-          'Content-Type': 'application/octet-stream',
-          'Content-Disposition': `attachment; filename="${downloadName}"`,
+          'Content-Type': contentType,
+          'Content-Disposition': `${disposition}; filename="${downloadName}"`,
           'Cache-Control': 'no-store',
         },
       })
