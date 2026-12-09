@@ -442,7 +442,7 @@ export function isPreRolloutOpenAll(
   referenceDateIso: string,
   settings?: { rolloutLockDate?: string | null; rolloutMode?: RolloutLockMode }
 ): boolean {
-  const mode = settings?.rolloutMode ?? 'auto'
+  const mode = settings?.rolloutMode ?? 'open_all'
   if (mode === 'open_all') return true
   if (mode === 'lock_schedule') return false
   const rolloutIso = settings?.rolloutLockDate || DEFAULT_ROLLOUT_LOCK_ISO

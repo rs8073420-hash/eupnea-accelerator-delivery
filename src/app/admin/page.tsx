@@ -101,7 +101,12 @@ function AdminContent() {
   const [editWsJoinLink, setEditWsJoinLink] = useState('')
   const [editOutcomes, setEditOutcomes] = useState('')
   const [matReplaceId, setMatReplaceId] = useState('')
-  const [matFileType, setMatFileType] = useState<'PDF Guide' | 'Workbook' | 'Deck Template' | 'Checklist'>('PDF Guide')
+  const [matFileType, setMatFileType] = useState<
+    'PDF Guide' | 'Workbook' | 'Deck Template' | 'Checklist' | 'Slides / Deck'
+  >('PDF Guide')
+  const [matSessionType, setMatSessionType] = useState<
+    'General Week Pack' | 'Workshop Material' | 'Mentoring Material'
+  >('Workshop Material')
   const [matTitle, setMatTitle] = useState('')
   const [matDesc, setMatDesc] = useState('')
   const [matIsCore, setMatIsCore] = useState(false)
@@ -586,6 +591,7 @@ function AdminContent() {
     fd.append('weekNumber', String(editWeekNum))
     if (matReplaceId) fd.append('replaceMaterialId', matReplaceId)
     fd.append('fileType', matFileType)
+    fd.append('sessionType', matSessionType)
     fd.append('title', matTitle)
     fd.append('description', matDesc)
     fd.append('isCoreMaterial', String(matIsCore))
@@ -596,7 +602,7 @@ function AdminContent() {
       setMatTitle('')
       setMatDesc('')
       setMatFile(null)
-      setCurrMsg(`${matReplaceId ? 'Updated' : 'Added'} material for Week ${editWeekNum} Downloads.`)
+      setCurrMsg(`${matReplaceId ? 'Updated' : 'Published'} ${matSessionType} for Week ${editWeekNum}.`)
       await refresh()
     }
   }
@@ -839,15 +845,15 @@ function AdminContent() {
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-semibold text-muted-foreground">Week Access Mode:</span>
+              <span className="font-semibold text-muted-foreground">Platform Access Mode:</span>
               {(
                 [
-                  { id: 'auto', label: 'Auto (Open Today → Lock Mon 7 Dec)' },
-                  { id: 'open_all', label: 'All 8 Weeks Open' },
-                  { id: 'lock_schedule', label: 'Lock Future Weeks Now' },
+                  { id: 'open_all', label: 'Unlock All Areas (Pre-Rollout)' },
+                  { id: 'lock_schedule', label: 'Lock Schedule Now (Rollout)' },
+                  { id: 'auto', label: 'Auto Date Schedule' },
                 ] as const
               ).map((m) => {
-                const activeMode = (data.settings.rolloutMode || 'auto') === m.id
+                const activeMode = (data.settings.rolloutMode || 'open_all') === m.id
                 return (
                   <button
                     key={m.id}
@@ -1685,9 +1691,22 @@ function AdminContent() {
               >
                 <h2 className="inline-flex items-center gap-2 font-serif text-lg font-bold">
                   <FileUp className="size-4 text-primary" />
-                  Upload or Replace Week {editWeekNum} Materials
+                  Upload Week {editWeekNum} Materials (Workshops, Mentoring &amp; Pack)
                 </h2>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <select
+                    value={matSessionType}
+                    onChange={(e) =>
+                      setMatSessionType(
+                        e.target.value as 'General Week Pack' | 'Workshop Material' | 'Mentoring Material'
+                      )
+                    }
+                    className="rounded-xl border border-indigo-400/60 bg-indigo-500/10 px-3 py-2 text-xs font-bold text-foreground"
+                  >
+                    <option value="Workshop Material">For: Workshop Material</option>
+                    <option value="Mentoring Material">For: Mentoring Session Material</option>
+                    <option value="General Week Pack">For: General Week Pack</option>
+                  </select>
                   <select
                     value={matReplaceId}
                     onChange={(e) => {
@@ -1699,6 +1718,7 @@ function AdminContent() {
                         setMatTitle(existing.title)
                         setMatDesc(existing.description)
                         setMatFileType(existing.fileType)
+                        setMatSessionType(existing.sessionType || 'General Week Pack')
                         setMatIsCore(existing.isCoreMaterial)
                       }
                     }}
@@ -1715,12 +1735,18 @@ function AdminContent() {
                     value={matFileType}
                     onChange={(e) =>
                       setMatFileType(
-                        e.target.value as 'PDF Guide' | 'Workbook' | 'Deck Template' | 'Checklist'
+                        e.target.value as
+                          | 'PDF Guide'
+                          | 'Workbook'
+                          | 'Deck Template'
+                          | 'Checklist'
+                          | 'Slides / Deck'
                       )
                     }
                     className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold"
                   >
                     <option value="PDF Guide">PDF Guide</option>
+                    <option value="Slides / Deck">Slides / Deck (PPTX/PDF)</option>
                     <option value="Workbook">Workbook</option>
                     <option value="Deck Template">Deck Template</option>
                     <option value="Checklist">Checklist</option>
@@ -1771,6 +1797,9 @@ function AdminContent() {
                       className="flex items-center justify-between gap-2 rounded-lg border border-border/80 bg-background/60 px-2.5 py-1.5 text-[11px]"
                     >
                       <span className="truncate font-medium">
+                        <span className="mr-1.5 rounded bg-indigo-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-indigo-700 dark:text-indigo-300">
+                          {d.sessionType || 'Week Pack'}
+                        </span>
                         [{d.fileType}] {d.title} ({d.fileSize})
                       </span>
                       <button

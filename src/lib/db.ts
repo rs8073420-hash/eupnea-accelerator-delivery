@@ -30,7 +30,12 @@ export function readDb(): AcceleratorDatabase {
       parsed.settings.rolloutLockDate = '2026-12-07'
     }
     if (!parsed.settings.rolloutMode) {
-      parsed.settings.rolloutMode = 'auto'
+      parsed.settings.rolloutMode = 'open_all'
+      parsed.settings.preRolloutUnlockedAt = new Date().toISOString()
+    } else if (parsed.settings.rolloutMode === 'auto' && !parsed.settings.preRolloutUnlockedAt) {
+      // Pre-rollout open access requested until cohort rollout begins
+      parsed.settings.rolloutMode = 'open_all'
+      parsed.settings.preRolloutUnlockedAt = new Date().toISOString()
     }
     if (!parsed.settings.workshopBookingLink) {
       parsed.settings.workshopBookingLink = 'https://calendly.com/sree-eupnea/friday-workshops'

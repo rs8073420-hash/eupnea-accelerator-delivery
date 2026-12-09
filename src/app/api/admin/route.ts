@@ -80,6 +80,13 @@ export async function POST(request: Request) {
       | 'Workbook'
       | 'Deck Template'
       | 'Checklist'
+      | 'Slides / Deck'
+    const rawSessionType = String(formData.get('sessionType') || 'General Week Pack').trim()
+    const sessionType = (
+      rawSessionType === 'Workshop Material' || rawSessionType === 'Mentoring Material'
+        ? rawSessionType
+        : 'General Week Pack'
+    ) as 'General Week Pack' | 'Workshop Material' | 'Mentoring Material'
     const isCoreMaterial = formData.get('isCoreMaterial') === 'true'
     const file = formData.get('file')
 
@@ -114,14 +121,16 @@ export async function POST(request: Request) {
         if (title) existing.title = title
         if (description) existing.description = description
         if (formData.get('fileType')) existing.fileType = fileType
+        if (formData.get('sessionType')) existing.sessionType = sessionType
         if (formData.has('isCoreMaterial')) existing.isCoreMaterial = isCoreMaterial
         if (sizeLabel) existing.fileSize = sizeLabel
       } else {
         week.downloads.push({
           id: materialId,
-          title: title || `Week ${weekNumber} Workshop Material`,
-          description: description || 'Uploaded by Eupnea Program Team',
+          title: title || `Week ${weekNumber} ${sessionType}`,
+          description: description || `Uploaded by Eupnea Program Team (${sessionType})`,
           fileType,
+          sessionType,
           fileSize: sizeLabel || '420 KB',
           isCoreMaterial,
         })

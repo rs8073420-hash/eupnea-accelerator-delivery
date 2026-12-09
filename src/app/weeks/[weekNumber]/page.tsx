@@ -590,10 +590,25 @@ function WeekDetailContent() {
                     className="card-hover flex flex-col justify-between rounded-xl border border-border bg-background/60 p-4 space-y-3"
                   >
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-md bg-surface-stone px-2 py-0.5 font-mono text-[10px] font-semibold text-foreground">
-                          {item.fileType}
-                        </span>
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="rounded-md bg-surface-stone px-2 py-0.5 font-mono text-[10px] font-semibold text-foreground">
+                            {item.fileType}
+                          </span>
+                          {item.sessionType && (
+                            <span
+                              className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-bold ${
+                                item.sessionType === 'Workshop Material'
+                                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                  : item.sessionType === 'Mentoring Material'
+                                    ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
+                                    : 'bg-sky-500/12 text-sky-700 dark:text-sky-300'
+                              }`}
+                            >
+                              {item.sessionType}
+                            </span>
+                          )}
+                        </div>
                         {item.isCoreMaterial && (
                           <span className="rounded-full bg-primary/12 px-2 py-0.5 text-[10px] font-bold text-primary">
                             Core
@@ -1031,6 +1046,39 @@ function WeekDetailContent() {
                   Calendly Link <ExternalLink className="size-3" />
                 </a>
               </div>
+
+              {week.downloads.filter((d) => d.sessionType === 'Mentoring Material').length > 0 && (
+                <div className="border-t border-border/80 pt-3 space-y-2">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-violet-700 dark:text-violet-300">
+                    Mentoring Session Materials
+                  </p>
+                  <div className="space-y-1.5">
+                    {week.downloads
+                      .filter((d) => d.sessionType === 'Mentoring Material')
+                      .map((mat) => (
+                        <div
+                          key={mat.id}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-violet-400/30 bg-violet-500/8 px-3 py-2 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-semibold text-foreground truncate">{mat.title}</p>
+                            <p className="text-[10px] font-mono text-muted-foreground">
+                              {mat.fileType} · {mat.fileSize}
+                            </p>
+                          </div>
+                          <a
+                            href={`/api/downloads/material/${week.weekNumber}/${mat.id}`}
+                            onClick={() => setTimeout(() => void refresh(), 750)}
+                            className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-violet-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-violet-700"
+                          >
+                            <Download className="size-3" />
+                            Download
+                          </a>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Live Cohort Workshop */}
@@ -1107,6 +1155,39 @@ function WeekDetailContent() {
                   )}
                 </div>
               </div>
+
+              {week.downloads.filter((d) => d.sessionType === 'Workshop Material').length > 0 && (
+                <div className="border-t border-border/80 pt-3 space-y-2">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                    Workshop Materials &amp; Slides
+                  </p>
+                  <div className="space-y-1.5">
+                    {week.downloads
+                      .filter((d) => d.sessionType === 'Workshop Material')
+                      .map((mat) => (
+                        <div
+                          key={mat.id}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-emerald-400/30 bg-emerald-500/8 px-3 py-2 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-semibold text-foreground truncate">{mat.title}</p>
+                            <p className="text-[10px] font-mono text-muted-foreground">
+                              {mat.fileType} · {mat.fileSize}
+                            </p>
+                          </div>
+                          <a
+                            href={`/api/downloads/material/${week.weekNumber}/${mat.id}`}
+                            onClick={() => setTimeout(() => void refresh(), 750)}
+                            className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                          >
+                            <Download className="size-3" />
+                            Download
+                          </a>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
             </div>
           </section>
 

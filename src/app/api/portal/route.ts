@@ -77,7 +77,7 @@ export async function GET() {
   })
 
   const week8Sched = getWeekScheduleDates(participant, 8)
-  const isWeek8Unlocked = week8Sched.weekStartDate <= referenceDate
+  const isWeek8Unlocked = isPreRollout || week8Sched.weekStartDate <= referenceDate
 
   const isAdmin = participant.role === 'admin'
 

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { readDb, updateDb } from '@/lib/db'
-import { getTodayIso, getWeekScheduleDates } from '@/lib/progress'
+import { getTodayIso, getWeekScheduleDates, isPreRolloutOpenAll } from '@/lib/progress'
 
 export async function POST(request: Request) {
   const participant = await getCurrentParticipant()
@@ -12,7 +12,8 @@ export async function POST(request: Request) {
   const snapshot = readDb()
   const refDate = getTodayIso(snapshot.settings.referenceDateOverride)
   const week8Sched = getWeekScheduleDates(participant, 8)
-  if (participant.role !== 'admin' && week8Sched.weekStartDate > refDate) {
+  const isOpenAll = isPreRolloutOpenAll(refDate, snapshot.settings)
+  if (!isOpenAll && participant.role !== 'admin' && week8Sched.weekStartDate > refDate) {
     return NextResponse.json(
       { error: `Final Program Survey unlocks in Week 8 (Monday ${week8Sched.weekStartDate}).` },
       { status: 403 }

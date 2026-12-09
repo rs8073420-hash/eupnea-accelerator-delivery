@@ -350,7 +350,7 @@ function OverviewContent() {
           <div>
             <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-300">
               {isPreRollout
-                ? 'Pre-Rollout Open Access · All 8 Weeks Available Today'
+                ? 'Pre-Rollout Open Access · All Platform Areas Unlocked for Review'
                 : unlockedCount < 8
                   ? `Active Stage · ${unlockedCount} of 8 Unlocked`
                   : 'All 8 Stages Unlocked'}
@@ -360,7 +360,7 @@ function OverviewContent() {
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
               {isPreRollout
-                ? `All 8 weeks are unlocked today for review and material preparation. Weekly Monday locking begins on Monday ${formatFullDate(data.settings.rolloutLockDate || '2026-12-07')}.`
+                ? 'All 8 weeks, Final Program Survey, and Completion Certificate are unlocked for review & material upload until rollout.'
                 : unlockedCount < 8
                   ? `Unlocks on each scheduled Monday · ${participant.programWeeksCount ?? 9}-Week Cohort Schedule.`
                   : 'All 8 cohort weeks unlocked.'}
