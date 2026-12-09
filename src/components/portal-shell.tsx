@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Compass,
+  FileUp,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -110,18 +111,28 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           })}
 
           {isAdmin && (
-            <Link
-              href="/admin"
-              onClick={() => setMobileNavOpen(false)}
-              className={`mt-2 flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
-                pathname === '/admin'
-                  ? 'border-teal bg-teal text-white shadow-xs'
-                  : 'border-teal/35 bg-surface-sage text-teal hover:bg-teal/15'
-              }`}
-            >
-              <Settings2 className="size-4 shrink-0" />
-              <span>Delivery Team Console</span>
-            </Link>
+            <>
+              <Link
+                href="/admin?tab=curriculum"
+                onClick={() => setMobileNavOpen(false)}
+                className="mt-2 flex items-center gap-2.5 rounded-xl border border-indigo-400/50 bg-indigo-500/12 px-3 py-2 text-xs font-bold text-indigo-700 dark:text-indigo-200 hover:bg-indigo-500/20 transition-colors"
+              >
+                <FileUp className="size-4 shrink-0" />
+                <span>Upload Program Materials</span>
+              </Link>
+              <Link
+                href="/admin"
+                onClick={() => setMobileNavOpen(false)}
+                className={`mt-1.5 flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                  pathname === '/admin'
+                    ? 'border-teal bg-teal text-white shadow-xs'
+                    : 'border-teal/35 bg-surface-sage text-teal hover:bg-teal/15'
+                }`}
+              >
+                <Settings2 className="size-4 shrink-0" />
+                <span>Delivery Team Console</span>
+              </Link>
+            </>
           )}
         </div>
 
@@ -277,14 +288,23 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
             <div className="flex items-center gap-2 shrink-0">
               {isAdmin ? (
-                <Link
-                  href="/admin"
-                  className="rounded-full border border-teal/40 bg-surface-sage px-2.5 py-1 text-[11px] sm:text-xs font-bold text-teal hover:bg-teal/15 inline-flex items-center gap-1.5"
-                >
-                  <Settings2 className="size-3.5" />
-                  <span className="hidden sm:inline">Operations Console</span>
-                  <span className="sm:hidden">Admin</span>
-                </Link>
+                <div className="flex items-center gap-1.5">
+                  <Link
+                    href="/admin?tab=curriculum"
+                    className="rounded-full border border-indigo-400/55 bg-indigo-500/15 px-2.5 py-1 text-[11px] sm:text-xs font-bold text-indigo-700 dark:text-indigo-200 hover:bg-indigo-500/25 inline-flex items-center gap-1.5"
+                  >
+                    <FileUp className="size-3.5" />
+                    <span>Upload Materials</span>
+                  </Link>
+                  <Link
+                    href="/admin"
+                    className="rounded-full border border-teal/40 bg-surface-sage px-2.5 py-1 text-[11px] sm:text-xs font-bold text-teal hover:bg-teal/15 inline-flex items-center gap-1.5"
+                  >
+                    <Settings2 className="size-3.5" />
+                    <span className="hidden sm:inline">Operations Console</span>
+                    <span className="sm:hidden">Admin</span>
+                  </Link>
+                </div>
               ) : (
                 <Link
                   href="/calendar"

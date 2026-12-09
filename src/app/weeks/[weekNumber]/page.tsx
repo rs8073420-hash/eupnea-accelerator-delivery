@@ -24,6 +24,7 @@ import { PortalShell } from '@/components/portal-shell'
 import { usePortal } from '@/components/portal-context'
 import { CoreProgressBar } from '@/components/core-progress-bar'
 import { WeekUnlockCelebration } from '@/components/week-unlock-celebration'
+import { AdminMaterialUploader } from '@/components/admin-material-uploader'
 import { addDaysIso, formatFullDate, formatShortDate } from '@/lib/progress'
 
 type WeekStepTab = 'pack' | 'work' | 'sessions' | 'feedback'
@@ -573,13 +574,34 @@ function WeekDetailContent() {
                   Download Week {week.weekNumber} frameworks, templates &amp; checklist.
                 </p>
               </div>
-              {record?.ddCompletedAt && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-teal/15 px-3 py-1 text-xs font-bold text-teal">
-                  <CheckCircle2 className="size-3.5" />
-                  Downloaded
-                </span>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {data.participant.role === 'admin' && (
+                  <Link
+                    href={`/admin?tab=curriculum&week=${week.weekNumber}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/50 bg-indigo-500/12 px-3 py-1 text-xs font-bold text-indigo-700 dark:text-indigo-200 hover:bg-indigo-500/20"
+                  >
+                    <FileUp className="size-3.5" />
+                    Full Admin Upload Desk →
+                  </Link>
+                )}
+                {record?.ddCompletedAt && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-teal/15 px-3 py-1 text-xs font-bold text-teal">
+                    <CheckCircle2 className="size-3.5" />
+                    Downloaded
+                  </span>
+                )}
+              </div>
             </div>
+
+            {data.participant.role === 'admin' && (
+              <AdminMaterialUploader
+                weekNumber={week.weekNumber}
+                downloads={week.downloads}
+                defaultSessionType="Workshop Material"
+                onSaved={refresh}
+                compact
+              />
+            )}
 
             <div className="grid gap-3 md:grid-cols-3">
               {week.downloads.map((item) => {
@@ -1045,6 +1067,15 @@ function WeekDetailContent() {
                 >
                   Calendly Link <ExternalLink className="size-3" />
                 </a>
+                {data.participant.role === 'admin' && (
+                  <Link
+                    href={`/admin?tab=curriculum&week=${week.weekNumber}&session=Mentoring%20Material`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-indigo-400/50 bg-indigo-500/12 px-2.5 py-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-200 hover:bg-indigo-500/20"
+                  >
+                    <FileUp className="size-3" />
+                    + Upload Mentoring Material
+                  </Link>
+                )}
               </div>
 
               {week.downloads.filter((d) => d.sessionType === 'Mentoring Material').length > 0 && (
@@ -1152,6 +1183,15 @@ function WeekDetailContent() {
                       <Video className="size-3 text-primary" />
                       Join Room
                     </a>
+                  )}
+                  {data.participant.role === 'admin' && (
+                    <Link
+                      href={`/admin?tab=curriculum&week=${week.weekNumber}&session=Workshop%20Material`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-indigo-400/50 bg-indigo-500/12 px-2.5 py-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-200 hover:bg-indigo-500/20"
+                    >
+                      <FileUp className="size-3" />
+                      + Upload Workshop Material
+                    </Link>
                   )}
                 </div>
               </div>

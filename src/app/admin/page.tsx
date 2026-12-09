@@ -44,6 +44,8 @@ import {
 import { formatShortDate } from '@/lib/progress'
 import { AdminMembersRecords } from '@/components/admin-members-records'
 import { AdminProgramControls } from '@/components/admin-program-controls'
+import { AdminMaterialUploader } from '@/components/admin-material-uploader'
+import type { MaterialSessionType } from '@/lib/types'
 
 type AdminTab = 'members' | 'cohort' | 'review' | 'curriculum' | 'comms'
 type CohortQueueTab = 'all' | 'needs_action' | 'at_risk' | 'terms_pending' | 'complete'
@@ -81,6 +83,23 @@ function AdminContent() {
 
   const [copiedKey, setCopiedKey] = useState<string>('')
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const p = new URLSearchParams(window.location.search)
+    const t = p.get('tab')
+    if (t === 'members' || t === 'cohort' || t === 'review' || t === 'curriculum' || t === 'comms') {
+      setTab(t)
+    }
+    const wk = Number(p.get('week') || '')
+    if (wk >= 1 && wk <= 8) {
+      setEditWeekNum(wk)
+    }
+    const ses = p.get('session')
+    if (ses === 'Workshop Material' || ses === 'Mentoring Material' || ses === 'General Week Pack') {
+      setDefaultMatSession(ses)
+    }
+  }, [])
+
   // Review & Recommendations state
   const [reviewFounderId, setReviewFounderId] = useState('')
   const [reviewWeek, setReviewWeek] = useState(1)
@@ -100,17 +119,7 @@ function AdminContent() {
   const [editWsSummary, setEditWsSummary] = useState('')
   const [editWsJoinLink, setEditWsJoinLink] = useState('')
   const [editOutcomes, setEditOutcomes] = useState('')
-  const [matReplaceId, setMatReplaceId] = useState('')
-  const [matFileType, setMatFileType] = useState<
-    'PDF Guide' | 'Workbook' | 'Deck Template' | 'Checklist' | 'Slides / Deck'
-  >('PDF Guide')
-  const [matSessionType, setMatSessionType] = useState<
-    'General Week Pack' | 'Workshop Material' | 'Mentoring Material'
-  >('Workshop Material')
-  const [matTitle, setMatTitle] = useState('')
-  const [matDesc, setMatDesc] = useState('')
-  const [matIsCore, setMatIsCore] = useState(false)
-  const [matFile, setMatFile] = useState<File | null>(null)
+  const [defaultMatSession, setDefaultMatSession] = useState<MaterialSessionType>('Workshop Material')
   const [currMsg, setCurrMsg] = useState('')
 
   // Calendar Event creator
@@ -408,7 +417,6 @@ function AdminContent() {
     setEditWsSummary(wk.workshop.summary)
     setEditWsJoinLink(wk.workshop.joinLink)
     setEditOutcomes((wk.learningOutcomes || []).join('\n'))
-    setMatReplaceId('')
   }, [editWeekNum, weeksCatalog])
 
   useEffect(() => {
@@ -580,41 +588,6 @@ function AdminContent() {
     })
     if (res.ok) {
       setCurrMsg(`Saved updates for Week ${editWeekNum}.`)
-      await refresh()
-    }
-  }
-
-  const handleAddMaterial = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!matTitle.trim() && !matReplaceId) return
-    const fd = new FormData()
-    fd.append('weekNumber', String(editWeekNum))
-    if (matReplaceId) fd.append('replaceMaterialId', matReplaceId)
-    fd.append('fileType', matFileType)
-    fd.append('sessionType', matSessionType)
-    fd.append('title', matTitle)
-    fd.append('description', matDesc)
-    fd.append('isCoreMaterial', String(matIsCore))
-    if (matFile) fd.append('file', matFile)
-    const res = await fetch('/api/admin', { method: 'POST', body: fd })
-    if (res.ok) {
-      setMatReplaceId('')
-      setMatTitle('')
-      setMatDesc('')
-      setMatFile(null)
-      setCurrMsg(`${matReplaceId ? 'Updated' : 'Published'} ${matSessionType} for Week ${editWeekNum}.`)
-      await refresh()
-    }
-  }
-
-  const handleDeleteWeekMaterial = async (materialId: string, title: string) => {
-    const res = await fetch('/api/admin', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'delete_week_material', weekNumber: editWeekNum, materialId }),
-    })
-    if (res.ok) {
-      setCurrMsg(`Removed "${title}" from Week ${editWeekNum}.`)
       await refresh()
     }
   }
@@ -802,7 +775,7 @@ function AdminContent() {
             { id: 'members' as const, label: 'Members, Onboarding & Complete Records', icon: UserPlus },
             { id: 'cohort' as const, label: 'Cohort Filter Matrix', icon: Users },
             { id: 'review' as const, label: 'Review, Attendance & Recommendations (R)', icon: Sparkles },
-            { id: 'curriculum' as const, label: 'Populate Materials & Calendar', icon: BookOpen },
+            { id: 'curriculum' as const, label: 'Upload Materials & Calendar', icon: FileUp },
             { id: 'comms' as const, label: 'Bookings, Feedback & Messages', icon: MessageSquare },
           ].map((item) => {
             const Icon = item.icon
@@ -1685,134 +1658,13 @@ function AdminContent() {
 
             {/* Upload / Replace Material + Add Calendar Event */}
             <div className="space-y-6 lg:col-span-6">
-              <form
-                onSubmit={handleAddMaterial}
-                className="rounded-2xl border border-border bg-card p-6 space-y-3"
-              >
-                <h2 className="inline-flex items-center gap-2 font-serif text-lg font-bold">
-                  <FileUp className="size-4 text-primary" />
-                  Upload Week {editWeekNum} Materials (Workshops, Mentoring &amp; Pack)
-                </h2>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <select
-                    value={matSessionType}
-                    onChange={(e) =>
-                      setMatSessionType(
-                        e.target.value as 'General Week Pack' | 'Workshop Material' | 'Mentoring Material'
-                      )
-                    }
-                    className="rounded-xl border border-indigo-400/60 bg-indigo-500/10 px-3 py-2 text-xs font-bold text-foreground"
-                  >
-                    <option value="Workshop Material">For: Workshop Material</option>
-                    <option value="Mentoring Material">For: Mentoring Session Material</option>
-                    <option value="General Week Pack">For: General Week Pack</option>
-                  </select>
-                  <select
-                    value={matReplaceId}
-                    onChange={(e) => {
-                      const id = e.target.value
-                      setMatReplaceId(id)
-                      const wk = weeksCatalog.find((w) => w.weekNumber === editWeekNum)
-                      const existing = wk?.downloads.find((d) => d.id === id)
-                      if (existing) {
-                        setMatTitle(existing.title)
-                        setMatDesc(existing.description)
-                        setMatFileType(existing.fileType)
-                        setMatSessionType(existing.sessionType || 'General Week Pack')
-                        setMatIsCore(existing.isCoreMaterial)
-                      }
-                    }}
-                    className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold"
-                  >
-                    <option value="">+ Add New Material Item</option>
-                    {(weeksCatalog.find((w) => w.weekNumber === editWeekNum)?.downloads ?? []).map((d) => (
-                      <option key={d.id} value={d.id}>
-                        Replace: {d.title}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={matFileType}
-                    onChange={(e) =>
-                      setMatFileType(
-                        e.target.value as
-                          | 'PDF Guide'
-                          | 'Workbook'
-                          | 'Deck Template'
-                          | 'Checklist'
-                          | 'Slides / Deck'
-                      )
-                    }
-                    className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold"
-                  >
-                    <option value="PDF Guide">PDF Guide</option>
-                    <option value="Slides / Deck">Slides / Deck (PPTX/PDF)</option>
-                    <option value="Workbook">Workbook</option>
-                    <option value="Deck Template">Deck Template</option>
-                    <option value="Checklist">Checklist</option>
-                  </select>
-                </div>
-                <input
-                  type="text"
-                  required={!matReplaceId}
-                  value={matTitle}
-                  onChange={(e) => setMatTitle(e.target.value)}
-                  placeholder="Document Title (e.g., Week 1 Workshop Slides & Workbook)"
-                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs"
-                />
-                <input
-                  type="text"
-                  value={matDesc}
-                  onChange={(e) => setMatDesc(e.target.value)}
-                  placeholder="Short description..."
-                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs"
-                />
-                <input
-                  type="file"
-                  onChange={(e) => setMatFile(e.target.files?.[0] ?? null)}
-                  className="block w-full text-xs text-muted-foreground"
-                />
-                <label className="flex items-center gap-2 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={matIsCore}
-                    onChange={(e) => setMatIsCore(e.target.checked)}
-                  />
-                  <span>Downloading this file completes Core Material tile ({editWeekNum}DD)</span>
-                </label>
-                <button
-                  type="submit"
-                  className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground cursor-pointer"
-                >
-                  {matReplaceId ? 'Save & Replace Material' : 'Publish Material'}
-                </button>
-
-                <div className="border-t border-border pt-3 space-y-1.5">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Current Week {editWeekNum} Materials
-                  </p>
-                  {(weeksCatalog.find((w) => w.weekNumber === editWeekNum)?.downloads ?? []).map((d) => (
-                    <div
-                      key={d.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-border/80 bg-background/60 px-2.5 py-1.5 text-[11px]"
-                    >
-                      <span className="truncate font-medium">
-                        <span className="mr-1.5 rounded bg-indigo-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-indigo-700 dark:text-indigo-300">
-                          {d.sessionType || 'Week Pack'}
-                        </span>
-                        [{d.fileType}] {d.title} ({d.fileSize})
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteWeekMaterial(d.id, d.title)}
-                        className="shrink-0 text-rose-500 hover:underline font-bold cursor-pointer"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </form>
+              <AdminMaterialUploader
+                key={`admin-mat-${editWeekNum}-${defaultMatSession}`}
+                weekNumber={editWeekNum}
+                downloads={weeksCatalog.find((w) => w.weekNumber === editWeekNum)?.downloads ?? []}
+                defaultSessionType={defaultMatSession}
+                onSaved={refresh}
+              />
 
               {/* Separate Booking Links Manager */}
               <form

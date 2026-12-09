@@ -11,6 +11,7 @@ import {
   Compass,
   Download,
   FileCheck2,
+  FileUp,
   Layers,
   Lock,
   MessageSquareHeart,
@@ -367,23 +368,34 @@ function OverviewContent() {
             </p>
           </div>
 
-          {nextAction ? (
-            <Link
-              href={`/weeks/${nextAction.weekNumber}`}
-              className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-sky-400/40 bg-sky-500/12 px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-sky-400 self-start lg:self-auto"
-            >
-              <span className="rounded bg-gradient-to-r from-sky-500 to-indigo-600 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
-                NEXT · W{nextAction.weekNumber}
+          <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+            {participant.role === 'admin' && (
+              <Link
+                href="/admin?tab=curriculum"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:opacity-95"
+              >
+                <FileUp className="size-3.5" />
+                Upload Materials (Workshops &amp; Mentoring)
+              </Link>
+            )}
+            {nextAction ? (
+              <Link
+                href={`/weeks/${nextAction.weekNumber}`}
+                className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-sky-400/40 bg-sky-500/12 px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-sky-400"
+              >
+                <span className="rounded bg-gradient-to-r from-sky-500 to-indigo-600 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                  NEXT · W{nextAction.weekNumber}
+                </span>
+                <span>{nextAction.tileLabel}</span>
+                <ArrowRight className="size-3.5 text-sky-500" />
+              </Link>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                <CheckCircle2 className="size-4" />
+                All Unlocked Weeks Complete
               </span>
-              <span>{nextAction.tileLabel}</span>
-              <ArrowRight className="size-3.5 text-sky-500" />
-            </Link>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-              <CheckCircle2 className="size-4" />
-              All Unlocked Weeks Complete
-            </span>
-          )}
+            )}
+          </div>
         </div>
 
         <div className="space-y-3">
