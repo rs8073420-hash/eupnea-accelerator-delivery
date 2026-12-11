@@ -33,6 +33,9 @@ export const EUPNEA_PARTNERS: ProgramPartner[] = [
     contactLead: 'HubSpot for Startups Desk',
     officeHours: '',
     isScheduled: false,
+    fridayWeekNumber: 3,
+    fridaySessionTitle: 'Partner Session: Sales CRM & Market Positioning Pipeline Setup',
+    fridaySessionTime: '15:00–15:45 GMT',
     participantId: 'all',
     description:
       'All-in-one customer platform to deploy your sales pipeline, run targeted marketing campaigns, and manage customer service at startup scale.',
@@ -46,6 +49,9 @@ export const EUPNEA_PARTNERS: ProgramPartner[] = [
     contactLead: 'IWG Founder Workspace Desk',
     officeHours: '',
     isScheduled: false,
+    fridayWeekNumber: 4,
+    fridaySessionTitle: 'Partner Session: Flexible Workplaces & Market Expansion Footprint',
+    fridaySessionTime: '15:00–15:45 GMT',
     participantId: 'all',
     description:
       'Create your flexible workplace anywhere with on-demand workspaces, co-working desks, business addresses, and client meeting rooms worldwide.',
@@ -59,6 +65,9 @@ export const EUPNEA_PARTNERS: ProgramPartner[] = [
     contactLead: 'Wise Business Startup Support',
     officeHours: '',
     isScheduled: false,
+    fridayWeekNumber: 5,
+    fridaySessionTitle: 'Partner Session: Business Banking, Multi-Currency Treasury & FX Control',
+    fridaySessionTime: '15:00–15:45 GMT',
     participantId: 'all',
     description:
       'Fast, low-cost international business banking with multi-currency local account details, batch supplier payouts, and corporate expense cards.',
@@ -72,6 +81,9 @@ export const EUPNEA_PARTNERS: ProgramPartner[] = [
     contactLead: 'Papaya Global Startup Growth Team',
     officeHours: '',
     isScheduled: false,
+    fridayWeekNumber: 6,
+    fridaySessionTitle: 'Partner Session: International Team Scaling, Payroll & EOR Readiness',
+    fridaySessionTime: '15:00–15:45 GMT',
     participantId: 'all',
     description:
       'Build and scale your team internationally with compliant Employer of Record hiring, automated multi-country payroll, and contractor payments.',
@@ -453,7 +465,7 @@ function buildCalendarEvents(): CalendarEvent[] {
 }
 
 export function createInitialDatabase(): AcceleratorDatabase {
-  const defaultHolidayPlan = buildHolidayAwareSchedule('2026-12-07')
+  const defaultHolidayPlan = buildHolidayAwareSchedule('2026-12-14')
   const participants: Participant[] = [
     {
       id: 'founder-starter',
@@ -466,7 +478,7 @@ export function createInitialDatabase(): AcceleratorDatabase {
       sector: 'Technology',
       stage: 'Growth',
       cohort: 'Eupnea Accelerator Program',
-      startDate: '2026-12-07',
+      startDate: '2026-12-14',
       programWeeksCount: defaultHolidayPlan.programWeeksCount,
       customWeekSchedules: defaultHolidayPlan.schedules,
       bio: '',
@@ -474,7 +486,7 @@ export function createInitialDatabase(): AcceleratorDatabase {
       termsAcceptedAt: null,
       termsDownloadedAt: null,
       orientationCompletedAt: null,
-      createdAt: '2026-12-07T09:00:00.000Z',
+      createdAt: '2026-12-14T09:00:00.000Z',
     },
     {
       id: 'admin-sree',
@@ -487,15 +499,15 @@ export function createInitialDatabase(): AcceleratorDatabase {
       sector: 'Program Operations',
       stage: 'Program Team',
       cohort: 'All Cohorts',
-      startDate: '2026-12-07',
+      startDate: '2026-12-14',
       programWeeksCount: defaultHolidayPlan.programWeeksCount,
       customWeekSchedules: defaultHolidayPlan.schedules,
       bio: 'Manages participant communications, session bookings, feedback collection, and reporting.',
       leadAdvisor: 'Founder of Eupnea',
-      termsAcceptedAt: '2026-12-07T09:00:00.000Z',
-      termsDownloadedAt: '2026-12-07T09:00:00.000Z',
-      orientationCompletedAt: '2026-12-07T09:00:00.000Z',
-      createdAt: '2026-12-07T09:00:00.000Z',
+      termsAcceptedAt: '2026-12-14T09:00:00.000Z',
+      termsDownloadedAt: '2026-12-14T09:00:00.000Z',
+      orientationCompletedAt: '2026-12-14T09:00:00.000Z',
+      createdAt: '2026-12-14T09:00:00.000Z',
     },
     {
       id: 'admin-panagiotis',
@@ -508,15 +520,15 @@ export function createInitialDatabase(): AcceleratorDatabase {
       sector: 'Management Consulting & Accelerator',
       stage: 'Program Director',
       cohort: 'All Cohorts',
-      startDate: '2026-12-07',
+      startDate: '2026-12-14',
       programWeeksCount: defaultHolidayPlan.programWeeksCount,
       customWeekSchedules: defaultHolidayPlan.schedules,
       bio: 'Founder of Eupnea.',
       leadAdvisor: 'Founder of Eupnea',
-      termsAcceptedAt: '2026-12-07T09:00:00.000Z',
-      termsDownloadedAt: '2026-12-07T09:00:00.000Z',
-      orientationCompletedAt: '2026-12-07T09:00:00.000Z',
-      createdAt: '2026-12-07T09:00:00.000Z',
+      termsAcceptedAt: '2026-12-14T09:00:00.000Z',
+      termsDownloadedAt: '2026-12-14T09:00:00.000Z',
+      orientationCompletedAt: '2026-12-14T09:00:00.000Z',
+      createdAt: '2026-12-14T09:00:00.000Z',
     },
   ]
 
@@ -528,9 +540,9 @@ export function createInitialDatabase(): AcceleratorDatabase {
     settings: {
       cohortName: 'Eupnea Accelerator Program',
       referenceDateOverride: null,
-      rolloutLockDate: '2026-12-07',
-      rolloutMode: 'open_all',
-      preRolloutUnlockedAt: '2026-12-09T00:00:00.000Z',
+      rolloutLockDate: '2026-12-14',
+      rolloutMode: 'lock_schedule',
+      cohortLaunchAlignedV2: true,
       termsVersion: 'October 2026 Edition (v2.1)',
       workshopBookingLink: 'https://calendly.com/eupnea-accelerator/friday-workshops',
       mentoringBookingLink: 'https://calendly.com/eupnea-accelerator/mentoring-tue-thu',
@@ -539,9 +551,9 @@ export function createInitialDatabase(): AcceleratorDatabase {
         intro: 'Prepared by Accelerator Program Manager (Sree). Complete in Week 8 to unlock your Final Certificate.',
         customQuestionLabel: 'Key commercial, product, or fundraising milestones achieved during the cohort',
         updatedBy: 'Sree',
-        updatedAt: '2026-12-07T09:00:00.000Z',
+        updatedAt: '2026-12-14T09:00:00.000Z',
       },
-      updatedAt: '2026-12-07T09:00:00.000Z',
+      updatedAt: '2026-12-14T09:00:00.000Z',
     },
     participants,
     weeks: buildWeeks(),

@@ -26,6 +26,13 @@ export interface WeekWithProgress extends ProgramWeek {
   workshopDayName: string
   displayRange: string
   isUnlocked: boolean
+  holidayNote?: string | null
+  partnerSession?: {
+    id: string
+    name: string
+    title: string
+    time: string
+  } | null
 }
 
 export interface ResolvedCalendarEvent extends CalendarEvent {

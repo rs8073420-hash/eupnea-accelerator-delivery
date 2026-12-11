@@ -31,7 +31,7 @@ const TILE_GUIDE = [
 function OrientationContent() {
   const { data, refresh } = usePortal()
   const [busy, setBusy] = useState(false)
-  const [selectedMonday, setSelectedMonday] = useState(data?.participant.startDate ?? '2026-12-07')
+  const [selectedMonday, setSelectedMonday] = useState(data?.participant.startDate ?? '2026-12-14')
   const [savingMonday, setSavingMonday] = useState(false)
   const [mondayMsg, setMondayMsg] = useState('')
 
@@ -252,6 +252,8 @@ function OrientationContent() {
                 {weeks.map((wk) => (
                   <p key={wk.weekNumber} className="font-mono text-[11px] text-foreground">
                     Week {wk.weekNumber} ({wk.displayRange}): {wk.title}
+                    {wk.holidayNote ? ' — Holiday-Adjusted (Wed 30/12 due to UK Christmas & New Year Bank Holidays)' : ''}
+                    {wk.partnerSession ? ` · Partner: ${wk.partnerSession.name}` : ''}
                   </p>
                 ))}
               </div>

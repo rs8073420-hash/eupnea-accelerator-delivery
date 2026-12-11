@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   CalendarCheck2,
@@ -69,6 +69,20 @@ function CalendarContent() {
   const [selectedSlotId, setSelectedSlotId] = useState<string>('')
   const [bookingMsg, setBookingMsg] = useState<string>('')
   const [busyId, setBusyId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !data?.weeks?.length) return
+    const wkParam = Number(new URLSearchParams(window.location.search).get('week') || '')
+    if (wkParam >= 1 && wkParam <= 8) {
+      const targetWk = data.weeks.find((w) => w.weekNumber === wkParam)
+      setBookWeekNum(wkParam)
+      if (targetWk?.workshopDate) {
+        const [y, m] = targetWk.workshopDate.split('-').map(Number)
+        setViewMonth({ year: y, month: m - 1 })
+        setSelectedDateIso(targetWk.workshopDate)
+      }
+    }
+  }, [data?.weeks])
 
   const events = useMemo(
     () =>
@@ -328,15 +342,25 @@ function CalendarContent() {
     }
   }
 
-  const visibleWeeks = data.weeks.filter((w) => w.isUnlocked)
+  const bookableWeeks = data.weeks
   const selectedWeekObj =
-    visibleWeeks.find((w) => w.weekNumber === bookWeekNum) ?? visibleWeeks[0] ?? data.weeks[0]
+    bookableWeeks.find((w) => w.weekNumber === bookWeekNum) ?? bookableWeeks[0]
   const weekMonday = selectedWeekObj?.weekStartDate ?? data.participant.startDate
   const allowedTueIso = addDaysIso(weekMonday, 1)
   const allowedWedIso = addDaysIso(weekMonday, 2)
   const allowedThuIso = addDaysIso(weekMonday, 3)
   const allowedWorkshopIso = selectedWeekObj?.workshopDate ?? addDaysIso(weekMonday, 4)
   const allowedWorkshopDay = selectedWeekObj?.workshopDayName || 'Friday'
+
+  const handleSelectWeekForBooking = (wn: number) => {
+    setBookWeekNum(wn)
+    const wk = bookableWeeks.find((w) => w.weekNumber === wn)
+    if (wk?.workshopDate) {
+      const [y, m] = wk.workshopDate.split('-').map(Number)
+      setViewMonth({ year: y, month: m - 1 })
+      setSelectedDateIso(wk.workshopDate)
+    }
+  }
 
   const filteredMentoringSlots = (selectedWeekObj?.mentoringSlots ?? []).filter((slot) => {
     const lower = slot.dayLabel.toLowerCase()
@@ -542,12 +566,12 @@ function CalendarContent() {
               </label>
               <select
                 value={bookWeekNum}
-                onChange={(e) => setBookWeekNum(Number(e.target.value))}
+                onChange={(e) => handleSelectWeekForBooking(Number(e.target.value))}
                 className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
               >
-                {visibleWeeks.map((w) => (
+                {bookableWeeks.map((w) => (
                   <option key={w.weekNumber} value={w.weekNumber}>
-                    Week {w.weekNumber}: {w.title}
+                    Week {w.weekNumber}: {w.title} ({w.isUnlocked ? 'Active' : `Advance · Unlocks ${formatShortDate(w.weekStartDate)}`})
                   </option>
                 ))}
               </select>
@@ -778,10 +802,112 @@ function CalendarContent() {
         </section>
       )}
 
+      {/* Friday Workshops & Partner Sessions Roadmap */}
+      <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-primary">
+              Full Cohort Timetable · Holidays &amp; Partner Sessions
+            </span>
+            <h2 className="font-serif text-xl font-bold text-foreground">
+              Friday Workshops &amp; Partner Spotlight Schedule
+            </h2>
+          </div>
+          <span className="rounded-full border border-border bg-surface-stone/70 px-3 py-1 font-mono text-[11px] text-muted-foreground">
+            {data.participant.programWeeksCount ?? 9}-Week Holiday-Adjusted Schedule
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+          {bookableWeeks.map((wk) => {
+            const wsBooked = Boolean(wk.record?.bwBookedAt)
+            return (
+              <div
+                key={`sched-wk-${wk.weekNumber}`}
+                className={`flex flex-col justify-between gap-2.5 rounded-xl border p-3.5 text-xs ${
+                  wk.weekNumber === bookWeekNum
+                    ? 'border-primary bg-surface-mist/50'
+                    : 'border-border bg-background/60'
+                }`}
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] font-bold text-primary">
+                      Week {wk.weekNumber} · {wk.displayRange}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {wk.holidayNote && (
+                        <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                          Holiday Shift (Wed 30/12)
+                        </span>
+                      )}
+                      {wsBooked && (
+                        <span className="rounded bg-teal/15 px-2 py-0.5 font-mono text-[10px] font-bold text-teal">
+                          Booked ✓
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <p className="font-bold text-foreground">{wk.workshop.title}</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Workshop: {wk.workshopDayName || 'Friday'} {formatFullDate(wk.workshopDate)} · {wk.workshop.timeLabel.replace(/^[A-Za-z]+\s*·\s*/i, '')}
+                  </p>
+                  {wk.partnerSession && (
+                    <p className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/35 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-800 dark:text-indigo-200">
+                      Partner Session: {wk.partnerSession.name} · {wk.partnerSession.time}
+                    </p>
+                  )}
+                  {wk.holidayNote && (
+                    <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                      {wk.holidayNote}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/60">
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    {wk.isUnlocked ? 'Unlocked' : `Unlocks Mon ${formatShortDate(wk.weekStartDate).replace(/^[A-Za-z]+\s/, '')}`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectWeekForBooking(wk.weekNumber)}
+                    className="rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary hover:text-primary-foreground transition-colors cursor-pointer"
+                  >
+                    Select &amp; Book
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
       {/* Monthly Calendar Grid */}
       <section className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-serif text-xl font-bold text-foreground">{monthLabel}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-serif text-xl font-bold text-foreground">{monthLabel}</h2>
+            <div className="flex items-center gap-1">
+              {[
+                { label: 'Dec 2026', year: 2026, month: 11 },
+                { label: 'Jan 2027', year: 2027, month: 0 },
+                { label: 'Feb 2027', year: 2027, month: 1 },
+              ].map((mBtn) => (
+                <button
+                  key={mBtn.label}
+                  type="button"
+                  onClick={() => setViewMonth({ year: mBtn.year, month: mBtn.month })}
+                  className={`rounded-lg px-2 py-1 font-mono text-[10px] font-bold transition-colors cursor-pointer ${
+                    viewMonth.year === mBtn.year && viewMonth.month === mBtn.month
+                      ? 'bg-primary text-primary-foreground'
+                      : 'border border-border bg-background text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {mBtn.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -970,9 +1096,26 @@ function CalendarContent() {
 
           {inspectedDayEvents.length === 0 &&
           activeBookings.filter((b) => b.date === inspectedDate).length === 0 ? (
-            <p className="rounded-xl border border-dashed border-border p-4 text-xs text-muted-foreground">
-              No scheduled sessions or bookings on {formatShortDate(inspectedDate)}. Click any highlighted date in the calendar grid above to inspect that day’s events.
-            </p>
+            <div className="rounded-xl border border-dashed border-border p-4 text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-2">
+              <span>
+                No scheduled sessions or bookings on {formatShortDate(inspectedDate)}. Click any highlighted date in the calendar grid above to inspect that day’s events.
+              </span>
+              {filteredEvents.find((e) => e.resolvedDate >= inspectedDate) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextEvt = filteredEvents.find((e) => e.resolvedDate >= inspectedDate)
+                    if (!nextEvt) return
+                    const [y, m] = nextEvt.resolvedDate.split('-').map(Number)
+                    setViewMonth({ year: y, month: m - 1 })
+                    setSelectedDateIso(nextEvt.resolvedDate)
+                  }}
+                  className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-1 font-bold text-primary hover:bg-primary hover:text-primary-foreground cursor-pointer"
+                >
+                  Jump to Next Scheduled Session →
+                </button>
+              )}
+            </div>
           ) : (
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
               {inspectedDayEvents.map((evt) => {

@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { getOrCreateWeekRecord, readDb, updateDb } from '@/lib/db'
-import { addDaysIso } from '@/lib/progress'
+import { addDaysIso, getWeekScheduleDates } from '@/lib/progress'
+import { EUPNEA_PARTNERS } from '@/lib/seed-data'
 
 export async function POST(request: Request) {
   const participant = await getCurrentParticipant()
@@ -59,50 +60,62 @@ export async function POST(request: Request) {
   const db = readDb()
   let evt = db.calendarEvents.find((e) => e.id === eventId)
   if (!evt) {
-    // Support standard week/partner virtual event IDs even when initial Calendar starts completely empty
+    // Support dynamic holiday-aware week & partner calendar event IDs
     const mBm = /^evt-w([1-8])-bm-deadline$/.exec(eventId)
     const mWs = /^evt-w([1-8])-(workshop|bw-deadline)$/.exec(eventId)
     if (mBm) {
       const wn = Number(mBm[1])
+      const sched = getWeekScheduleDates(participant, wn)
       evt = {
         id: eventId,
-        title: `Week ${wn} Mentoring Session`,
+        title: `Week ${wn} Optional 1-to-1 Mentoring (Tue–Thu)`,
         category: 'mentoring',
         weekNumber: wn,
-        dayOffsetFromStart: (wn - 1) * 7 + 1,
+        dayOffsetFromStart: 0,
+        date: sched.tuesdayDate,
         startTime: '10:30',
         endTime: '11:15',
-        host: 'Accelerator Program Manager & Founder of Eupnea',
+        host: 'Accelerator Program Manager & Eupnea Advisors',
         description: `Optional 1-to-1 mentoring session for Week ${wn} (Tuesday to Thursday).`,
         locationOrLink: `/weeks/${wn}#sessions`,
         bookable: true,
       }
     } else if (mWs) {
       const wn = Number(mWs[1])
+      const sched = getWeekScheduleDates(participant, wn)
+      const wk = db.weeks.find((w) => w.weekNumber === wn)
       evt = {
         id: eventId,
-        title: `Week ${wn} Friday Live Workshop`,
+        title: wk?.workshop.title || `Week ${wn} Live Workshop`,
         category: 'workshop',
         weekNumber: wn,
-        dayOffsetFromStart: (wn - 1) * 7 + 4,
+        dayOffsetFromStart: 0,
+        date: sched.workshopDate,
         startTime: '13:00',
         endTime: '14:30',
         host: 'Founder of Eupnea & Advisory Team',
-        description: `Scheduled Friday Workshop for Week ${wn}.`,
+        description: `Scheduled ${sched.workshopDayName} Workshop for Week ${wn}.`,
         locationOrLink: `/weeks/${wn}#sessions`,
         bookable: true,
       }
-    } else if (eventId === 'evt-partner-hubspot') {
+    } else if (eventId.startsWith('evt-partner-')) {
+      const rawPid = eventId.replace(/^evt-/, '')
+      const ptr = (db.partners?.length ? db.partners : EUPNEA_PARTNERS).find(
+        (p) => p.id === rawPid || p.id.endsWith(rawPid)
+      )
+      const wn = ptr?.fridayWeekNumber || 4
+      const sched = getWeekScheduleDates(participant, wn)
       evt = {
         id: eventId,
-        title: 'HubSpot Partner Session: Deploy Sales & Marketing Funnel',
+        title: ptr ? `${ptr.name}: ${ptr.fridaySessionTitle || ptr.perks}` : 'Partner Clinic Session',
         category: 'partner_clinic',
-        weekNumber: 4,
-        dayOffsetFromStart: 24,
+        weekNumber: wn,
+        dayOffsetFromStart: 0,
+        date: sched.workshopDate,
         startTime: '15:00',
-        endTime: '16:30',
-        host: 'HubSpot for Startups Desk',
-        description: 'Set up scalable deal pipelines and GTM attribution.',
+        endTime: '15:45',
+        host: ptr?.contactLead || 'Eupnea Partner Desk',
+        description: ptr?.description || 'Scheduled Partner GTM Clinic.',
         locationOrLink: '/community?tab=partners',
         bookable: true,
       }
@@ -112,7 +125,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Calendar event not found.' }, { status: 404 })
   }
 
-  const baseResolvedDate = evt.date ?? addDaysIso(participant.startDate, evt.dayOffsetFromStart)
+  const schedForEvent = evt.weekNumber ? getWeekScheduleDates(participant, evt.weekNumber) : null
+  const baseResolvedDate =
+    evt.date ??
+    (schedForEvent
+      ? evt.category === 'workshop'
+        ? schedForEvent.workshopDate
+        : schedForEvent.tuesdayDate
+      : addDaysIso(participant.startDate, evt.dayOffsetFromStart))
   const resolvedDate = body.selectedDate?.trim() || baseResolvedDate
   const bookingType =
     evt.category === 'mentoring' || evt.id.includes('bm-')
@@ -127,9 +147,11 @@ export async function POST(request: Request) {
 
   if (bookingType === 'workshop') {
     const day = new Date(`${resolvedDate}T12:00:00Z`).getUTCDay()
-    if (day !== 5) {
+    const matchesScheduledHolidayWorkshop =
+      Boolean(schedForEvent && resolvedDate === schedForEvent.workshopDate)
+    if (day !== 5 && !matchesScheduledHolidayWorkshop) {
       return NextResponse.json(
-        { error: 'Workshops can only be booked on scheduled Fridays.' },
+        { error: 'Workshops can only be booked on your scheduled workshop day.' },
         { status: 400 }
       )
     }

@@ -610,6 +610,48 @@ function CommunityContent() {
             </form>
           </div>
 
+          {/* Friday Partner Spotlight Schedule Overview */}
+          <div className="rounded-2xl border border-indigo-500/30 bg-card p-5 space-y-3 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                  Friday Sessions &amp; Partner Schedule
+                </span>
+                <h2 className="font-serif text-lg font-bold text-foreground">
+                  When Partner Spotlight Sessions Run Alongside Friday Workshops
+                </h2>
+              </div>
+              <Link
+                href="/calendar"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground transition-colors"
+              >
+                <CalendarDays className="size-3.5" />
+                View Full Schedule in Calendar →
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+              {filteredPartners
+                .filter((p) => Boolean(p.fridayWeekNumber))
+                .map((p) => {
+                  const matchedWeek = data.weeks.find((w) => w.weekNumber === p.fridayWeekNumber)
+                  return (
+                    <div key={`sched-${p.id}`} className="rounded-xl border border-border bg-background/60 p-3 text-xs space-y-1">
+                      <span className="font-mono text-[10px] font-bold uppercase text-primary">
+                        Week {p.fridayWeekNumber} · {matchedWeek ? formatShortDate(matchedWeek.workshopDate) : 'Friday'}
+                      </span>
+                      <p className="font-bold text-foreground">{p.name}</p>
+                      <p className="text-[11px] text-muted-foreground line-clamp-2">
+                        {p.fridaySessionTitle || p.perks}
+                      </p>
+                      <p className="font-mono text-[10px] text-teal font-semibold">
+                        {p.fridaySessionTime || '15:00–15:45 GMT'}
+                      </p>
+                    </div>
+                  )
+                })}
+            </div>
+          </div>
+
           {/* Exact Heading + Key Partner Logos, Descriptions & Express Interest Button */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -664,6 +706,11 @@ function CommunityContent() {
                       <h3 className="font-serif text-lg font-bold text-foreground">{p.name}</h3>
                       <p className="text-xs text-muted-foreground leading-relaxed">{p.description}</p>
                       <p className="text-xs font-semibold text-foreground">Focus: {p.perks}</p>
+                      {p.fridayWeekNumber && (
+                        <p className="font-mono text-[11px] text-indigo-700 dark:text-indigo-300 font-semibold">
+                          Friday Session: Week {p.fridayWeekNumber} ({p.fridaySessionTime || '15:00–15:45 GMT'})
+                        </p>
+                      )}
                       <p className={`font-mono text-[11px] ${p.isScheduled ? 'text-teal font-semibold' : 'text-amber-600 dark:text-amber-300'}`}>
                         {p.contactLead} · {p.isScheduled ? (p.officeHours || 'Scheduled') : 'Not Scheduled Yet'}
                       </p>

@@ -15,6 +15,9 @@ export interface ProgramPartner {
   contactLead: string
   officeHours: string // Exact scheduled day/time when scheduled, empty otherwise
   isScheduled: boolean // False -> displays "{contactLead} · Not Scheduled Yet"; True -> displays "{contactLead} · {officeHours || 'Scheduled'}"
+  fridayWeekNumber?: number // Program week Friday (1-8) spotlight session
+  fridaySessionTitle?: string // Topic for scheduled Friday partner clinic
+  fridaySessionTime?: string // e.g., "15:00–15:45 GMT"
   participantId?: string | null // null / 'all' = shown to cohort; specific ID = shown specifically to that founder
   description: string
 }
@@ -285,9 +288,10 @@ export type RolloutLockMode = 'auto' | 'open_all' | 'lock_schedule'
 export interface SystemSettings {
   cohortName: string
   referenceDateOverride: string | null // YYYY-MM-DD override for testing Day tiles in review calls
-  rolloutLockDate?: string | null // ISO YYYY-MM-DD (Monday when progressive weekly locking activates, default 2026-12-07)
-  rolloutMode?: RolloutLockMode // 'open_all' keeps all areas unlocked until participant rollout; 'auto' locks by date; 'lock_schedule' enforces Monday schedule immediately
-  preRolloutUnlockedAt?: string | null // Internal one-time migration marker ensuring legacy auto-locks open cleanly before participant rollout
+  rolloutLockDate?: string | null // ISO YYYY-MM-DD (Monday when cohort starts & Week 1 unlocks, default 2026-12-14)
+  rolloutMode?: RolloutLockMode // 'lock_schedule' enforces weekly Monday unlocks by timeline; 'open_all' opens all areas manually; 'auto' unlocks all pre-rollout then locks by schedule
+  preRolloutUnlockedAt?: string | null // Legacy marker
+  cohortLaunchAlignedV2?: boolean // One-time alignment migration to Monday 2026-12-14 rollout & strict timeline lock
   termsVersion: string
   workshopBookingLink: string
   mentoringBookingLink: string

@@ -136,17 +136,36 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           )}
         </div>
 
-        {/* Progressive Unlocked Weeks Only */}
+        {/* Progressive Unlocked Weeks */}
         <div className="space-y-1">
           <div className="flex items-center justify-between px-2.5 pb-1">
             <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {isPreRollout ? 'All Weeks Open (8/8)' : `Active Weeks (${visibleWeeks.length}/8)`}
+              {isPreRollout
+                ? 'All Weeks Open (8/8)'
+                : visibleWeeks.length === 0
+                  ? `Starts ${formatShortDate(participant.startDate)} (0/8)`
+                  : `Unlocked Weeks (${visibleWeeks.length}/8)`}
             </span>
             <span className="font-mono text-[10px] font-bold text-teal">
               {overallProgress.overallPercent}%
             </span>
           </div>
-          {visibleWeeks.map((w, idx) => {
+          {visibleWeeks.length === 0 ? (
+            <div className="mx-1 rounded-xl border border-dashed border-amber-500/40 bg-amber-500/8 px-3 py-2 text-[11px] space-y-1">
+              <p className="font-semibold text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
+                <Lock className="size-3 shrink-0" />
+                Week 1 Unlocks {formatShortDate(weeks[0]?.weekStartDate ?? participant.startDate)}
+              </p>
+              <Link
+                href="/calendar"
+                onClick={() => setMobileNavOpen(false)}
+                className="block font-bold text-primary hover:underline"
+              >
+                Book Workshops &amp; Mentoring →
+              </Link>
+            </div>
+          ) : (
+            visibleWeeks.map((w, idx) => {
             const href = `/weeks/${w.weekNumber}`
             const active = pathname === href
             const isFresh = !isPreRollout && w.weekNumber > 1 && w.progress.percent === 0
@@ -192,19 +211,26 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 )}
               </Link>
             )
-          })}
+          })
+          )}
         </div>
       </div>
 
       {/* Bottom founder profile & isolated User ID badge */}
       <div className="mt-4 space-y-2.5 border-t border-border pt-3.5">
         <div className="rounded-xl border border-border bg-background/70 p-2.5 text-xs">
-          <p className="font-bold text-foreground truncate">{participant.name}</p>
-          <p className="text-[11px] text-muted-foreground truncate">
-            {participant.company} · {participant.email}
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="font-bold text-foreground truncate">{participant.name}</p>
+            <span className="shrink-0 rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-700 dark:text-emerald-300">
+              {isAdmin ? 'Admin' : 'Private'}
+            </span>
+          </div>
+          <p className="text-[11px] font-medium text-foreground/90 truncate">
+            {participant.company}
           </p>
+          <p className="text-[10.5px] text-muted-foreground truncate">{participant.email}</p>
           <p className="font-mono text-[10px] text-sky-600 dark:text-sky-300 truncate mt-0.5">
-            Private ID: {participant.id}
+            {isAdmin ? 'Admin ID' : 'Workspace ID'}: {participant.id}
           </p>
           <Link
             href="/community?tab=dm"
@@ -275,7 +301,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
                   {participant.startDate > referenceDate
-                    ? `Starts ${formatShortDate(participant.startDate)}`
+                    ? `Launches ${formatShortDate(participant.startDate)} · Today ${formatShortDate(referenceDate)}`
                     : `Week ${activeWeekNum} · ${formatShortDate(referenceDate)}`}
                 </span>
                 {isAdmin && settings.referenceDateOverride && (

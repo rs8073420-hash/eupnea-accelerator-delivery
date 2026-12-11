@@ -336,7 +336,8 @@ function WeekDetailContent() {
   const workshopDayName = week.workshopDayName || 'Friday'
 
   if (isLockedFutureWeek) {
-    const highestOpen = data.weeks.filter((w) => w.isUnlocked).slice(-1)[0]?.weekNumber ?? 1
+    const unlockedWeeks = data.weeks.filter((w) => w.isUnlocked)
+    const highestOpen = unlockedWeeks.slice(-1)[0]?.weekNumber
     return (
       <div className="animate-enter mx-auto max-w-2xl rounded-3xl border border-amber-500/40 bg-card p-8 sm:p-10 text-center space-y-5 shadow-lg">
         <span className="mx-auto inline-flex size-14 items-center justify-center rounded-2xl bg-amber-500/15 border border-amber-500/35 text-amber-500 animate-float-slow">
@@ -344,24 +345,34 @@ function WeekDetailContent() {
         </span>
         <div className="space-y-2">
           <span className="inline-block rounded-full bg-amber-500/15 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-300">
-            Stage {week.weekNumber} Locked
+            Stage {week.weekNumber} Locked · {week.displayRange}
           </span>
           <h1 className="font-serif text-3xl font-bold text-foreground">
             Week {week.weekNumber} Unlocks Monday {formatFullDate(week.weekStartDate)}
           </h1>
           <p className="text-sm text-muted-foreground max-w-md mx-auto">
-            Materials &amp; tasks unlock automatically on their scheduled Monday regardless of prior week completion.
+            Materials &amp; tasks unlock automatically on their scheduled Monday independent of prior assignment submissions. Advance bookings for Friday workshops and mentoring remain open now.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <Link
-            href={`/weeks/${highestOpen}`}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-md hover:opacity-95"
-          >
-            <ArrowLeft className="size-3.5" />
-            Go to Week {highestOpen}
-          </Link>
+          {highestOpen ? (
+            <Link
+              href={`/weeks/${highestOpen}`}
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-md hover:opacity-95"
+            >
+              <ArrowLeft className="size-3.5" />
+              Go to Week {highestOpen}
+            </Link>
+          ) : (
+            <Link
+              href={`/calendar?week=${week.weekNumber}`}
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-md hover:opacity-95"
+            >
+              <CalendarCheck2 className="size-3.5" />
+              Book Sessions in Calendar →
+            </Link>
+          )}
           <Link
             href="/"
             className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-xs font-bold text-foreground hover:bg-muted"
@@ -467,6 +478,16 @@ function WeekDetailContent() {
               <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
                 {week.briefDescription}
               </p>
+              {week.holidayNote && (
+                <p className="mt-1 rounded-xl border border-amber-400/50 bg-amber-500/12 px-3 py-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-200">
+                  {week.holidayNote}
+                </p>
+              )}
+              {week.partnerSession && (
+                <p className="mt-1 rounded-xl border border-indigo-400/40 bg-indigo-500/10 px-3 py-1.5 text-[11px] font-semibold text-indigo-800 dark:text-indigo-200">
+                  Featured Friday Partner Session: {week.partnerSession.name} — {week.partnerSession.title} ({week.partnerSession.time})
+                </p>
+              )}
             </div>
 
             {week.learningOutcomes.length > 0 && (
@@ -653,7 +674,7 @@ function WeekDetailContent() {
                         }`}
                       >
                         <Download className="size-3.5" />
-                        {downloaded ? 'Download Again' : 'Download'}
+                        {downloaded ? 'Download Again' : 'Download Material'}
                       </a>
                     </div>
                   </div>
@@ -1133,6 +1154,11 @@ function WeekDetailContent() {
                 </div>
 
                 <p className="text-xs text-muted-foreground">{week.workshop.summary}</p>
+                {week.partnerSession && (
+                  <p className="rounded-xl border border-indigo-400/35 bg-indigo-500/10 px-3 py-2 text-xs font-semibold text-indigo-800 dark:text-indigo-200">
+                    Partner Session: {week.partnerSession.name} · {week.partnerSession.time}
+                  </p>
+                )}
 
                 <div className="rounded-xl border border-border/80 bg-background/60 p-3 text-xs space-y-2">
                   <p>

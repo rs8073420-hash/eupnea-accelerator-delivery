@@ -146,7 +146,7 @@ export async function POST(request: Request) {
     const name = String(body.name || '').trim()
     const email = String(body.email || '').trim().toLowerCase()
     const company = String(body.company || '').trim()
-    const startDate = String(body.startDate || '2026-12-07').trim()
+    const startDate = String(body.startDate || '2026-12-14').trim()
     const accessCode = String(body.accessCode || '').trim() || `EUP-${Math.floor(1000 + Math.random() * 9000)}`
     const holidayPlan = buildHolidayAwareSchedule(startDate)
     const programWeeksCount = body.programWeeksCount
@@ -223,6 +223,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Partner name and desk label are required.' }, { status: 400 })
     }
 
+    const fridayWeekNumber = body.fridayWeekNumber ? Number(body.fridayWeekNumber) : undefined
+    const fridaySessionTitle = String(body.fridaySessionTitle || '').trim() || undefined
+    const fridaySessionTime = String(body.fridaySessionTime || '').trim() || undefined
+
     const id = `partner-${Date.now()}`
     updateDb((db) => {
       if (!Array.isArray(db.partners)) db.partners = []
@@ -235,6 +239,9 @@ export async function POST(request: Request) {
         contactLead,
         officeHours: isScheduled ? officeHours : '',
         isScheduled,
+        ...(fridayWeekNumber ? { fridayWeekNumber } : {}),
+        ...(fridaySessionTitle ? { fridaySessionTitle } : {}),
+        ...(fridaySessionTime ? { fridaySessionTime } : {}),
         participantId: targetParticipantId || 'all',
         description: description || `${name} founder support desk.`,
       })
@@ -448,7 +455,7 @@ export async function POST(request: Request) {
   }
 
   if (action === 'set_rollout_mode') {
-    const rawMode = String(body.rolloutMode || 'auto').trim()
+    const rawMode = String(body.rolloutMode || 'lock_schedule').trim()
     const rolloutMode =
       rawMode === 'open_all' || rawMode === 'lock_schedule' || rawMode === 'auto'
         ? rawMode

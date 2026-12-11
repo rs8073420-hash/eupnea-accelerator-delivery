@@ -124,7 +124,7 @@ function AdminContent() {
 
   // Calendar Event creator
   const [evtTitle, setEvtTitle] = useState('')
-  const [evtDate, setEvtDate] = useState('2026-12-11')
+  const [evtDate, setEvtDate] = useState('2026-12-18')
   const [evtCategory, setEvtCategory] = useState<'guest_speaker' | 'workshop' | 'partner_clinic'>('guest_speaker')
   const [evtHost, setEvtHost] = useState('')
   const [evtDesc, setEvtDesc] = useState('')
@@ -718,7 +718,7 @@ function AdminContent() {
       body: JSON.stringify({
         action: 'set_rollout_mode',
         rolloutMode: mode,
-        rolloutLockDate: data?.settings.rolloutLockDate || '2026-12-07',
+        rolloutLockDate: data?.settings.rolloutLockDate || '2026-12-14',
       }),
     })
     await refresh()
@@ -808,11 +808,11 @@ function AdminContent() {
                 {' · '}
                 {data.isPreRollout ? (
                   <strong className="text-emerald-700 dark:text-emerald-300">
-                    All 8 Weeks Open Today (Monday Lock starts {data.settings.rolloutLockDate || '2026-12-07'})
+                    All 8 Weeks Open Today (Monday Lock starts {data.settings.rolloutLockDate || '2026-12-14'})
                   </strong>
                 ) : (
                   <strong className="text-amber-700 dark:text-amber-300">
-                    Monday Rollout Lock Active
+                    Timeline Unlock Active (Launches {data.settings.rolloutLockDate || '2026-12-14'})
                   </strong>
                 )}
               </span>
@@ -821,12 +821,12 @@ function AdminContent() {
               <span className="font-semibold text-muted-foreground">Platform Access Mode:</span>
               {(
                 [
-                  { id: 'open_all', label: 'Unlock All Areas (Pre-Rollout)' },
                   { id: 'lock_schedule', label: 'Lock Schedule Now (Rollout)' },
                   { id: 'auto', label: 'Auto Date Schedule' },
+                  { id: 'open_all', label: 'Unlock All Areas (Admin Override)' },
                 ] as const
               ).map((m) => {
-                const activeMode = (data.settings.rolloutMode || 'open_all') === m.id
+                const activeMode = (data.settings.rolloutMode || 'lock_schedule') === m.id
                 return (
                   <button
                     key={m.id}
@@ -853,7 +853,7 @@ function AdminContent() {
             />
             <button
               type="button"
-              onClick={() => void handleSetSimDate(simDate || '2026-12-07')}
+              onClick={() => void handleSetSimDate(simDate || '2026-12-14')}
               className="rounded-lg bg-primary px-3 py-1 font-bold text-primary-foreground cursor-pointer"
             >
               Apply Test Date

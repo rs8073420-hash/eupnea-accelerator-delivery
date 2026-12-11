@@ -7,8 +7,19 @@ import type {
   WeekScheduleOverride,
 } from './types'
 
-export const DEFAULT_COHORT_START_ISO = '2026-12-07'
-export const DEFAULT_ROLLOUT_LOCK_ISO = '2026-12-07'
+export const DEFAULT_COHORT_START_ISO = '2026-12-14'
+export const DEFAULT_ROLLOUT_LOCK_ISO = '2026-12-14'
+
+/**
+ * Returns whole calendar day difference (toIso - fromIso).
+ */
+export function diffDaysIso(fromIso: string, toIso: string): number {
+  const [y1, m1, d1] = fromIso.split('-').map(Number)
+  const [y2, m2, d2] = toIso.split('-').map(Number)
+  const t1 = Date.UTC(y1, m1 - 1, d1)
+  const t2 = Date.UTC(y2, m2 - 1, d2)
+  return Math.round((t2 - t1) / 86_400_000)
+}
 
 /**
  * Adds `days` to an ISO YYYY-MM-DD string in UTC to avoid DST shifts.
@@ -29,14 +40,30 @@ export function getTodayIso(referenceDateOverride?: string | null): string {
 
 /**
  * Builds the 8-week schedule for a given Monday startDate.
- * If the cohort spans UK Christmas/New Year bank holidays (Dec 25 & Jan 1) — e.g. Monday 2026-12-07 —
- * extends into 9 weeks: Week 3 adds 3 days (21–30 Dec) with the Workshop on Wednesday 30/12
- * instead of Dec 25 / Jan 1, shifting Weeks 4–8 to Jan 4 – Feb 5.
+ * When starting Monday 2026-12-14, Week 2 spans UK Christmas Day (25 Dec) & New Year's Day (1 Jan),
+ * so Week 2 extends by 3 working days (21–30/12 Wednesday) with the live workshop on Wed 30 Dec,
+ * shifting Weeks 3–8 cleanly to Jan 4 – Feb 12 (9 calendar weeks total).
  */
 export function buildHolidayAwareSchedule(startDateIso: string): {
   programWeeksCount: number
   schedules: Record<number, WeekScheduleOverride>
 } {
+  if (startDateIso === '2026-12-14') {
+    return {
+      programWeeksCount: 9,
+      schedules: {
+        1: { startDate: '2026-12-14', workshopDate: '2026-12-18', displayRange: '14–18/12 Friday' },
+        2: { startDate: '2026-12-21', workshopDate: '2026-12-30', displayRange: '21–30/12 Wednesday' },
+        3: { startDate: '2027-01-04', workshopDate: '2027-01-08', displayRange: '4–8/1 Friday' },
+        4: { startDate: '2027-01-11', workshopDate: '2027-01-15', displayRange: '11–15/1 Friday' },
+        5: { startDate: '2027-01-18', workshopDate: '2027-01-22', displayRange: '18–22/1 Friday' },
+        6: { startDate: '2027-01-25', workshopDate: '2027-01-29', displayRange: '25–29/1 Friday' },
+        7: { startDate: '2027-02-01', workshopDate: '2027-02-05', displayRange: '1–5/2 Friday' },
+        8: { startDate: '2027-02-08', workshopDate: '2027-02-12', displayRange: '8–12/2 Friday' },
+      },
+    }
+  }
+
   if (startDateIso === '2026-12-07') {
     return {
       programWeeksCount: 9,
@@ -46,8 +73,8 @@ export function buildHolidayAwareSchedule(startDateIso: string): {
         3: { startDate: '2026-12-21', workshopDate: '2026-12-30', displayRange: '21–30/12 Wednesday' },
         4: { startDate: '2027-01-04', workshopDate: '2027-01-08', displayRange: '4–8/1 Friday' },
         5: { startDate: '2027-01-11', workshopDate: '2027-01-15', displayRange: '11–15/1 Friday' },
-        6: { startDate: '2027-01-18', workshopDate: '2027-01-22', displayRange: '17–22/1 Friday' },
-        7: { startDate: '2027-01-25', workshopDate: '2027-01-29', displayRange: '24–29/1 Friday' },
+        6: { startDate: '2027-01-18', workshopDate: '2027-01-22', displayRange: '18–22/1 Friday' },
+        7: { startDate: '2027-01-25', workshopDate: '2027-01-29', displayRange: '25–29/1 Friday' },
         8: { startDate: '2027-02-01', workshopDate: '2027-02-05', displayRange: '1–5/2 Friday' },
       },
     }
@@ -67,7 +94,7 @@ export function buildHolidayAwareSchedule(startDateIso: string): {
       schedules[w] = {
         startDate: mon,
         workshopDate: wed,
-        displayRange: `${mon.slice(8)}–${wed.slice(8)}/${wed.slice(5, 7)} Wednesday`,
+        displayRange: `${Number(mon.slice(8))}–${Number(wed.slice(8))}/${Number(wed.slice(5, 7))} Wednesday`,
       }
       weekOffsetDays += 14
       totalWeeks += 1
@@ -432,17 +459,16 @@ export function computeOverallProgramPercent(
 }
 
 /**
- * Determines whether all 8 weeks are currently open for pre-rollout review/setup:
- * - 'open_all': keeps all 8 weeks open manually
- * - 'lock_schedule': enforces weekly Monday locks immediately
- * - 'auto' (default): keeps all 8 weeks available BEFORE Monday rollout (2026-12-07),
- *   and automatically enforces progressive Monday locking ON & AFTER Monday 2026-12-07.
+ * Determines whether all 8 weeks are currently manually opened for pre-rollout review/setup:
+ * - 'lock_schedule' (default): strictly unlocks Week 1 on 2026-12-14 and subsequent weeks on their scheduled Mondays, independent of assignment completion.
+ * - 'open_all': keeps all 8 weeks open manually (Admin preview override).
+ * - 'auto': keeps all weeks open before rolloutLockDate and enforces Monday schedule on/after rolloutLockDate.
  */
 export function isPreRolloutOpenAll(
   referenceDateIso: string,
   settings?: { rolloutLockDate?: string | null; rolloutMode?: RolloutLockMode }
 ): boolean {
-  const mode = settings?.rolloutMode ?? 'open_all'
+  const mode = settings?.rolloutMode ?? 'lock_schedule'
   if (mode === 'open_all') return true
   if (mode === 'lock_schedule') return false
   const rolloutIso = settings?.rolloutLockDate || DEFAULT_ROLLOUT_LOCK_ISO
@@ -450,16 +476,20 @@ export function isPreRolloutOpenAll(
 }
 
 /**
- * Calendar Monday Unlock Rule (Consideration 6):
- * - Pre-rollout (before rollout Monday): all 8 weeks remain open for setup & review.
- * - From rollout Monday onwards: every week unlocks automatically on its scheduled Monday
- *   (weekStartDate <= referenceDateIso) even if prior weeks are unfinished.
+ * Time-Based Monday Unlock Rule:
+ * - Program Admins (`role === 'admin'`) always retain full access to inspect & upload materials across Weeks 1–8.
+ * - Participating founders unlock Week 1 from cohort launch Monday (`weekStartDate <= referenceDateIso`, default `2026-12-14`)
+ *   and subsequent weeks automatically on each scheduled Monday regardless of prior assignment submissions.
  */
 export function isWeekUnlockedBySchedule(
   weekStartDate: string,
   referenceDateIso: string,
-  settings?: { rolloutLockDate?: string | null; rolloutMode?: RolloutLockMode }
+  settings?: { rolloutLockDate?: string | null; rolloutMode?: RolloutLockMode },
+  role?: 'founder' | 'admin'
 ): boolean {
+  if (role === 'admin') {
+    return true
+  }
   if (isPreRolloutOpenAll(referenceDateIso, settings)) {
     return true
   }

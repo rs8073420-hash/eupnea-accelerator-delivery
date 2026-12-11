@@ -35,8 +35,9 @@ export function AdminProgramControls({
 
   // 2. Participant Schedule & Holiday Duration Confirmation (8, 9, or 10 weeks)
   const [schedFounderId, setSchedFounderId] = useState(founders[0]?.id ?? '')
-  const [schedStart, setSchedStart] = useState(founders[0]?.startDate ?? '2026-12-07')
+  const [schedStart, setSchedStart] = useState(founders[0]?.startDate ?? '2026-12-14')
   const [schedWeeksCount, setSchedWeeksCount] = useState(founders[0]?.programWeeksCount ?? 9)
+  const [holidayWkNum, setHolidayWkNum] = useState(2)
   const [w3WorkshopDate, setW3WorkshopDate] = useState('2026-12-30')
   const [schedMsg, setSchedMsg] = useState('')
 
@@ -57,9 +58,15 @@ export function AdminProgramControls({
     if (!f) return
     if (!schedFounderId) setSchedFounderId(f.id)
     setSchedStart(f.startDate)
-    setSchedWeeksCount(f.programWeeksCount ?? buildHolidayAwareSchedule(f.startDate).programWeeksCount)
-    const w3 = f.customWeekSchedules?.[3]?.workshopDate
-    if (w3) setW3WorkshopDate(w3)
+    const computedPlan = buildHolidayAwareSchedule(f.startDate)
+    setSchedWeeksCount(f.programWeeksCount ?? computedPlan.programWeeksCount)
+    const shiftedEntry = Object.entries(f.customWeekSchedules || computedPlan.schedules).find(
+      ([, v]) => new Date(`${v.workshopDate}T12:00:00Z`).getUTCDay() === 3
+    )
+    if (shiftedEntry) {
+      setHolidayWkNum(Number(shiftedEntry[0]))
+      setW3WorkshopDate(shiftedEntry[1].workshopDate)
+    }
   }, [schedFounderId, founders])
 
   useEffect(() => {
@@ -136,12 +143,18 @@ export function AdminProgramControls({
     if (!schedFounderId) return
     setSchedMsg('')
     const plan = buildHolidayAwareSchedule(schedStart)
+    const autoShiftedWk =
+      Number(
+        Object.entries(plan.schedules).find(
+          ([, v]) => new Date(`${v.workshopDate}T12:00:00Z`).getUTCDay() === 3
+        )?.[0]
+      ) || holidayWkNum
     const mergedSchedules = {
       ...plan.schedules,
-      ...(w3WorkshopDate && plan.schedules[3]
+      ...(w3WorkshopDate && plan.schedules[autoShiftedWk]
         ? {
-            3: {
-              ...plan.schedules[3],
+            [autoShiftedWk]: {
+              ...plan.schedules[autoShiftedWk],
               workshopDate: w3WorkshopDate,
             },
           }
@@ -395,7 +408,7 @@ export function AdminProgramControls({
             Confirm Participant Cohort Duration (8–10 Weeks)
           </h2>
           <p className="text-xs text-muted-foreground">
-            Confirm each founder&apos;s Monday intake, holiday-extended duration (8, 9, or 10 weeks), and Week 3 workshop date (e.g. Wed 30/12).
+            Confirm each founder&apos;s Monday intake, holiday-extended duration (8, 9, or 10 weeks), and any holiday-adjusted workshop date (e.g. Week {holidayWkNum} · Wed 30/12).
           </p>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -435,7 +448,7 @@ export function AdminProgramControls({
             </div>
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-muted-foreground">
-                Week 3 Workshop Date (e.g. Wed 30/12)
+                Holiday-Adjusted Week {holidayWkNum} Workshop Date (e.g. Wed 30/12)
               </label>
               <input
                 type="date"

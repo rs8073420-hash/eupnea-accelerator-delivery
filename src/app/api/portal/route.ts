@@ -25,6 +25,15 @@ export async function GET() {
   const overall = computeOverallProgramPercent(participant, db.weekRecords, referenceDate)
   const currentWeek = getParticipantCurrentWeek(participant, referenceDate)
 
+  const isAdmin = participant.role === 'admin'
+  const visiblePartners = (db.partners?.length ? db.partners : EUPNEA_PARTNERS).filter(
+    (ptr) =>
+      isAdmin ||
+      !ptr.participantId ||
+      ptr.participantId === 'all' ||
+      ptr.participantId === participant.id
+  )
+
   const weeks = db.weeks.map((week, idx) => {
     const record =
       db.weekRecords.find(
@@ -32,7 +41,18 @@ export async function GET() {
       ) ?? null
     const sched = getWeekScheduleDates(participant, week.weekNumber)
     const weekStartDate = sched.weekStartDate
-    const isUnlocked = isWeekUnlockedBySchedule(weekStartDate, referenceDate, db.settings)
+    const isUnlocked = isWeekUnlockedBySchedule(
+      weekStartDate,
+      referenceDate,
+      db.settings,
+      participant.role
+    )
+    const weekPartners = visiblePartners.filter((ptr) => ptr.fridayWeekNumber === week.weekNumber)
+    const partnerSpotlight = weekPartners[0] ?? null
+    const holidayNote =
+      sched.workshopDayName === 'Wednesday'
+        ? `Holiday-adjusted schedule: spans Christmas Day (Fri 25 Dec) & New Year’s Day (Fri 1 Jan) UK Bank Holidays — live workshop runs Wednesday ${sched.workshopDate}.`
+        : null
 
     const scopedWeek = isUnlocked
       ? {
@@ -44,7 +64,7 @@ export async function GET() {
         }
       : {
           ...week,
-          briefDescription: `Week ${week.weekNumber} unlocks automatically on Monday ${weekStartDate}. Advance bookings remain open.`,
+          briefDescription: `Week ${week.weekNumber} unlocks automatically on Monday ${weekStartDate}. Advance session bookings remain open.`,
           learningOutcomes: [],
           downloads: week.downloads.map((d) => ({
             ...d,
@@ -73,21 +93,117 @@ export async function GET() {
       workshopDayName: sched.workshopDayName,
       displayRange: sched.displayRange,
       isUnlocked,
+      holidayNote,
+      partnerSession: partnerSpotlight
+        ? {
+            id: partnerSpotlight.id,
+            name: partnerSpotlight.name,
+            title: partnerSpotlight.fridaySessionTitle || partnerSpotlight.perks,
+            time: partnerSpotlight.fridaySessionTime || partnerSpotlight.officeHours || '15:00–15:45 GMT',
+          }
+        : null,
     }
   })
 
   const week8Sched = getWeekScheduleDates(participant, 8)
-  const isWeek8Unlocked = isPreRollout || week8Sched.weekStartDate <= referenceDate
+  const isWeek8Unlocked = isAdmin || isPreRollout || week8Sched.weekStartDate <= referenceDate
 
-  const isAdmin = participant.role === 'admin'
-
-  const calendarEvents = db.calendarEvents
+  const customEvents = db.calendarEvents
     .filter((evt) => isAdmin || !evt.participantId || evt.participantId === participant.id)
-    .map((evt) => ({
-      ...evt,
-      resolvedDate: evt.date ?? addDaysIso(participant.startDate, evt.dayOffsetFromStart),
-    }))
-    .sort((a, b) => a.resolvedDate.localeCompare(b.resolvedDate) || a.startTime.localeCompare(b.startTime))
+    .map((evt) => {
+      const sched = evt.weekNumber ? getWeekScheduleDates(participant, evt.weekNumber) : null
+      const resolvedDate =
+        evt.date ??
+        (sched
+          ? evt.category === 'workshop'
+            ? sched.workshopDate
+            : sched.tuesdayDate
+          : addDaysIso(participant.startDate, evt.dayOffsetFromStart))
+      return {
+        ...evt,
+        resolvedDate,
+      }
+    })
+
+  const customIds = new Set(customEvents.map((e) => e.id))
+  const scheduleEvents = db.weeks.flatMap((wk) => {
+    const sched = getWeekScheduleDates(participant, wk.weekNumber)
+    const partnerForWeek = visiblePartners.filter((ptr) => ptr.fridayWeekNumber === wk.weekNumber)
+    const out: Array<(typeof customEvents)[number]> = []
+
+    const wsId = `evt-w${wk.weekNumber}-workshop`
+    if (!customIds.has(wsId)) {
+      const partnerNames = partnerForWeek.map((p) => p.name).join(' & ')
+      out.push({
+        id: wsId,
+        title: wk.workshop.title,
+        category: 'workshop',
+        weekNumber: wk.weekNumber,
+        dayOffsetFromStart: 0,
+        date: sched.workshopDate,
+        resolvedDate: sched.workshopDate,
+        startTime: '13:00',
+        endTime: '14:30',
+        host: partnerNames
+          ? `Founder of Eupnea & Advisory Team · Partner Spotlight: ${partnerNames}`
+          : 'Founder of Eupnea & Advisory Team',
+        description:
+          sched.workshopDayName === 'Wednesday'
+            ? `${wk.workshop.summary} (Holiday-adjusted to Wed 30 Dec for Christmas & New Year bank holidays.)`
+            : wk.workshop.summary,
+        locationOrLink: `/weeks/${wk.weekNumber}#sessions`,
+        bookable: true,
+      })
+    }
+
+    const mtId = `evt-w${wk.weekNumber}-bm-deadline`
+    if (!customIds.has(mtId)) {
+      out.push({
+        id: mtId,
+        title: `Week ${wk.weekNumber} Optional 1-to-1 Mentoring (Tue–Thu)`,
+        category: 'mentoring',
+        weekNumber: wk.weekNumber,
+        dayOffsetFromStart: 0,
+        date: sched.tuesdayDate,
+        resolvedDate: sched.tuesdayDate,
+        startTime: '10:30',
+        endTime: '11:15',
+        host: 'Accelerator Program Manager & Eupnea Advisors',
+        description: `Book optional 1-to-1 mentoring during Tue–Thu (${sched.tuesdayDate} to ${sched.thursdayDate}).`,
+        locationOrLink: `/weeks/${wk.weekNumber}#sessions`,
+        bookable: true,
+      })
+    }
+
+    for (const ptr of partnerForWeek) {
+      const pEvtId = `evt-${ptr.id}`
+      if (!customIds.has(pEvtId)) {
+        const timeRange = (ptr.fridaySessionTime || '15:00–15:45 GMT').replace(/\s*GMT$/i, '')
+        const [st, en] = timeRange.split(/[–-]/).map((s) => s.trim())
+        out.push({
+          id: pEvtId,
+          title: `${ptr.name}: ${ptr.fridaySessionTitle || ptr.perks}`,
+          category: 'partner_clinic',
+          weekNumber: wk.weekNumber,
+          dayOffsetFromStart: 0,
+          date: sched.workshopDate,
+          resolvedDate: sched.workshopDate,
+          startTime: st || '15:00',
+          endTime: en || '15:45',
+          host: ptr.contactLead,
+          description: `${ptr.description} Coordinated via Eupnea Program Team on ${sched.workshopDayName}.`,
+          locationOrLink: '/community?tab=partners',
+          bookable: true,
+        })
+      }
+    }
+
+    return out
+  })
+
+  const calendarEvents = [...customEvents, ...scheduleEvents].sort(
+    (a, b) => a.resolvedDate.localeCompare(b.resolvedDate) || a.startTime.localeCompare(b.startTime)
+  )
   const maskRoleName = (senderId: string, fallbackName: string) => {
     if (isAdmin) return fallbackName
     if (senderId === 'admin-sree') return 'Accelerator Program Manager'
@@ -147,14 +263,6 @@ export async function GET() {
   if (!isAdmin) {
     safeParticipant.leadAdvisor = 'Founder of Eupnea'
   }
-
-  const visiblePartners = (db.partners?.length ? db.partners : EUPNEA_PARTNERS).filter(
-    (ptr) =>
-      isAdmin ||
-      !ptr.participantId ||
-      ptr.participantId === 'all' ||
-      ptr.participantId === participant.id
-  )
 
   const payload: Record<string, unknown> = {
     participant: safeParticipant,

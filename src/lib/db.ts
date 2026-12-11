@@ -1,6 +1,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createInitialDatabase, EUPNEA_PARTNERS } from './seed-data'
+import {
+  buildHolidayAwareSchedule,
+  DEFAULT_COHORT_START_ISO,
+  DEFAULT_ROLLOUT_LOCK_ISO,
+} from './progress'
 import type { AcceleratorDatabase, Participant, ParticipantWeekRecord } from './types'
 
 const DATA_DIR = path.join(process.cwd(), 'data')
@@ -26,16 +31,42 @@ export function readDb(): AcceleratorDatabase {
   try {
     const raw = fs.readFileSync(DB_PATH, 'utf-8')
     const parsed = JSON.parse(raw) as AcceleratorDatabase
+    let migrated = false
     if (!parsed.settings.rolloutLockDate) {
-      parsed.settings.rolloutLockDate = '2026-12-07'
+      parsed.settings.rolloutLockDate = DEFAULT_ROLLOUT_LOCK_ISO
+      migrated = true
     }
     if (!parsed.settings.rolloutMode) {
-      parsed.settings.rolloutMode = 'open_all'
-      parsed.settings.preRolloutUnlockedAt = new Date().toISOString()
-    } else if (parsed.settings.rolloutMode === 'auto' && !parsed.settings.preRolloutUnlockedAt) {
-      // Pre-rollout open access requested until cohort rollout begins
-      parsed.settings.rolloutMode = 'open_all'
-      parsed.settings.preRolloutUnlockedAt = new Date().toISOString()
+      parsed.settings.rolloutMode = 'lock_schedule'
+      migrated = true
+    }
+    if (!parsed.settings.cohortLaunchAlignedV2) {
+      parsed.settings.rolloutLockDate = DEFAULT_ROLLOUT_LOCK_ISO
+      parsed.settings.rolloutMode = 'lock_schedule'
+      parsed.settings.cohortLaunchAlignedV2 = true
+      const alignedPlan = buildHolidayAwareSchedule(DEFAULT_COHORT_START_ISO)
+      for (const p of parsed.participants) {
+        if (!p.startDate || p.startDate === '2026-12-07') {
+          p.startDate = DEFAULT_COHORT_START_ISO
+          p.programWeeksCount = alignedPlan.programWeeksCount
+          p.customWeekSchedules = alignedPlan.schedules
+        }
+      }
+      migrated = true
+    }
+    if (!Array.isArray(parsed.partners)) {
+      parsed.partners = EUPNEA_PARTNERS.map((p) => ({ ...p }))
+      migrated = true
+    } else {
+      for (const ptr of parsed.partners) {
+        const seedPtr = EUPNEA_PARTNERS.find((sp) => sp.id === ptr.id)
+        if (seedPtr && ptr.fridayWeekNumber === undefined) {
+          ptr.fridayWeekNumber = seedPtr.fridayWeekNumber
+          ptr.fridaySessionTitle = seedPtr.fridaySessionTitle
+          ptr.fridaySessionTime = seedPtr.fridaySessionTime
+          migrated = true
+        }
+      }
     }
     if (!parsed.settings.workshopBookingLink) {
       parsed.settings.workshopBookingLink = 'https://calendly.com/sree-eupnea/friday-workshops'
@@ -44,9 +75,6 @@ export function readDb(): AcceleratorDatabase {
       parsed.settings.mentoringBookingLink = 'https://calendly.com/sree-eupnea/mentoring-wed-thu'
     }
     if (!Array.isArray(parsed.guestSpeakers)) parsed.guestSpeakers = []
-    if (!Array.isArray(parsed.partners)) {
-      parsed.partners = EUPNEA_PARTNERS.map((p) => ({ ...p }))
-    }
     if (!parsed.settings.surveyConfig) {
       parsed.settings.surveyConfig = {
         title: 'Final Program Survey',
@@ -59,6 +87,9 @@ export function readDb(): AcceleratorDatabase {
     }
     if (!Array.isArray(parsed.partnerSupportRequests)) parsed.partnerSupportRequests = []
     if (!Array.isArray(parsed.partnerInterests)) parsed.partnerInterests = []
+    if (migrated) {
+      writeDb(parsed)
+    }
     return parsed
   } catch {
     const fallback = createInitialDatabase()

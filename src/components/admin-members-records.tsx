@@ -83,7 +83,7 @@ export function AdminMembersRecords({
   const [newCompany, setNewCompany] = useState('')
   const [newSector, setNewSector] = useState('')
   const [newStage, setNewStage] = useState('Growth')
-  const [newStartDate, setNewStartDate] = useState('2026-12-07')
+  const [newStartDate, setNewStartDate] = useState('2026-12-14')
   const [newCode, setNewCode] = useState('')
   const [creating, setCreating] = useState(false)
   const [statusMsg, setStatusMsg] = useState('')
@@ -254,7 +254,7 @@ export function AdminMembersRecords({
               Add Member &amp; Issue Private User ID
             </h2>
             <p className="text-xs text-muted-foreground">
-              Create isolated credentials below. Every member’s complete statuses, scores &amp; detailed records appear immediately in the ledger below.
+              Provisioning a startup account creates an isolated workspace displaying their startup name (replacing &ldquo;Participating Venture&rdquo;) with access strictly restricted to that startup and authorised Program Admins.
             </p>
           </div>
 
