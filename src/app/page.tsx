@@ -190,10 +190,10 @@ function OverviewContent() {
             </div>
 
             {/* Crisp Visual Highlights Row */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
               <div className="animate-enter stagger-1 card-hover rounded-2xl border border-sky-500/30 bg-sky-500/10 p-3">
                 <div className="flex items-center gap-2">
-                  <span className="animate-float-slow flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 text-white">
+                  <span className="animate-float-slow flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 text-white">
                     <Sparkles className="size-3.5" />
                   </span>
                   <span className="font-mono text-base font-bold text-foreground tabular-nums">
@@ -205,7 +205,7 @@ function OverviewContent() {
 
               <div className="animate-enter stagger-2 card-hover rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3">
                 <div className="flex items-center gap-2">
-                  <span className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white">
                     <Layers className="size-3.5" />
                   </span>
                   <span className="font-mono text-base font-bold text-foreground tabular-nums">
@@ -217,7 +217,7 @@ function OverviewContent() {
 
               <div className="animate-enter stagger-3 card-hover rounded-2xl border border-violet-500/30 bg-violet-500/10 p-3">
                 <div className="flex items-center gap-2">
-                  <span className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white">
                     <CalendarDays className="size-3.5" />
                   </span>
                   <span className="font-mono text-base font-bold text-foreground tabular-nums">
@@ -229,10 +229,10 @@ function OverviewContent() {
 
               <div className="animate-enter stagger-4 card-hover rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3">
                 <div className="flex items-center gap-2">
-                  <span className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-white">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-white">
                     <Award className="size-3.5" />
                   </span>
-                  <span className="text-xs font-bold text-foreground truncate">
+                  <span className="text-[11.5px] font-bold leading-tight text-foreground">
                     {participant.leadAdvisor}
                   </span>
                 </div>

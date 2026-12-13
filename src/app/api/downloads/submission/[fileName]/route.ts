@@ -3,6 +3,7 @@ import path from 'node:path'
 import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { readDb, UPLOADS_DIR } from '@/lib/db'
+import { safeHeaderFilename } from '@/lib/request-safety'
 
 export async function GET(
   _request: Request,
@@ -34,11 +35,12 @@ export async function GET(
   }
 
   const bytes = fs.readFileSync(fullPath)
+  const headerName = safeHeaderFilename(safeName, 'submission.bin')
   return new NextResponse(bytes, {
     status: 200,
     headers: {
       'Content-Type': 'application/octet-stream',
-      'Content-Disposition': `attachment; filename="${safeName}"`,
+      'Content-Disposition': `attachment; filename="${headerName}"`,
       'Cache-Control': 'no-store',
     },
   })

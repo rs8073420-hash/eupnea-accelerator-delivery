@@ -7,6 +7,7 @@ import {
   isGeminiConfigured,
   LOCKED_GEMINI_MODEL,
 } from '@/lib/gemini-client'
+import { parseJsonObject } from '@/lib/request-safety'
 
 export async function GET() {
   const user = await getCurrentParticipant()
@@ -26,19 +27,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  try {
-    const body = (await req.json()) as {
-      mode?: 'admin_draft_recommendation' | 'founder_week_brief'
-      participantId?: string
-      weekNumber?: number
-      focusQuestion?: string
-    }
+  const parsed = await parseJsonObject(req)
+  if (!parsed.ok) return parsed.response
+  const body = parsed.data
 
+  try {
     const db = readDb()
     const weekNumber = Number(body.weekNumber)
     const week = db.weeks.find((w) => w.weekNumber === weekNumber)
-    if (!week) {
+    if (!Number.isInteger(weekNumber) || !week) {
       return NextResponse.json({ error: 'Valid weekNumber (1-8) is required.' }, { status: 400 })
+    }
+
+    if (body.focusQuestion !== undefined && typeof body.focusQuestion !== 'string') {
+      return NextResponse.json({ error: 'focusQuestion must be a string.' }, { status: 400 })
     }
 
     if (body.mode === 'admin_draft_recommendation') {
@@ -127,13 +129,15 @@ export async function POST(req: NextRequest) {
 
     // Default: founder_week_brief
     const targetId =
-      user.role === 'admin' && body.participantId ? body.participantId : user.id
+      user.role === 'admin' && typeof body.participantId === 'string' && body.participantId.trim()
+        ? body.participantId.trim()
+        : user.id
     const founder = db.participants.find((p) => p.id === targetId) ?? user
     const rec = db.weekRecords.find(
       (r) => r.participantId === founder.id && r.weekNumber === weekNumber
     )
     const avgFam = rec?.questionnaireResponse?.averageFamiliarity ?? null
-    const extraQuestion = (body.focusQuestion ?? '').trim()
+    const extraQuestion = typeof body.focusQuestion === 'string' ? body.focusQuestion.trim() : ''
 
     const result = await callHydrogenStructured({
       systemInstruction:

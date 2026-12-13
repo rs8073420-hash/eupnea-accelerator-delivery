@@ -9,6 +9,7 @@ import {
   getWeekScheduleDates,
   isWeekUnlockedBySchedule,
 } from '@/lib/progress'
+import { safeHeaderFilename } from '@/lib/request-safety'
 
 const MIME_BY_EXT: Record<string, string> = {
   '.pdf': 'application/pdf',
@@ -83,11 +84,12 @@ export async function GET(
       const ext = path.extname(downloadName).toLowerCase()
       const contentType = MIME_BY_EXT[ext] || 'application/octet-stream'
       const disposition = openInline && ext === '.pdf' ? 'inline' : 'attachment'
+      const headerName = safeHeaderFilename(downloadName, 'material.bin')
       return new NextResponse(bytes, {
         status: 200,
         headers: {
           'Content-Type': contentType,
-          'Content-Disposition': `${disposition}; filename="${downloadName}"`,
+          'Content-Disposition': `${disposition}; filename="${headerName}"`,
           'Cache-Control': 'no-store',
         },
       })

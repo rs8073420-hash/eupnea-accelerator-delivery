@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { updateDb } from '@/lib/db'
+import { parseJsonObject } from '@/lib/request-safety'
 import type { CommunityChannel } from '@/lib/types'
 
 export async function POST(request: Request) {
@@ -9,33 +10,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const body = (await request.json()) as {
-    action?:
-      | 'create_post'
-      | 'reply_post'
-      | 'send_dm'
-      | 'submit_partner_support'
-      | 'express_partner_interest'
-    channel?: CommunityChannel
-    title?: string
-    body?: string
-    tags?: string[]
-    postId?: string
-    targetParticipantId?: string
-    supportAreas?: string[]
-    otherSpecify?: string
-    notes?: string
-    partnerId?: string
-    partnerName?: string
-    note?: string
-  }
+  const parsed = await parseJsonObject(request)
+  if (!parsed.ok) return parsed.response
+  const body = parsed.data
+  const action = typeof body.action === 'string' ? body.action : ''
 
   const now = new Date().toISOString()
 
-  if (body.action === 'create_post') {
-    const title = (body.title || '').trim()
-    const content = (body.body || '').trim()
-    const rawChannel = body.channel || 'team'
+  if (action === 'create_post') {
+    const title = typeof body.title === 'string' ? body.title.trim() : ''
+    const content = typeof body.body === 'string' ? body.body.trim() : ''
+    const rawChannel =
+      typeof body.channel === 'string' ? (body.channel as CommunityChannel) : 'team'
     const channel: CommunityChannel =
       participant.role !== 'admin' && rawChannel === 'peers' ? 'team' : rawChannel
     if (!title || !content) {
@@ -62,7 +48,7 @@ export async function POST(request: Request) {
         authorCompany: participant.company,
         title,
         body: content,
-        tags: Array.isArray(body.tags) && body.tags.length ? body.tags : [channel],
+        tags: Array.isArray(body.tags) && body.tags.length ? body.tags.map((t) => String(t)) : [channel],
         createdAt: now,
         replies: [],
       })
@@ -70,9 +56,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true })
   }
 
-  if (body.action === 'reply_post') {
-    const postId = String(body.postId || '')
-    const content = (body.body || '').trim()
+  if (action === 'reply_post') {
+    const postId = typeof body.postId === 'string' ? body.postId.trim() : ''
+    const content = typeof body.body === 'string' ? body.body.trim() : ''
     if (!postId || !content) {
       return NextResponse.json({ error: 'Reply content is required.' }, { status: 400 })
     }
@@ -117,14 +103,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true })
   }
 
-  if (body.action === 'send_dm') {
-    const content = (body.body || '').trim()
+  if (action === 'send_dm') {
+    const content = typeof body.body === 'string' ? body.body.trim() : ''
     if (!content) {
       return NextResponse.json({ error: 'Message cannot be empty.' }, { status: 400 })
     }
     const threadParticipantId =
-      participant.role === 'admin' && body.targetParticipantId
-        ? body.targetParticipantId
+      participant.role === 'admin' && typeof body.targetParticipantId === 'string' && body.targetParticipantId.trim()
+        ? body.targetParticipantId.trim()
         : participant.id
 
     const dmSenderName =
@@ -148,12 +134,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true })
   }
 
-  if (body.action === 'submit_partner_support') {
+  if (action === 'submit_partner_support') {
     const areas = Array.isArray(body.supportAreas)
       ? body.supportAreas.map((a) => String(a).trim()).filter(Boolean)
       : []
-    const otherSpecify = String(body.otherSpecify || '').trim()
-    const notes = String(body.notes || '').trim()
+    const otherSpecify = typeof body.otherSpecify === 'string' ? body.otherSpecify.trim() : ''
+    const notes = typeof body.notes === 'string' ? body.notes.trim() : ''
 
     if (areas.length === 0 && !otherSpecify) {
       return NextResponse.json(
@@ -178,10 +164,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true })
   }
 
-  if (body.action === 'express_partner_interest') {
-    const partnerId = String(body.partnerId || '').trim()
-    const partnerName = String(body.partnerName || '').trim()
-    const note = String(body.note || '').trim()
+  if (action === 'express_partner_interest') {
+    const partnerId = typeof body.partnerId === 'string' ? body.partnerId.trim() : ''
+    const partnerName = typeof body.partnerName === 'string' ? body.partnerName.trim() : ''
+    const note = typeof body.note === 'string' ? body.note.trim() : ''
     if (!partnerId || !partnerName) {
       return NextResponse.json({ error: 'Partner details are required.' }, { status: 400 })
     }

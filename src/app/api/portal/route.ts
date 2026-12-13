@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { readDb, sanitizeParticipant, updateDb } from '@/lib/db'
+import { isMondayIsoDate, parseJsonObject } from '@/lib/request-safety'
 import {
   addDaysIso,
   buildHolidayAwareSchedule,
@@ -322,12 +323,25 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const body = (await request.json()) as {
-    action?: 'accept_terms' | 'complete_orientation' | 'update_profile' | 'select_start_date'
-    bio?: string
-    title?: string
-    sector?: string
-    startDate?: string
+  const parsed = await parseJsonObject(request)
+  if (!parsed.ok) return parsed.response
+  const body = parsed.data
+  const action = typeof body.action === 'string' ? body.action : ''
+
+  if (
+    action !== 'accept_terms' &&
+    action !== 'complete_orientation' &&
+    action !== 'update_profile' &&
+    action !== 'select_start_date'
+  ) {
+    return NextResponse.json({ error: 'Unsupported portal action.' }, { status: 400 })
+  }
+
+  if (action === 'select_start_date' && !isMondayIsoDate(body.startDate)) {
+    return NextResponse.json(
+      { error: 'Please provide a valid Monday start date (YYYY-MM-DD).' },
+      { status: 400 }
+    )
   }
 
   const now = new Date().toISOString()
@@ -335,17 +349,18 @@ export async function PATCH(request: Request) {
   updateDb((db) => {
     const target = db.participants.find((p) => p.id === participant.id)
     if (!target) return
-    if (body.action === 'accept_terms') {
+    if (action === 'accept_terms') {
       target.termsAcceptedAt = target.termsAcceptedAt ?? now
-    } else if (body.action === 'complete_orientation') {
+    } else if (action === 'complete_orientation') {
       target.orientationCompletedAt = target.orientationCompletedAt ?? now
-    } else if (body.action === 'update_profile') {
+    } else if (action === 'update_profile') {
       if (typeof body.bio === 'string') target.bio = body.bio.trim()
       if (typeof body.title === 'string' && body.title.trim()) target.title = body.title.trim()
       if (typeof body.sector === 'string' && body.sector.trim()) target.sector = body.sector.trim()
-    } else if (body.action === 'select_start_date' && typeof body.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.startDate)) {
-      const plan = buildHolidayAwareSchedule(body.startDate)
-      target.startDate = body.startDate
+    } else if (action === 'select_start_date' && typeof body.startDate === 'string') {
+      const cleanStart = body.startDate.trim()
+      const plan = buildHolidayAwareSchedule(cleanStart)
+      target.startDate = cleanStart
       target.programWeeksCount = plan.programWeeksCount
       target.customWeekSchedules = plan.schedules
     }

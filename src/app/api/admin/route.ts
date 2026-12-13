@@ -4,6 +4,8 @@ import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { getOrCreateWeekRecord, readDb, updateDb, UPLOADS_DIR } from '@/lib/db'
 import { computeOverallProgramPercent, getTodayIso, buildHolidayAwareSchedule } from '@/lib/progress'
+import { COHORT_OVERVIEW } from '@/lib/onboarding-spec'
+import { isValidIsoDate, parseJsonObject, safeCsvCell } from '@/lib/request-safety'
 import type { WeekScheduleOverride } from '@/lib/types'
 
 export async function GET(request: Request) {
@@ -35,15 +37,15 @@ export async function GET(request: Request) {
       const hasSurvey = db.finalSurveys.some((s) => s.participantId === p.id)
       rows.push(
         [
-          `"${p.name}"`,
-          `"${p.company}"`,
-          `"${p.email}"`,
-          `"${p.cohort}"`,
-          p.startDate,
-          p.termsAcceptedAt ? 'Yes' : 'No',
-          `${prog.overallPercent}%`,
-          `${prog.completedWeeksCount}/8`,
-          hasSurvey ? 'Yes' : 'No',
+          safeCsvCell(p.name),
+          safeCsvCell(p.company),
+          safeCsvCell(p.email),
+          safeCsvCell(p.cohort),
+          safeCsvCell(p.startDate),
+          safeCsvCell(p.termsAcceptedAt ? 'Yes' : 'No'),
+          safeCsvCell(`${prog.overallPercent}%`),
+          safeCsvCell(`${prog.completedWeeksCount}/8`),
+          safeCsvCell(hasSurvey ? 'Yes' : 'No'),
         ].join(',')
       )
     }
@@ -139,22 +141,35 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, materialId })
   }
 
-  const body = (await request.json()) as Record<string, unknown>
-  const action = String(body.action || '')
+  const parsed = await parseJsonObject(request)
+  if (!parsed.ok) return parsed.response
+  const body = parsed.data
+  const action = typeof body.action === 'string' ? body.action : ''
 
   if (action === 'create_participant') {
-    const name = String(body.name || '').trim()
-    const email = String(body.email || '').trim().toLowerCase()
-    const company = String(body.company || '').trim()
-    const startDate = String(body.startDate || '2026-12-14').trim()
-    const accessCode = String(body.accessCode || '').trim() || `EUP-${Math.floor(1000 + Math.random() * 9000)}`
+    const name = typeof body.name === 'string' ? body.name.trim() : ''
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+    const company = typeof body.company === 'string' ? body.company.trim() : ''
+    const rawStartDate = body.startDate === undefined ? '2026-12-14' : body.startDate
+    if (!isValidIsoDate(rawStartDate)) {
+      return NextResponse.json({ error: 'Valid ISO startDate (YYYY-MM-DD) is required.' }, { status: 400 })
+    }
+    const startDate = rawStartDate.trim()
+    const accessCode =
+      typeof body.accessCode === 'string' && body.accessCode.trim()
+        ? body.accessCode.trim()
+        : `EUP-${Math.floor(1000 + Math.random() * 9000)}`
     const holidayPlan = buildHolidayAwareSchedule(startDate)
-    const programWeeksCount = body.programWeeksCount
-      ? Number(body.programWeeksCount)
-      : holidayPlan.programWeeksCount
+    const programWeeksCount =
+      typeof body.programWeeksCount === 'number' && Number.isInteger(body.programWeeksCount)
+        ? Math.min(10, Math.max(8, body.programWeeksCount))
+        : holidayPlan.programWeeksCount
 
-    if (!name || !email || !company) {
-      return NextResponse.json({ error: 'Name, email, and startup name are required.' }, { status: 400 })
+    if (!name || !email || !email.includes('@') || !company) {
+      return NextResponse.json(
+        { error: 'Name, valid email address, and startup name are required.' },
+        { status: 400 }
+      )
     }
 
     const exists = readDb().participants.some((p) => p.email.toLowerCase() === email)
@@ -168,17 +183,20 @@ export async function POST(request: Request) {
         id,
         role: 'founder',
         name,
-        title: String(body.title || 'Founder').trim(),
+        title: typeof body.title === 'string' && body.title.trim() ? body.title.trim() : 'Founder',
         email,
         accessCode,
         company,
-        sector: String(body.sector || 'Technology').trim(),
-        stage: String(body.stage || 'Growth').trim(),
-        cohort: String(body.cohort || 'Eupnea Accelerator Program').trim(),
+        sector: typeof body.sector === 'string' && body.sector.trim() ? body.sector.trim() : 'Technology',
+        stage: typeof body.stage === 'string' && body.stage.trim() ? body.stage.trim() : 'Growth',
+        cohort:
+          typeof body.cohort === 'string' && body.cohort.trim()
+            ? body.cohort.trim()
+            : COHORT_OVERVIEW.cohortDisplayName,
         startDate,
         programWeeksCount,
         customWeekSchedules: holidayPlan.schedules,
-        bio: String(body.bio || '').trim(),
+        bio: typeof body.bio === 'string' ? body.bio.trim() : '',
         leadAdvisor: 'Founder of Eupnea',
         termsAcceptedAt: null,
         termsDownloadedAt: null,
@@ -191,13 +209,13 @@ export async function POST(request: Request) {
   }
 
   if (action === 'update_participant_schedule') {
-    const targetId = String(body.participantId || '').trim()
-    const startDate = String(body.startDate || '').trim()
-    const programWeeksCount = Number(body.programWeeksCount || 8)
+    const targetId = typeof body.participantId === 'string' ? body.participantId.trim() : ''
     const customWeekSchedules = body.customWeekSchedules as Record<number, WeekScheduleOverride> | undefined
-    if (!targetId || !startDate) {
-      return NextResponse.json({ error: 'Participant and Monday start date are required.' }, { status: 400 })
+    if (!targetId || !isValidIsoDate(body.startDate)) {
+      return NextResponse.json({ error: 'Participant and valid YYYY-MM-DD start date are required.' }, { status: 400 })
     }
+    const startDate = body.startDate.trim()
+    const programWeeksCount = Number(body.programWeeksCount || 8)
     const basePlan = buildHolidayAwareSchedule(startDate)
     updateDb((db) => {
       const target = db.participants.find((p) => p.id === targetId && p.role === 'founder')

@@ -3,6 +3,7 @@ import { getCurrentParticipant } from '@/lib/auth'
 import { getOrCreateWeekRecord, readDb, updateDb } from '@/lib/db'
 import { addDaysIso, getWeekScheduleDates } from '@/lib/progress'
 import { EUPNEA_PARTNERS } from '@/lib/seed-data'
+import { isValidIsoDate, parseJsonObject } from '@/lib/request-safety'
 
 export async function POST(request: Request) {
   const participant = await getCurrentParticipant()
@@ -10,21 +11,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const body = (await request.json()) as {
-    action?: 'book' | 'cancel' | 'confirm_pending'
-    eventId?: string
-    bookingId?: string
-    selectedDate?: string
-    topicNotes?: string
+  const parsed = await parseJsonObject(request)
+  if (!parsed.ok) return parsed.response
+  const body = parsed.data
+  const action = typeof body.action === 'string' ? body.action : undefined
+  const bookingId = typeof body.bookingId === 'string' ? body.bookingId : undefined
+  const topicNotes = typeof body.topicNotes === 'string' ? body.topicNotes.trim() : ''
+
+  if (body.selectedDate !== undefined && !isValidIsoDate(body.selectedDate)) {
+    return NextResponse.json({ error: 'selectedDate must be a valid YYYY-MM-DD date.' }, { status: 400 })
   }
+  const requestedSelectedDate = typeof body.selectedDate === 'string' ? body.selectedDate.trim() : ''
 
   const now = new Date().toISOString()
 
-  if (body.action === 'confirm_pending' && body.bookingId) {
+  if (action === 'confirm_pending' && bookingId) {
     let found = false
     updateDb((db) => {
       const booking = db.bookings.find(
-        (b) => b.id === body.bookingId && b.participantId === participant.id
+        (b) => b.id === bookingId && b.participantId === participant.id
       )
       if (!booking) return
       found = true
@@ -36,10 +41,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true })
   }
 
-  if (body.action === 'cancel' && body.bookingId) {
+  if (action === 'cancel' && bookingId) {
     updateDb((db) => {
       const booking = db.bookings.find(
-        (b) => b.id === body.bookingId && b.participantId === participant.id
+        (b) => b.id === bookingId && b.participantId === participant.id
       )
       if (!booking) return
       booking.status = 'Cancelled'
@@ -56,7 +61,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true })
   }
 
-  const eventId = String(body.eventId || '')
+  const eventId = typeof body.eventId === 'string' ? body.eventId.trim() : ''
+  if (!eventId) {
+    return NextResponse.json({ error: 'eventId is required.' }, { status: 400 })
+  }
   const db = readDb()
   let evt = db.calendarEvents.find((e) => e.id === eventId)
   if (!evt) {
@@ -133,7 +141,7 @@ export async function POST(request: Request) {
         ? schedForEvent.workshopDate
         : schedForEvent.tuesdayDate
       : addDaysIso(participant.startDate, evt.dayOffsetFromStart))
-  const resolvedDate = body.selectedDate?.trim() || baseResolvedDate
+  const resolvedDate = requestedSelectedDate || baseResolvedDate
   const bookingType =
     evt.category === 'mentoring' || evt.id.includes('bm-')
       ? 'mentoring'
@@ -182,7 +190,7 @@ export async function POST(request: Request) {
         date: resolvedDate,
         timeLabel: `${evt.startTime}–${evt.endTime} GMT`,
         hostName: evt.host,
-        topicNotes: (body.topicNotes || '').trim() || evt.description,
+        topicNotes: topicNotes || evt.description,
         status: 'Confirmed',
         createdAt: now,
       })

@@ -8,6 +8,7 @@ import {
   getWeekScheduleDates,
   isWeekUnlockedBySchedule,
 } from '@/lib/progress'
+import { isValidIsoDate, parseBoundedInt, parseJsonObject } from '@/lib/request-safety'
 
 export async function POST(
   request: Request,
@@ -94,8 +95,10 @@ export async function POST(
     return NextResponse.json({ ok: true })
   }
 
-  const body = (await request.json()) as Record<string, unknown>
-  const action = String(body.action || '')
+  const parsed = await parseJsonObject(request)
+  if (!parsed.ok) return parsed.response
+  const body = parsed.data
+  const action = typeof body.action === 'string' ? body.action : ''
 
   if (action === 'submit_questionnaire') {
     if (isLockedFutureWeek) {
@@ -103,6 +106,12 @@ export async function POST(
         { error: `Week ${weekNumber} questionnaire unlocks on Monday ${weekMonday}.` },
         { status: 403 }
       )
+    }
+    if (
+      body.answers !== undefined &&
+      (typeof body.answers !== 'object' || body.answers === null || Array.isArray(body.answers))
+    ) {
+      return NextResponse.json({ error: 'answers must be a key-value object.' }, { status: 400 })
     }
     const answers = (body.answers ?? {}) as Record<string, string | number>
     const numericScores = Object.values(answers).filter((v): v is number => typeof v === 'number')
@@ -122,9 +131,12 @@ export async function POST(
   }
 
   if (action === 'book_mentoring') {
-    const slotId = String(body.slotId || '')
+    const slotId = typeof body.slotId === 'string' ? body.slotId.trim() : ''
+    if (body.selectedDate !== undefined && !isValidIsoDate(body.selectedDate)) {
+      return NextResponse.json({ error: 'selectedDate must be a valid YYYY-MM-DD date.' }, { status: 400 })
+    }
     const requestedDate = typeof body.selectedDate === 'string' ? body.selectedDate.trim() : ''
-    const topicNotes = String(body.topicNotes || '').trim()
+    const topicNotes = typeof body.topicNotes === 'string' ? body.topicNotes.trim() : ''
     const db = readDb()
     const week = db.weeks.find((w) => w.weekNumber === weekNumber)
     const slot = week?.mentoringSlots.find((s) => s.id === slotId)
@@ -255,11 +267,17 @@ export async function POST(
         { status: 403 }
       )
     }
-    const materialRating = Number(body.materialRating || 5)
-    const sessionRating = Number(body.sessionRating || 5)
-    const clarityRating = Number(body.clarityRating || 5)
-    const highlights = String(body.highlights || '').trim()
-    const improvements = String(body.improvements || '').trim()
+    const materialRating = parseBoundedInt(body.materialRating, 1, 5, 5)
+    const sessionRating = parseBoundedInt(body.sessionRating, 1, 5, 5)
+    const clarityRating = parseBoundedInt(body.clarityRating, 1, 5, 5)
+    if (materialRating === null || sessionRating === null || clarityRating === null) {
+      return NextResponse.json(
+        { error: 'Feedback ratings must be integers between 1 and 5.' },
+        { status: 400 }
+      )
+    }
+    const highlights = typeof body.highlights === 'string' ? body.highlights.trim() : ''
+    const improvements = typeof body.improvements === 'string' ? body.improvements.trim() : ''
 
     updateDb((draft) => {
       const rec = getOrCreateWeekRecord(draft, participant.id, weekNumber)

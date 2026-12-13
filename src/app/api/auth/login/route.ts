@@ -2,12 +2,23 @@ import { NextResponse } from 'next/server'
 import { createSessionToken, SESSION_COOKIE_NAME } from '@/lib/auth'
 import { readDb, sanitizeParticipant } from '@/lib/db'
 import { PROGRAM_MANAGER_CONTACT } from '@/lib/onboarding-spec'
+import { parseJsonObject } from '@/lib/request-safety'
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as { email?: string; accessCode?: string }
-    const email = (body.email ?? '').trim().toLowerCase()
-    const accessCode = (body.accessCode ?? '').trim()
+    const parsed = await parseJsonObject(request)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
+
+    if (typeof body.email !== 'string' || typeof body.accessCode !== 'string') {
+      return NextResponse.json(
+        { error: 'Please enter both your participant email and access code.' },
+        { status: 400 }
+      )
+    }
+
+    const email = body.email.trim().toLowerCase()
+    const accessCode = body.accessCode.trim()
 
     if (!email || !accessCode) {
       return NextResponse.json(

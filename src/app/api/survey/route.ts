@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { readDb, updateDb } from '@/lib/db'
 import { getTodayIso, getWeekScheduleDates, isPreRolloutOpenAll } from '@/lib/progress'
+import { parseBoundedInt, parseJsonObject } from '@/lib/request-safety'
 
 export async function POST(request: Request) {
   const participant = await getCurrentParticipant()
@@ -20,17 +21,29 @@ export async function POST(request: Request) {
     )
   }
 
-  const body = (await request.json()) as {
-    overallRating?: number
-    curriculumScore?: number
-    mentoringScore?: number
-    workshopsScore?: number
-    platformUsabilityScore?: number
-    mostValuableWeek?: string
-    keyMilestonesAchieved?: string
-    wouldRecommendNps?: number
-    testimonialConsent?: boolean
-    additionalComments?: string
+  const parsed = await parseJsonObject(request)
+  if (!parsed.ok) return parsed.response
+  const body = parsed.data
+
+  const overallRating = parseBoundedInt(body.overallRating, 1, 5, 5)
+  const curriculumScore = parseBoundedInt(body.curriculumScore, 1, 5, 5)
+  const mentoringScore = parseBoundedInt(body.mentoringScore, 1, 5, 5)
+  const workshopsScore = parseBoundedInt(body.workshopsScore, 1, 5, 5)
+  const platformUsabilityScore = parseBoundedInt(body.platformUsabilityScore, 1, 5, 5)
+  const wouldRecommendNps = parseBoundedInt(body.wouldRecommendNps, 0, 10, 9)
+
+  if (
+    overallRating === null ||
+    curriculumScore === null ||
+    mentoringScore === null ||
+    workshopsScore === null ||
+    platformUsabilityScore === null ||
+    wouldRecommendNps === null
+  ) {
+    return NextResponse.json(
+      { error: 'Survey scores must be integers (1-5 ratings, 0-10 NPS).' },
+      { status: 400 }
+    )
   }
 
   const now = new Date().toISOString()
@@ -40,16 +53,16 @@ export async function POST(request: Request) {
     db.finalSurveys.push({
       participantId: participant.id,
       submittedAt: now,
-      overallRating: Number(body.overallRating ?? 5),
-      curriculumScore: Number(body.curriculumScore ?? 5),
-      mentoringScore: Number(body.mentoringScore ?? 5),
-      workshopsScore: Number(body.workshopsScore ?? 5),
-      platformUsabilityScore: Number(body.platformUsabilityScore ?? 5),
-      mostValuableWeek: String(body.mostValuableWeek || 'Week 1'),
-      keyMilestonesAchieved: String(body.keyMilestonesAchieved || '').trim(),
-      wouldRecommendNps: Number(body.wouldRecommendNps ?? 9),
+      overallRating,
+      curriculumScore,
+      mentoringScore,
+      workshopsScore,
+      platformUsabilityScore,
+      mostValuableWeek: typeof body.mostValuableWeek === 'string' && body.mostValuableWeek.trim() ? body.mostValuableWeek.trim() : 'Week 1',
+      keyMilestonesAchieved: typeof body.keyMilestonesAchieved === 'string' ? body.keyMilestonesAchieved.trim() : '',
+      wouldRecommendNps,
       testimonialConsent: Boolean(body.testimonialConsent),
-      additionalComments: String(body.additionalComments || '').trim(),
+      additionalComments: typeof body.additionalComments === 'string' ? body.additionalComments.trim() : '',
     })
   })
 
