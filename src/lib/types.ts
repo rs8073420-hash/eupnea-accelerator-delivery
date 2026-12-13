@@ -292,6 +292,7 @@ export interface SystemSettings {
   rolloutMode?: RolloutLockMode // 'lock_schedule' enforces weekly Monday unlocks by timeline; 'open_all' opens all areas manually; 'auto' unlocks all pre-rollout then locks by schedule
   preRolloutUnlockedAt?: string | null // Legacy marker
   cohortLaunchAlignedV2?: boolean // One-time alignment migration to Monday 2026-12-14 rollout & strict timeline lock
+  onboardingDeckAlignedV1?: boolean // Sync contact email/title & Dec 2026 cohort metadata from Onboarding PPT
   termsVersion: string
   workshopBookingLink: string
   mentoringBookingLink: string

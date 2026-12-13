@@ -78,37 +78,40 @@ export function LoginView() {
                 </div>
               </div>
               <span className="rounded-full border border-sky-400/35 bg-sky-500/15 px-3 py-1 font-mono text-[10px] tracking-wider text-sky-200">
-                8-Week Program
+                9-Week Holiday Track
               </span>
             </div>
 
             <div className="space-y-3 pt-2">
+              <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                December 2026 Cohort · UK Market Expansion
+              </p>
               <h1 className="font-serif text-3xl font-bold leading-[1.15] tracking-tight text-white">
-                Where Strategy Meets Disciplined Growth.
+                Your Journey to UK Market Entry Starts Here.
               </h1>
               <p className="text-sm text-slate-200/90">
-                Your isolated workspace for weekly materials, bookings &amp; partners.
+                Starts Monday, Dec 14, 2026 (9-Week Extended Holiday Track · Week 2 workshop on Wed, Dec 30 · 8–10 hrs/week).
               </p>
             </div>
 
             <ul className="space-y-2 text-xs text-slate-200 pt-1">
               <li className="flex items-center gap-2">
                 <Lock className="size-3.5 shrink-0 text-amber-300" />
-                Private workspace per enrolled venture
+                Private isolated workspace per enrolled venture
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="size-3.5 shrink-0 text-emerald-300" />
-                Weekly materials unlock each Monday
+                Modules unlock Monday · Upload pre-work before workshop
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="size-3.5 shrink-0 text-sky-300" />
-                Tue–Thu mentoring &amp; Friday workshops
+                Tue–Thu Strategic Advisor 1:1 · Friday workshops
               </li>
             </ul>
           </div>
 
           <div className="relative z-10 mt-8 border-t border-white/15 pt-4 text-[11px] text-slate-300">
-            Support · clientservices@eupnea.co.uk
+            Program Manager: Sreelakshmi Ajith K (Sree) · sreelakshmi.ajithk@eupnea.co.uk
           </div>
         </div>
 
@@ -188,7 +191,11 @@ export function LoginView() {
           </div>
 
           <p className="border-t border-white/10 pt-3 text-[11px] text-slate-400">
-            Access credentials are issued exclusively by the Eupnea team. Need help? Contact{' '}
+            Need help? Contact Sreelakshmi Ajith K (Sree) at{' '}
+            <a href="mailto:sreelakshmi.ajithk@eupnea.co.uk" className="text-sky-300 hover:underline">
+              sreelakshmi.ajithk@eupnea.co.uk
+            </a>{' '}
+            or{' '}
             <a href="mailto:clientservices@eupnea.co.uk" className="text-sky-300 hover:underline">
               clientservices@eupnea.co.uk
             </a>

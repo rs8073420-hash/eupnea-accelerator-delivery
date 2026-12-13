@@ -75,7 +75,7 @@ export async function generateTermsPdf(): Promise<Uint8Array> {
     },
     {
       heading: '4. Bookings, Cancellations & Communications',
-      body: 'Bookings for optional 1-to-1 mentoring sessions (Tuesday to Thursday) and Friday Workshops should be confirmed via the platform Calendar and cancelled at least 12 hours in advance if rescheduling is needed. Support enquiries are managed by our Accelerator Program Manager at clientservices@eupnea.co.uk.',
+      body: 'Bookings for optional 1-to-1 mentoring sessions (Tuesday to Thursday) and Friday Workshops (Week 2 shifted to Wednesday, Dec 30 due to Christmas/New Year holidays) should be confirmed via the platform Calendar at least 12 hours in advance. Support enquiries are managed by our Accelerator Program Manager, Sreelakshmi Ajith K (Sree), at sreelakshmi.ajithk@eupnea.co.uk or clientservices@eupnea.co.uk.',
     },
     {
       heading: '5. Responsible Growth & UN Global Compact Alignment',
@@ -121,71 +121,71 @@ export async function generateOrientationPdf(): Promise<Uint8Array> {
   const { width, height } = page.getSize()
 
   page.drawRectangle({ x: 0, y: height - 118, width, height: 118, color: NAVY })
-  page.drawText('EUPNEA ACCELERATOR · ORIENTATION PACK', {
+  page.drawText('EUPNEA ACCELERATOR · DECEMBER 2026 COHORT ORIENTATION', {
     x: 48,
     y: height - 42,
     size: 10,
     font: sansBold,
     color: rgb(94 / 255, 234 / 255, 212 / 255),
   })
-  page.drawText('Program Orientation & Weekly Rhythm Guide', {
+  page.drawText('UK Market Entry Onboarding & Schedule Guide', {
     x: 48,
     y: height - 74,
-    size: 21,
+    size: 20,
     font: serif,
     color: rgb(1, 1, 1),
   })
-  page.drawText('Prepared by Panagiotis Dimitrelis & Sree · London, United Kingdom', {
+  page.drawText('Dec 14, 2026 - Feb 12, 2027 (9-Week Extended Holiday Track) · Contact: sreelakshmi.ajithk@eupnea.co.uk', {
     x: 48,
     y: height - 96,
-    size: 9,
+    size: 8.6,
     font: sans,
     color: rgb(203 / 255, 213 / 255, 225 / 255),
   })
 
-  let y = height - 150
+  let y = height - 144
   const sections = [
     {
-      title: 'Welcome to the Eupnea Accelerator',
-      text: 'Our 8-week program translates over 20 years of management consulting, analytics, and venture building into a disciplined weekly execution engine. Every founder progresses at a shared weekly rhythm backed by personalised consulting recommendations.',
+      title: '1. December 2026 Holiday-Adjusted Schedule (Dec 14, 2026 - Feb 12, 2027)',
+      text: 'Phase 1 (Weeks 1-4): Discovery & Diagnostics (Dec 14-18), Value Proposition (Holiday week; workshop Wed Dec 30), Market Positioning (Jan 4-8), Go-to-Market Roadmap (Jan 11-15). Phase 2 (Weeks 5-8): Business Strategy Validation (Jan 18-22), Funding & Investor Pitch (Jan 25-29), Peer Reviews (Feb 1-5), Final Presentation & Review (Feb 8-12). No workshops run on Fri Dec 25 or Fri Jan 1.',
     },
     {
-      title: 'The Weekly Core Cadence',
-      text: 'Monday: Current-week program materials unlock for download (future weeks remain locked until their Monday). Tuesday to Thursday: Optional 1-to-1 mentoring sessions can be booked in advance and appear in your weekly schedule & Calendar (excluded from %). Wednesday: Submit your weekly assignment / presentation. Thursday: Reserve your Friday workshop time slot. Friday: Attend the live workshop. Following Tuesday: Receive tailored Eupnea consulting recommendations.',
+      title: '2. Weekly Rhythm & Expected Commitment (8-10 hrs/week)',
+      text: 'Monday: Modules unlock automatically. Tue-Thu: Optional 1:1 sessions with your Strategic Advisor. Pre-Work Reminder: Upload all pre-work to https://eupnea-accelerator-delivery.onrender.com/ before each workshop call. Friday: Consultative Workshop (Week 2 moves to Wed Dec 30).',
     },
     {
-      title: 'Inside Each Program Week',
-      text: 'Every week page includes your Schedule & Deadlines plus four core sections: Downloads for readings & templates, Questionnaire to check concept familiarity, Weekly Assignment for brief & deck submission, and Feedback so our Accelerator Program Manager and Delivery Team can support your startup continuously.',
+      title: '3. Top 5 Challenges Solved & Long-Term Post-Program Support',
+      text: 'Built to solve Misreading Market Demand (41%), Insufficient Funds (29%), Right Skills & Chemistry (23%), Outpaced by Competitors (19%), and Unsustainable Costs (18%). Post-program support covers Managed UK Entity Setup within 150 days, a Eupnea Strategic Advisor on your board for 3 years (up to 5% equity), Months 4-12 GTM rollout, and ongoing UK funding access.',
     },
     {
-      title: 'Program Partners & Delivery Team Contacts',
-      text: 'Request GTM support or express direct interest with our key partners (HubSpot, IWG, WISE, papayaglobal) inside the Partners section. Message our Delivery Team directly in the platform or at clientservices@eupnea.co.uk.',
+      title: '4. Participant Support & Workspace Contact',
+      text: 'Need help? Contact Sreelakshmi Ajith K (Sree), Accelerator Program Manager, at sreelakshmi.ajithk@eupnea.co.uk (or clientservices@eupnea.co.uk), or message our Delivery Team directly inside the portal.',
     },
   ]
 
   for (const sec of sections) {
-    page.drawText(sec.title, { x: 48, y, size: 12, font: sansBold, color: CERULEAN })
-    y -= 18
+    page.drawText(sec.title, { x: 48, y, size: 11.5, font: sansBold, color: CERULEAN })
+    y -= 16
     for (const line of wrapText(sec.text, 88)) {
-      page.drawText(line, { x: 48, y, size: 9.8, font: sans, color: SLATE })
-      y -= 14.5
+      page.drawText(line, { x: 48, y, size: 9.4, font: sans, color: SLATE })
+      y -= 13.5
     }
-    y -= 14
+    y -= 10
   }
 
-  page.drawRectangle({ x: 48, y: 92, width: width - 96, height: 68, color: STONE_BG, borderColor: BORDER, borderWidth: 1 })
-  page.drawText('Quick Orientation Checklist for Day 1', { x: 64, y: 140, size: 10.5, font: sansBold, color: TEAL })
-  page.drawText('1. Download & acknowledge Terms & Conditions   2. Download unlocked current-week materials', {
+  page.drawRectangle({ x: 48, y: 74, width: width - 96, height: 64, color: STONE_BG, borderColor: BORDER, borderWidth: 1 })
+  page.drawText('Quick Orientation Checklist for Day 1', { x: 64, y: 120, size: 10.5, font: sansBold, color: TEAL })
+  page.drawText('1. Download & acknowledge Terms & Conditions   2. Upload pre-work before every workshop call', {
     x: 64,
-    y: 122,
-    size: 9,
+    y: 102,
+    size: 8.8,
     font: sans,
     color: SLATE,
   })
-  page.drawText('3. Book future workshops & Tue-Thu mentoring   4. Submit Partner Support preferences', {
+  page.drawText('3. Book workshops & Tue-Thu 1:1 mentoring   4. Contact sreelakshmi.ajithk@eupnea.co.uk for support', {
     x: 64,
-    y: 106,
-    size: 9,
+    y: 86,
+    size: 8.8,
     font: sans,
     color: SLATE,
   })

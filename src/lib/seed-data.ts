@@ -477,7 +477,7 @@ export function createInitialDatabase(): AcceleratorDatabase {
       company: 'Participating Venture',
       sector: 'Technology',
       stage: 'Growth',
-      cohort: 'Eupnea Accelerator Program',
+      cohort: 'December 2026 Cohort · UK Market Expansion',
       startDate: '2026-12-14',
       programWeeksCount: defaultHolidayPlan.programWeeksCount,
       customWeekSchedules: defaultHolidayPlan.schedules,
@@ -491,9 +491,9 @@ export function createInitialDatabase(): AcceleratorDatabase {
     {
       id: 'admin-sree',
       role: 'admin',
-      name: 'Sree',
-      title: 'Program Communications & Operations Lead',
-      email: 'sree@eupnea.co.uk',
+      name: 'Sreelakshmi Ajith K (Sree)',
+      title: 'Accelerator Program Manager',
+      email: 'sreelakshmi.ajithk@eupnea.co.uk',
       accessCode: 'SREE-OPS-2026',
       company: 'Eupnea Ltd',
       sector: 'Program Operations',
@@ -538,17 +538,18 @@ export function createInitialDatabase(): AcceleratorDatabase {
 
   return {
     settings: {
-      cohortName: 'Eupnea Accelerator Program',
+      cohortName: 'December 2026 Cohort · UK Market Expansion',
       referenceDateOverride: null,
       rolloutLockDate: '2026-12-14',
       rolloutMode: 'lock_schedule',
       cohortLaunchAlignedV2: true,
-      termsVersion: 'October 2026 Edition (v2.1)',
+      onboardingDeckAlignedV1: true,
+      termsVersion: 'December 2026 Edition (v2.2)',
       workshopBookingLink: 'https://calendly.com/eupnea-accelerator/friday-workshops',
       mentoringBookingLink: 'https://calendly.com/eupnea-accelerator/mentoring-tue-thu',
       surveyConfig: {
         title: 'Final Program Survey',
-        intro: 'Prepared by Accelerator Program Manager (Sree). Complete in Week 8 to unlock your Final Certificate.',
+        intro: 'Prepared by Sreelakshmi Ajith K (Sree), Accelerator Program Manager. Complete in Week 8 to unlock your Final Certificate.',
         customQuestionLabel: 'Key commercial, product, or fundraising milestones achieved during the cohort',
         updatedBy: 'Sree',
         updatedAt: '2026-12-14T09:00:00.000Z',

@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createInitialDatabase, EUPNEA_PARTNERS } from './seed-data'
+import { COHORT_OVERVIEW, PROGRAM_MANAGER_CONTACT } from './onboarding-spec'
 import {
   buildHolidayAwareSchedule,
   DEFAULT_COHORT_START_ISO,
@@ -51,6 +52,26 @@ export function readDb(): AcceleratorDatabase {
           p.programWeeksCount = alignedPlan.programWeeksCount
           p.customWeekSchedules = alignedPlan.schedules
         }
+      }
+      migrated = true
+    }
+    if (!parsed.settings.onboardingDeckAlignedV1) {
+      parsed.settings.onboardingDeckAlignedV1 = true
+      if (!parsed.settings.cohortName || parsed.settings.cohortName === 'Eupnea Accelerator Program') {
+        parsed.settings.cohortName = COHORT_OVERVIEW.cohortDisplayName
+      }
+      for (const p of parsed.participants) {
+        if (p.id === PROGRAM_MANAGER_CONTACT.id) {
+          p.name = PROGRAM_MANAGER_CONTACT.name
+          p.title = PROGRAM_MANAGER_CONTACT.title
+          p.email = PROGRAM_MANAGER_CONTACT.email
+        } else if (p.cohort === 'Eupnea Accelerator Program') {
+          p.cohort = COHORT_OVERVIEW.cohortDisplayName
+        }
+      }
+      if (parsed.settings.surveyConfig && parsed.settings.surveyConfig.intro.includes('(Sree)')) {
+        parsed.settings.surveyConfig.intro =
+          `Prepared by ${PROGRAM_MANAGER_CONTACT.name}, ${PROGRAM_MANAGER_CONTACT.title}. Complete in Week 8 to unlock your Final Certificate.`
       }
       migrated = true
     }

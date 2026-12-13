@@ -775,7 +775,16 @@ function CommunityContent() {
               Message our Delivery Team
             </h2>
             <p className="text-xs text-muted-foreground mt-1">
-              Private direct channel with your Accelerator Program Manager and Founder of Eupnea for scheduling questions, partner introductions, guest speaker coordination, or guidance.
+              Private direct channel with{' '}
+              <strong className="text-foreground">Sreelakshmi Ajith K (Sree)</strong>{' '}
+              (Accelerator Program Manager ·{' '}
+              <a
+                href="mailto:sreelakshmi.ajithk@eupnea.co.uk"
+                className="font-mono text-primary hover:underline"
+              >
+                sreelakshmi.ajithk@eupnea.co.uk
+              </a>
+              ) and Founder of Eupnea for scheduling, pre-work uploads, partner introductions, or guidance.
             </p>
           </div>
 

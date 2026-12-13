@@ -22,6 +22,12 @@ import {
 import { PortalShell } from '@/components/portal-shell'
 import { usePortal } from '@/components/portal-context'
 import { WeekUnlockCelebration } from '@/components/week-unlock-celebration'
+import {
+  HolidayNoticeBanner,
+  ProgramManagerContactCard,
+  ProgramSupportOverviewGrid,
+} from '@/components/onboarding-pillars'
+import { COHORT_OVERVIEW } from '@/lib/onboarding-spec'
 import { getNextPendingAction } from '@/lib/filters'
 import { diffDaysIso, formatFullDate, formatShortDate } from '@/lib/progress'
 
@@ -170,10 +176,10 @@ function OverviewContent() {
                 Welcome, {participant.name.split(' ')[0]}
               </h1>
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm text-muted-foreground max-w-lg">
+                <p className="text-sm text-muted-foreground max-w-xl">
                   {participant.startDate > referenceDate
-                    ? `Starts ${formatFullDate(participant.startDate)} · ${participant.programWeeksCount ?? 9}-Week Online Program (Holiday Adjusted).`
-                    : `Started ${formatFullDate(participant.startDate)} · ${participant.programWeeksCount ?? 9}-Week Online Program (Holiday Adjusted).`}
+                    ? `Starts ${formatFullDate(participant.startDate)} · ${participant.programWeeksCount ?? 9}-Week Extended Holiday Track · ${COHORT_OVERVIEW.weeklyCommitment}.`
+                    : `Started ${formatFullDate(participant.startDate)} · ${participant.programWeeksCount ?? 9}-Week Extended Holiday Track · ${COHORT_OVERVIEW.weeklyCommitment}.`}
                 </p>
                 {daysToLaunch > 0 && (
                   <span className="rounded-full border border-sky-500/40 bg-sky-500/12 px-3 py-0.5 font-mono text-[11px] font-bold text-sky-700 dark:text-sky-300">
@@ -244,7 +250,7 @@ function OverviewContent() {
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060B18]/85 via-[#060B18]/25 to-transparent" />
             <div className="absolute bottom-4 left-5 right-5 text-white">
               <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-amber-300">
-                100% Online Delivery · Eupnea
+                100% Online Delivery · {COHORT_OVERVIEW.focusLabel}
               </p>
               <p className="font-serif text-lg font-semibold leading-snug">
                 Founder Advisory &amp; Partner Hub
@@ -253,6 +259,8 @@ function OverviewContent() {
           </div>
         </div>
       </section>
+
+      <HolidayNoticeBanner compact />
 
       {/* Step 1 & 2: T&Cs + Orientation (Ultra-Clean Visual Cards) */}
       <section className="grid gap-5 md:grid-cols-2">
@@ -794,6 +802,10 @@ function OverviewContent() {
           </div>
         </div>
       </section>
+
+      <ProgramSupportOverviewGrid />
+
+      <ProgramManagerContactCard />
     </div>
   )
 }

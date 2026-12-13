@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createSessionToken, SESSION_COOKIE_NAME } from '@/lib/auth'
 import { readDb, sanitizeParticipant } from '@/lib/db'
+import { PROGRAM_MANAGER_CONTACT } from '@/lib/onboarding-spec'
 
 export async function POST(request: Request) {
   try {
@@ -16,9 +17,21 @@ export async function POST(request: Request) {
     }
 
     const db = readDb()
-    const participant = db.participants.find(
-      (p) => p.email.toLowerCase() === email && p.accessCode === accessCode
-    )
+    const canonicalManagerEmail = PROGRAM_MANAGER_CONTACT.email.toLowerCase()
+    const legacyManagerEmail = PROGRAM_MANAGER_CONTACT.legacyEmailAlias.toLowerCase()
+    const participant = db.participants.find((p) => {
+      if (p.accessCode !== accessCode) return false
+      const pEmail = p.email.toLowerCase()
+      if (pEmail === email) return true
+      // Keep legacy admin alias working seamlessly after contact email update
+      if (
+        p.id === PROGRAM_MANAGER_CONTACT.id &&
+        (email === legacyManagerEmail || email === canonicalManagerEmail)
+      ) {
+        return true
+      }
+      return false
+    })
 
     if (!participant) {
       return NextResponse.json(

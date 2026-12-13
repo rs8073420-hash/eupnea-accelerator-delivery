@@ -16,6 +16,12 @@ import {
 } from 'lucide-react'
 import { PortalShell } from '@/components/portal-shell'
 import { usePortal } from '@/components/portal-context'
+import {
+  HolidayNoticeBanner,
+  ProgramManagerContactCard,
+  ProgramSupportOverviewGrid,
+} from '@/components/onboarding-pillars'
+import { COHORT_OVERVIEW, PROGRAM_CADENCE_ITEMS } from '@/lib/onboarding-spec'
 import { formatFullDate } from '@/lib/progress'
 
 const TILE_GUIDE = [
@@ -106,16 +112,17 @@ function OrientationContent() {
             <div className="space-y-2.5">
               <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary">
                 <Compass className="size-4" />
-                Program Orientation &amp; Terms
+                {COHORT_OVERVIEW.cohortBadge} · {COHORT_OVERVIEW.focusLabel}
               </span>
               <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">
                 Welcome to the Eupnea Accelerator Program
               </h1>
               <p className="text-sm text-muted-foreground">
+                Your Journey to UK Market Entry Starts Here ·{' '}
                 {participant.startDate > referenceDate
                   ? `Starts ${formatFullDate(participant.startDate)}`
                   : `Started ${formatFullDate(participant.startDate)}`}{' '}
-                · {participant.programWeeksCount ?? 9}-Week Online Schedule (Holiday Adjusted).
+                ({participant.programWeeksCount ?? 9}-Week Extended Holiday Track · {COHORT_OVERVIEW.weeklyCommitment}).
               </p>
 
               <form onSubmit={handleSaveStartMonday} className="flex flex-wrap items-center gap-2 pt-1">
@@ -174,13 +181,15 @@ function OrientationContent() {
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A1628]/70 via-transparent to-transparent" />
             <p className="absolute bottom-3.5 left-4 right-4 font-mono text-[10px] uppercase tracking-[0.2em] text-amber-300">
-              100% Online · Accelerator Program
+              {COHORT_OVERVIEW.programTrackLabel} · Dec 14, 2026 – Feb 12, 2027
             </p>
           </div>
         </div>
       </section>
 
-      {/* Welcome Note from Founder of Eupnea & Accelerator Program Manager */}
+      <HolidayNoticeBanner />
+
+      {/* Welcome Note & Weekly Program Cadence */}
       <section className="grid gap-6 lg:grid-cols-12">
         <div className="relative overflow-hidden rounded-2xl border border-sky-500/30 bg-card p-6 lg:col-span-7 space-y-4">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 via-indigo-500 to-teal-500" />
@@ -192,23 +201,24 @@ function OrientationContent() {
                 className="h-32 w-full object-cover sm:h-28"
               />
             </div>
-            <h2 className="font-serif text-2xl font-bold text-foreground sm:col-span-8">
-              Founder of Eupnea &amp; Delivery Team
-            </h2>
+            <div className="sm:col-span-8 space-y-1">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-300">
+                Program Cadence · {COHORT_OVERVIEW.weeklyCommitment}
+              </span>
+              <h2 className="font-serif text-2xl font-bold text-foreground">
+                The Weekly Rhythm &amp; Time Commitment
+              </h2>
+            </div>
           </div>
           <ul className="space-y-2 text-xs sm:text-sm text-muted-foreground">
-            <li className="flex items-start gap-2">
-              <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-sky-400" />
-              <span><strong className="text-foreground">Monday:</strong> Current-week packs unlock automatically even if prior weeks are unfinished.</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-violet-400" />
-              <span><strong className="text-foreground">Tue–Fri:</strong> Optional 1-to-1 mentoring (Tue–Thu), Wed submission &amp; Friday Workshop.</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-emerald-400" />
-              <span><strong className="text-foreground">Next Tuesday:</strong> Written Consulting Recommendations tailored to your venture.</span>
-            </li>
+            {PROGRAM_CADENCE_ITEMS.map((item) => (
+              <li key={item.label} className="flex items-start gap-2">
+                <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-sky-400" />
+                <span>
+                  <strong className="text-foreground">{item.label}:</strong> {item.summary}
+                </span>
+              </li>
+            ))}
           </ul>
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
@@ -235,7 +245,7 @@ function OrientationContent() {
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary">
                 <FileCheck2 className="size-4" />
-                Terms &amp; Conditions
+                Phase 1 &amp; Phase 2 Roadmap · T&amp;Cs
               </span>
               {participant.termsAcceptedAt && (
                 <span className="rounded-full bg-teal/15 px-2.5 py-0.5 text-[11px] font-bold text-teal">
@@ -246,13 +256,27 @@ function OrientationContent() {
             <h3 className="font-serif text-xl font-bold text-foreground">
               Terms and Conditions for Participation
             </h3>
-            <div className="space-y-1 text-xs text-muted-foreground">
-              <p>Active Schedule ({participant.programWeeksCount ?? 9} Weeks due to holidays):</p>
-              <div className="grid grid-cols-1 gap-1 pt-1">
-                {weeks.map((wk) => (
+            <div className="space-y-2 text-xs text-muted-foreground">
+              <p>Active Schedule ({participant.programWeeksCount ?? 9}-Week Holiday Track · Dec 14, 2026 – Feb 12, 2027):</p>
+              <div className="space-y-1.5">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-300">
+                  Phase 1 Roadmap (Weeks 1–4)
+                </p>
+                {weeks.filter((wk) => wk.weekNumber <= 4).map((wk) => (
                   <p key={wk.weekNumber} className="font-mono text-[11px] text-foreground">
                     Week {wk.weekNumber} ({wk.displayRange}): {wk.title}
-                    {wk.holidayNote ? ' — Holiday-Adjusted (Wed 30/12 due to UK Christmas & New Year Bank Holidays)' : ''}
+                    {wk.holidayNote ? ' — Holiday Week (Workshop Wed, Dec 30)' : ''}
+                    {wk.partnerSession ? ` · Partner: ${wk.partnerSession.name}` : ''}
+                  </p>
+                ))}
+              </div>
+              <div className="space-y-1.5 pt-1">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
+                  Phase 2 Roadmap (Weeks 5–8)
+                </p>
+                {weeks.filter((wk) => wk.weekNumber >= 5).map((wk) => (
+                  <p key={wk.weekNumber} className="font-mono text-[11px] text-foreground">
+                    Week {wk.weekNumber} ({wk.displayRange}): {wk.title}
                     {wk.partnerSession ? ` · Partner: ${wk.partnerSession.name}` : ''}
                   </p>
                 ))}
@@ -365,6 +389,10 @@ function OrientationContent() {
           </div>
         </div>
       </section>
+
+      <ProgramSupportOverviewGrid />
+
+      <ProgramManagerContactCard />
     </div>
   )
 }
