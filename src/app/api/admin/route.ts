@@ -3,7 +3,7 @@ import path from 'node:path'
 import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { getOrCreateWeekRecord, readDb, updateDb, UPLOADS_DIR } from '@/lib/db'
-import { computeOverallProgramPercent, getTodayIso, buildHolidayAwareSchedule } from '@/lib/progress'
+import { computeOverallProgramPercent, getTodayIso, buildHolidayAwareSchedule, getWeekScheduleDates } from '@/lib/progress'
 import { COHORT_OVERVIEW } from '@/lib/onboarding-spec'
 import { isValidIsoDate, parseJsonObject, safeCsvCell } from '@/lib/request-safety'
 import type { WeekScheduleOverride } from '@/lib/types'
@@ -508,6 +508,65 @@ export async function POST(request: Request) {
       db.settings.updatedAt = now
     })
     return NextResponse.json({ ok: true, rolloutMode })
+  }
+
+  if (action === 'admin_confirm_booking') {
+    const targetId = typeof body.participantId === 'string' ? body.participantId.trim() : ''
+    const weekNumber = Number(body.weekNumber)
+    const bookingType = body.bookingType === 'mentoring' ? 'mentoring' : 'workshop'
+    const booked = body.booked !== false
+    if (!targetId || weekNumber < 1 || weekNumber > 8) {
+      return NextResponse.json({ error: 'Valid participantId and weekNumber (1-8) are required.' }, { status: 400 })
+    }
+    updateDb((db) => {
+      const target = db.participants.find((p) => p.id === targetId && p.role === 'founder')
+      if (!target) return
+      const wk = db.weeks.find((w) => w.weekNumber === weekNumber)
+      const rec = getOrCreateWeekRecord(db, targetId, weekNumber)
+      const sched = getWeekScheduleDates(target, weekNumber)
+
+      if (bookingType === 'mentoring') {
+        rec.bmBookedAt = booked ? rec.bmBookedAt ?? now : null
+      } else {
+        rec.bwBookedAt = booked ? rec.bwBookedAt ?? now : null
+      }
+
+      if (booked) {
+        const exists = db.bookings.find(
+          (b) =>
+            b.participantId === targetId &&
+            b.weekNumber === weekNumber &&
+            b.bookingType === bookingType &&
+            b.status !== 'Cancelled'
+        )
+        if (!exists) {
+          db.bookings.push({
+            id: `bk-adm-${Date.now()}`,
+            participantId: targetId,
+            eventId: bookingType === 'workshop' ? `evt-w${weekNumber}-bw-deadline` : `evt-w${weekNumber}-bm-deadline`,
+            weekNumber,
+            bookingType,
+            title:
+              bookingType === 'workshop'
+                ? wk?.workshop.title || `Week ${weekNumber} Workshop`
+                : `Week ${weekNumber} 1-to-1 Mentoring`,
+            date: bookingType === 'workshop' ? sched.workshopDate : sched.tuesdayDate,
+            timeLabel: 'Confirmed by Program Team (HubSpot / Portal)',
+            hostName: 'Eupnea Advisory Team',
+            topicNotes: 'Marked booked in Operations Console',
+            status: 'Confirmed',
+            createdAt: now,
+          })
+        }
+      } else {
+        db.bookings.forEach((b) => {
+          if (b.participantId === targetId && b.weekNumber === weekNumber && b.bookingType === bookingType) {
+            b.status = 'Cancelled'
+          }
+        })
+      }
+    })
+    return NextResponse.json({ ok: true })
   }
 
   if (action === 'update_booking_links') {

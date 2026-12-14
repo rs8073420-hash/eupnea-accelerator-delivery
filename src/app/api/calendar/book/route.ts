@@ -25,6 +25,70 @@ export async function POST(request: Request) {
 
   const now = new Date().toISOString()
 
+  if (action === 'track_hubspot_click') {
+    const weekNumber = Number(body.weekNumber)
+    const bookingType = body.bookingType === 'mentoring' ? 'mentoring' : 'workshop'
+    if (weekNumber >= 1 && weekNumber <= 8) {
+      updateDb((draft) => {
+        const rec = getOrCreateWeekRecord(draft, participant.id, weekNumber)
+        if (bookingType === 'mentoring') {
+          rec.hsMentoringClickedAt = now
+        } else {
+          rec.hsWorkshopClickedAt = now
+        }
+      })
+    }
+    return NextResponse.json({ ok: true })
+  }
+
+  if (action === 'confirm_hubspot_slot') {
+    const weekNumber = Number(body.weekNumber)
+    const bookingType = body.bookingType === 'mentoring' ? 'mentoring' : 'workshop'
+    if (weekNumber < 1 || weekNumber > 8) {
+      return NextResponse.json({ error: 'Valid weekNumber (1-8) required.' }, { status: 400 })
+    }
+    const sched = getWeekScheduleDates(participant, weekNumber)
+    const targetDate = bookingType === 'workshop' ? sched.workshopDate : sched.tuesdayDate
+    updateDb((draft) => {
+      const wk = draft.weeks.find((w) => w.weekNumber === weekNumber)
+      const rec = getOrCreateWeekRecord(draft, participant.id, weekNumber)
+      if (bookingType === 'mentoring') {
+        rec.bmBookedAt = rec.bmBookedAt ?? now
+        rec.hsMentoringClickedAt = rec.hsMentoringClickedAt ?? now
+      } else {
+        rec.bwBookedAt = rec.bwBookedAt ?? now
+        rec.hsWorkshopClickedAt = rec.hsWorkshopClickedAt ?? now
+      }
+      const exists = draft.bookings.find(
+        (b) =>
+          b.participantId === participant.id &&
+          b.weekNumber === weekNumber &&
+          b.bookingType === bookingType &&
+          b.status !== 'Cancelled'
+      )
+      if (!exists) {
+        draft.bookings.push({
+          id: `bk-hs-${Date.now()}`,
+          participantId: participant.id,
+          eventId: bookingType === 'workshop' ? `evt-w${weekNumber}-bw-deadline` : `evt-w${weekNumber}-bm-deadline`,
+          weekNumber,
+          bookingType,
+          title:
+            bookingType === 'workshop'
+              ? wk?.workshop.title || `Week ${weekNumber} Workshop (HubSpot)`
+              : `Week ${weekNumber} Mentoring (HubSpot)`,
+          date: targetDate,
+          timeLabel: 'Booked via HubSpot Scheduler',
+          hostName: 'Shruti Sharma / Eupnea Advisory Team',
+          topicNotes: 'Confirmed via HubSpot Scheduler link',
+          status: 'Confirmed',
+          createdAt: now,
+        })
+      }
+    })
+    return NextResponse.json({ ok: true })
+  }
+
   if (action === 'confirm_pending' && bookingId) {
     let found = false
     updateDb((db) => {

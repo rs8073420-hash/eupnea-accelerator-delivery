@@ -155,6 +155,8 @@ export interface ParticipantWeekRecord {
   wAttended: boolean
   wAttendedAt: string | null
   rPublishedAt: string | null
+  hsWorkshopClickedAt?: string | null
+  hsMentoringClickedAt?: string | null
   recommendation: ConsultingRecommendation | null
   questionnaireResponse: QuestionnaireResponse | null
   submissions: AssignmentSubmission[]

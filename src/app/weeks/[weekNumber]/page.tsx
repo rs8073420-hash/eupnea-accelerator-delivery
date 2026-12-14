@@ -1096,6 +1096,17 @@ function WeekDetailContent() {
                   href={data.settings.mentoringBookingLink}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => {
+                    void fetch('/api/calendar/book', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        action: 'track_hubspot_click',
+                        weekNumber: week.weekNumber,
+                        bookingType: 'mentoring',
+                      }),
+                    }).then(() => void refresh())
+                  }}
                   className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
                 >
                   HubSpot Mentoring Link <ExternalLink className="size-3" />
@@ -1209,6 +1220,17 @@ function WeekDetailContent() {
                     href={resolveWorkshopBookingLink(data.settings, workshopIso)}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => {
+                      void fetch('/api/calendar/book', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          action: 'track_hubspot_click',
+                          weekNumber: week.weekNumber,
+                          bookingType: 'workshop',
+                        }),
+                      }).then(() => void refresh())
+                    }}
                     className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
                   >
                     {workshopIso.slice(0, 4)} Workshop Scheduler <ExternalLink className="size-3" />

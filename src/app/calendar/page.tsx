@@ -306,6 +306,31 @@ function CalendarContent() {
     calendarCells.push({ day: d, iso })
   }
 
+  const trackHubspotClick = (weekNumber: number, bookingType: 'workshop' | 'mentoring') => {
+    void fetch('/api/calendar/book', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'track_hubspot_click', weekNumber, bookingType }),
+    }).then(() => void refresh())
+  }
+
+  const confirmHubspotSlot = async (weekNumber: number, bookingType: 'workshop' | 'mentoring') => {
+    setBusyId(`hs-${bookingType}-${weekNumber}`)
+    try {
+      const res = await fetch('/api/calendar/book', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'confirm_hubspot_slot', weekNumber, bookingType }),
+      })
+      if (res.ok) {
+        setBookingMsg(`Week ${weekNumber} ${bookingType === 'workshop' ? 'Workshop' : 'Mentoring'} HubSpot slot marked confirmed in your workspace.`)
+        await refresh()
+      }
+    } finally {
+      setBusyId('')
+    }
+  }
+
   const handleBook = async (evt: ResolvedCalendarEvent) => {
     setBusyId(evt.id)
     try {
@@ -555,6 +580,7 @@ function CalendarContent() {
                 href={resolveWorkshopBookingLink(data.settings, allowedWorkshopIso)}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackHubspotClick(bookWeekNum, 'workshop')}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/12 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:border-emerald-400"
               >
                 {allowedWorkshopIso.startsWith('2027') ? '2027' : '2026'} Workshop HubSpot Link
@@ -564,6 +590,7 @@ function CalendarContent() {
                 href={data.settings.workshopBookingLink || HUBSPOT_BOOKING_LINKS.workshop2026}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackHubspotClick(bookWeekNum, 'workshop')}
                 className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2 py-1 text-[10.5px] font-mono font-semibold text-muted-foreground hover:text-foreground"
               >
                 2026 <ExternalLink className="size-2.5" />
@@ -572,6 +599,7 @@ function CalendarContent() {
                 href={data.settings.workshopBookingLink2027 || HUBSPOT_BOOKING_LINKS.workshop2027}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackHubspotClick(bookWeekNum, 'workshop')}
                 className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2 py-1 text-[10.5px] font-mono font-semibold text-muted-foreground hover:text-foreground"
               >
                 2027 <ExternalLink className="size-2.5" />
@@ -626,15 +654,25 @@ function CalendarContent() {
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={busyId === 'sched-ws'}
-            onClick={() => void handleBookScheduledWorkshop()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-60 cursor-pointer"
-          >
-            <CalendarCheck2 className="size-3.5" />
-            Confirm Week {bookWeekNum} {allowedWorkshopDay} Workshop ({formatShortDate(allowedWorkshopIso)})
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={busyId === 'sched-ws'}
+              onClick={() => void handleBookScheduledWorkshop()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-60 cursor-pointer"
+            >
+              <CalendarCheck2 className="size-3.5" />
+              Confirm Week {bookWeekNum} {allowedWorkshopDay} Workshop ({formatShortDate(allowedWorkshopIso)})
+            </button>
+            <button
+              type="button"
+              disabled={busyId === `hs-workshop-${bookWeekNum}`}
+              onClick={() => void confirmHubspotSlot(bookWeekNum, 'workshop')}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 cursor-pointer"
+            >
+              Booked via HubSpot? Mark Confirmed ✓
+            </button>
+          </div>
         </div>
 
         {/* Mentoring Bookings (Tuesday to Thursday ONLY) */}
@@ -653,6 +691,7 @@ function CalendarContent() {
               href={data.settings.mentoringBookingLink || HUBSPOT_BOOKING_LINKS.mentoring}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackHubspotClick(bookWeekNum, 'mentoring')}
               className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/40 bg-violet-500/12 px-3 py-1.5 text-xs font-bold text-violet-700 dark:text-violet-300 hover:border-violet-400"
             >
               HubSpot Mentoring Link
@@ -701,15 +740,25 @@ function CalendarContent() {
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={busyId === 'sched-mt'}
-            onClick={() => void handleBookScheduledMentoring()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-primary bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground transition-colors disabled:opacity-60 cursor-pointer"
-          >
-            <CalendarCheck2 className="size-3.5" />
-            Book {selectedMentoringDay === 'tue' ? 'Tuesday' : selectedMentoringDay === 'thu' ? 'Thursday' : 'Wednesday'} Mentoring Slot
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={busyId === 'sched-mt'}
+              onClick={() => void handleBookScheduledMentoring()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-primary bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground transition-colors disabled:opacity-60 cursor-pointer"
+            >
+              <CalendarCheck2 className="size-3.5" />
+              Book {selectedMentoringDay === 'tue' ? 'Tuesday' : selectedMentoringDay === 'thu' ? 'Thursday' : 'Wednesday'} Mentoring Slot
+            </button>
+            <button
+              type="button"
+              disabled={busyId === `hs-mentoring-${bookWeekNum}`}
+              onClick={() => void confirmHubspotSlot(bookWeekNum, 'mentoring')}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/45 bg-violet-500/10 px-3 py-2 text-[11px] font-bold text-violet-700 dark:text-violet-300 hover:bg-violet-500/20 cursor-pointer"
+            >
+              Booked via HubSpot? Mark Confirmed ✓
+            </button>
+          </div>
         </div>
       </section>
 

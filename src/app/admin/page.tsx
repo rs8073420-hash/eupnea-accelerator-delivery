@@ -45,6 +45,7 @@ import { formatShortDate } from '@/lib/progress'
 import { AdminMembersRecords } from '@/components/admin-members-records'
 import { AdminProgramControls } from '@/components/admin-program-controls'
 import { AdminMaterialUploader } from '@/components/admin-material-uploader'
+import { AdminBookingFollowupTracker } from '@/components/admin-booking-followup'
 import type { MaterialSessionType } from '@/lib/types'
 
 type AdminTab = 'members' | 'cohort' | 'review' | 'curriculum' | 'comms'
@@ -1896,7 +1897,17 @@ function AdminContent() {
 
       {/* TAB 4: Bookings, Feedback & Direct Messages */}
       {tab === 'comms' && (
-        <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="space-y-6">
+          <AdminBookingFollowupTracker
+            founders={founders}
+            allWeekRecords={allWeekRecordsMemo}
+            allBookings={allBookingsMemo}
+            allDirectMessages={allDirectMessages}
+            onSelectDmTarget={(pid) => setDmReplyTarget(pid)}
+            onRefresh={refresh}
+          />
+
+          <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="min-w-0 space-y-6 lg:col-span-6">
             {/* All Bookings + Detailed Filter Bar */}
             <div className="rounded-2xl border border-border bg-card p-6 space-y-3">
@@ -2170,6 +2181,7 @@ function AdminContent() {
             </form>
           </div>
         </section>
+        </div>
       )}
     </div>
   )
