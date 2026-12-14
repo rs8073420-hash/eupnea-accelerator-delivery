@@ -5,8 +5,10 @@ import { getCurrentParticipant } from '@/lib/auth'
 import { getOrCreateWeekRecord, readDb, updateDb, UPLOADS_DIR } from '@/lib/db'
 import { computeOverallProgramPercent, getTodayIso, buildHolidayAwareSchedule, getWeekScheduleDates } from '@/lib/progress'
 import { COHORT_OVERVIEW } from '@/lib/onboarding-spec'
+import { applyBookingReschedule } from '@/lib/booking-reschedule'
+import { buildEngagementAttendanceCsv } from '@/lib/ops-tracker'
 import { isValidIsoDate, parseJsonObject, safeCsvCell } from '@/lib/request-safety'
-import type { WeekScheduleOverride } from '@/lib/types'
+import type { SessionAttendanceStatus, WeekOpsTracking, WeekScheduleOverride } from '@/lib/types'
 
 export async function GET(request: Request) {
   const participant = await getCurrentParticipant()
@@ -15,7 +17,22 @@ export async function GET(request: Request) {
   }
 
   const url = new URL(request.url)
-  if (url.searchParams.get('export') === 'csv') {
+  const exportKind = url.searchParams.get('export')
+  if (exportKind === 'attendance_csv') {
+    const db = readDb()
+    const founders = db.participants.filter((u) => u.role === 'founder')
+    const csv = buildEngagementAttendanceCsv(founders, db.weekRecords, db.bookings)
+    return new NextResponse(csv, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition':
+          'attachment; filename="eupnea-accelerator-engagement-attendance.csv"',
+      },
+    })
+  }
+
+  if (exportKind === 'csv') {
     const db = readDb()
     const refDate = getTodayIso(db.settings.referenceDateOverride)
     const rows = [
@@ -447,10 +464,12 @@ export async function POST(request: Request) {
       if (typeof body.mAttended === 'boolean') {
         rec.mAttended = body.mAttended
         rec.mAttendedAt = body.mAttended ? rec.mAttendedAt ?? now : null
+        rec.mAttendanceStatus = body.mAttended ? 'Attended' : 'Pending'
       }
       if (typeof body.wAttended === 'boolean') {
         rec.wAttended = body.wAttended
         rec.wAttendedAt = body.wAttended ? rec.wAttendedAt ?? now : null
+        rec.wAttendanceStatus = body.wAttended ? 'Attended' : 'Pending'
       }
       if (typeof body.recommendationSummary === 'string' && body.recommendationSummary.trim()) {
         const strengths = String(body.strengths || '')
@@ -566,6 +585,153 @@ export async function POST(request: Request) {
         })
       }
     })
+    return NextResponse.json({ ok: true })
+  }
+
+  if (action === 'update_attendance_sheet') {
+    const targetId = typeof body.participantId === 'string' ? body.participantId.trim() : ''
+    const weekNumber = Number(body.weekNumber)
+    if (!targetId) {
+      return NextResponse.json({ error: 'participantId is required.' }, { status: 400 })
+    }
+
+    const validStatuses: SessionAttendanceStatus[] = [
+      'Pending',
+      'Attended',
+      'No-Show',
+      'Rescheduled by Mentor',
+      'Rescheduled by Participant',
+      'Rescheduled (Mutual)',
+    ]
+    const parseStatus = (val: unknown): SessionAttendanceStatus | null =>
+      typeof val === 'string' && validStatuses.includes(val as SessionAttendanceStatus)
+        ? (val as SessionAttendanceStatus)
+        : null
+
+    let updated = false
+    updateDb((db) => {
+      const target = db.participants.find((p) => p.id === targetId && p.role === 'founder')
+      if (!target) return
+      updated = true
+
+      if (typeof body.mentorOptedIn === 'boolean') {
+        target.mentorOptedIn = body.mentorOptedIn
+      }
+
+      if (!Number.isInteger(weekNumber) || weekNumber < 1 || weekNumber > 8) return
+      const rec = getOrCreateWeekRecord(db, targetId, weekNumber)
+
+      const nextMStatus = parseStatus(body.mAttendanceStatus)
+      if (nextMStatus) {
+        rec.mAttendanceStatus = nextMStatus
+        rec.mAttended = nextMStatus === 'Attended'
+        rec.mAttendedAt = nextMStatus === 'Attended' ? rec.mAttendedAt ?? now : null
+      }
+      if (typeof body.mAttendanceNote === 'string') {
+        rec.mAttendanceNote = body.mAttendanceNote.trim()
+      }
+
+      const nextWStatus = parseStatus(body.wAttendanceStatus)
+      if (nextWStatus) {
+        rec.wAttendanceStatus = nextWStatus
+        rec.wAttended = nextWStatus === 'Attended'
+        rec.wAttendedAt = nextWStatus === 'Attended' ? rec.wAttendedAt ?? now : null
+      }
+      if (typeof body.wAttendanceNote === 'string') {
+        rec.wAttendanceNote = body.wAttendanceNote.trim()
+      }
+
+      if (typeof body.iBooked === 'boolean') {
+        rec.iBookedAt = body.iBooked ? rec.iBookedAt ?? now : null
+      }
+      const nextIStatus = parseStatus(body.iAttendanceStatus)
+      if (nextIStatus) {
+        rec.iAttendanceStatus = nextIStatus
+        rec.iAttended = nextIStatus === 'Attended'
+        rec.iAttendedAt = nextIStatus === 'Attended' ? rec.iAttendedAt ?? now : null
+      } else if (typeof body.iAttended === 'boolean') {
+        rec.iAttended = body.iAttended
+        rec.iAttendedAt = body.iAttended ? rec.iAttendedAt ?? now : null
+        rec.iAttendanceStatus = body.iAttended ? 'Attended' : 'Pending'
+      }
+
+      if (typeof body.ddCompleted === 'boolean') {
+        rec.ddCompletedAt = body.ddCompleted ? rec.ddCompletedAt ?? now : null
+      }
+
+      if (body.opsSheet && typeof body.opsSheet === 'object' && !Array.isArray(body.opsSheet)) {
+        const patch = body.opsSheet as Partial<WeekOpsTracking>
+        rec.opsSheet = {
+          ...(rec.opsSheet ?? {}),
+          ...patch,
+        }
+      }
+    })
+
+    if (!updated) {
+      return NextResponse.json({ error: 'Participant not found.' }, { status: 404 })
+    }
+    return NextResponse.json({ ok: true })
+  }
+
+  if (action === 'admin_reschedule_booking') {
+    const targetId = typeof body.participantId === 'string' ? body.participantId.trim() : ''
+    const bookingId = typeof body.bookingId === 'string' ? body.bookingId.trim() : ''
+    const weekNumber =
+      body.weekNumber !== undefined && body.weekNumber !== null && Number(body.weekNumber) >= 1
+        ? Number(body.weekNumber)
+        : null
+    const rawType = String(body.bookingType || 'mentoring')
+    const bookingType: 'mentoring' | 'workshop' | 'guest_speaker' | 'partner_clinic' =
+      rawType === 'workshop' || rawType === 'guest_speaker' || rawType === 'partner_clinic'
+        ? rawType
+        : 'mentoring'
+    const newDate = typeof body.newDate === 'string' ? body.newDate.trim() : ''
+    const newTimeLabel = typeof body.newTimeLabel === 'string' ? body.newTimeLabel.trim() : ''
+    const rescheduledBy: 'participant' | 'mentor_ops' | 'mutual' =
+      body.rescheduledBy === 'participant' || body.rescheduledBy === 'mentor_ops'
+        ? body.rescheduledBy
+        : 'mutual'
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
+    const markPriorAttemptStatus = Boolean(body.markPriorAttemptStatus)
+    const notifyParticipant = body.notifyParticipant !== false
+
+    if (!targetId || !isValidIsoDate(newDate) || !newTimeLabel) {
+      return NextResponse.json(
+        { error: 'Participant, valid YYYY-MM-DD newDate, and newTimeLabel are required.' },
+        { status: 400 }
+      )
+    }
+
+    let ok = false
+    updateDb((db) => {
+      const target = db.participants.find((p) => p.id === targetId && p.role === 'founder')
+      if (!target) return
+      ok = true
+      const explicitBooking = bookingId
+        ? db.bookings.find((b) => b.id === bookingId && b.participantId === targetId)
+        : undefined
+      applyBookingReschedule(db, {
+        participant: target,
+        booking: explicitBooking,
+        bookingType: explicitBooking?.bookingType ?? bookingType,
+        weekNumber: explicitBooking?.weekNumber ?? weekNumber,
+        newDate,
+        newTimeLabel,
+        rescheduledBy,
+        reason: reason || 'Mutually agreed alternative session schedule.',
+        now,
+        markPriorAttemptStatus,
+        notifyInMessages: notifyParticipant,
+        senderId: participant.id,
+        senderName: participant.name,
+        senderRole: 'admin',
+      })
+    })
+
+    if (!ok) {
+      return NextResponse.json({ error: 'Participant not found.' }, { status: 404 })
+    }
     return NextResponse.json({ ok: true })
   }
 

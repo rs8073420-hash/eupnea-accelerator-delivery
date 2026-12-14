@@ -7,6 +7,7 @@ import {
   CalendarPlus,
   Check,
   CheckCircle2,
+  ClipboardList,
   Copy,
   Download,
   FileUp,
@@ -46,9 +47,10 @@ import { AdminMembersRecords } from '@/components/admin-members-records'
 import { AdminProgramControls } from '@/components/admin-program-controls'
 import { AdminMaterialUploader } from '@/components/admin-material-uploader'
 import { AdminBookingFollowupTracker } from '@/components/admin-booking-followup'
+import { AdminEngagementAttendance } from '@/components/admin-engagement-attendance'
 import type { MaterialSessionType } from '@/lib/types'
 
-type AdminTab = 'members' | 'cohort' | 'review' | 'curriculum' | 'comms'
+type AdminTab = 'members' | 'cohort' | 'review' | 'attendance' | 'curriculum' | 'comms'
 type CohortQueueTab = 'all' | 'needs_action' | 'at_risk' | 'terms_pending' | 'complete'
 
 function AdminContent() {
@@ -88,7 +90,14 @@ function AdminContent() {
     if (typeof window === 'undefined') return
     const p = new URLSearchParams(window.location.search)
     const t = p.get('tab')
-    if (t === 'members' || t === 'cohort' || t === 'review' || t === 'curriculum' || t === 'comms') {
+    if (
+      t === 'members' ||
+      t === 'cohort' ||
+      t === 'review' ||
+      t === 'attendance' ||
+      t === 'curriculum' ||
+      t === 'comms'
+    ) {
       setTab(t)
     }
     const wk = Number(p.get('week') || '')
@@ -764,6 +773,13 @@ function AdminContent() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             <a
+              href="/api/admin?export=attendance_csv"
+              className="inline-flex items-center gap-2 rounded-xl border border-teal/40 bg-teal/10 px-4 py-2.5 text-xs font-bold text-teal hover:bg-teal/20"
+            >
+              <ClipboardList className="size-4" />
+              Export Attendance &amp; Engagement Sheet
+            </a>
+            <a
               href="/api/admin?export=csv"
               className="inline-flex items-center gap-2 rounded-xl bg-teal px-4 py-2.5 text-xs font-bold text-white hover:opacity-90"
             >
@@ -778,6 +794,7 @@ function AdminContent() {
           {[
             { id: 'members' as const, label: 'Members, Onboarding & Complete Records', icon: UserPlus },
             { id: 'cohort' as const, label: 'Cohort Filter Matrix', icon: Users },
+            { id: 'attendance' as const, label: 'Engagement & Attendance Sheet', icon: ClipboardList },
             { id: 'review' as const, label: 'Review, Attendance & Recommendations (R)', icon: Sparkles },
             { id: 'curriculum' as const, label: 'Upload Materials & Calendar', icon: FileUp },
             { id: 'comms' as const, label: 'Bookings, Feedback & Messages', icon: MessageSquare },
@@ -1893,6 +1910,16 @@ function AdminContent() {
             onRefresh={refresh}
           />
         </section>
+      )}
+
+      {/* TAB: Operations-Only Attendance, Engagement & Comms Sheet */}
+      {tab === 'attendance' && (
+        <AdminEngagementAttendance
+          founders={founders}
+          allWeekRecords={allWeekRecordsMemo}
+          allBookings={allBookingsMemo}
+          onRefresh={refresh}
+        />
       )}
 
       {/* TAB 4: Bookings, Feedback & Direct Messages */}

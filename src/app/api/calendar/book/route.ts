@@ -3,6 +3,7 @@ import { getCurrentParticipant } from '@/lib/auth'
 import { getOrCreateWeekRecord, readDb, updateDb } from '@/lib/db'
 import { addDaysIso, getWeekScheduleDates } from '@/lib/progress'
 import { EUPNEA_PARTNERS } from '@/lib/seed-data'
+import { applyBookingReschedule } from '@/lib/booking-reschedule'
 import { isValidIsoDate, parseJsonObject } from '@/lib/request-safety'
 
 export async function POST(request: Request) {
@@ -103,6 +104,48 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Pending booking not found.' }, { status: 404 })
     }
     return NextResponse.json({ ok: true })
+  }
+
+  if (action === 'reschedule' && bookingId) {
+    const newDate = typeof body.newDate === 'string' ? body.newDate.trim() : ''
+    const newTimeLabel = typeof body.newTimeLabel === 'string' ? body.newTimeLabel.trim() : ''
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
+    const rescheduledBy =
+      body.rescheduledBy === 'mutual' ? 'mutual' : 'participant'
+    if (!isValidIsoDate(newDate) || !newTimeLabel) {
+      return NextResponse.json(
+        { error: 'Please select a valid new agreed date (YYYY-MM-DD) and time slot.' },
+        { status: 400 }
+      )
+    }
+
+    let updatedId: string | null = null
+    updateDb((db) => {
+      const booking = db.bookings.find(
+        (b) => b.id === bookingId && b.participantId === participant.id && b.status !== 'Cancelled'
+      )
+      if (!booking) return
+      const res = applyBookingReschedule(db, {
+        participant,
+        booking,
+        bookingType: booking.bookingType,
+        weekNumber: booking.weekNumber,
+        newDate,
+        newTimeLabel,
+        rescheduledBy,
+        reason: reason || 'Mutually agreed alternative date/time.',
+        now,
+        notifyInMessages: true,
+        senderId: participant.id,
+        senderName: participant.name,
+        senderRole: 'founder',
+      })
+      updatedId = res.id
+    })
+    if (!updatedId) {
+      return NextResponse.json({ error: 'Booking not found to reschedule.' }, { status: 404 })
+    }
+    return NextResponse.json({ ok: true, bookingId: updatedId })
   }
 
   if (action === 'cancel' && bookingId) {

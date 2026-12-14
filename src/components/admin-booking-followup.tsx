@@ -3,18 +3,32 @@
 import React, { useMemo, useState } from 'react'
 import {
   CalendarCheck2,
+  CalendarClock,
   CheckCircle2,
   Clock,
+  Download,
+  FileCheck2,
   MessageSquare,
   Send,
   Search,
   AlertCircle,
 } from 'lucide-react'
 import type { AdminFounderOverview } from './portal-context'
+import {
+  RescheduleSessionPanel,
+  type RescheduleSubmitPayload,
+} from './reschedule-session-panel'
+import {
+  ATTENDANCE_STATUS_OPTIONS,
+  isoToUkDate,
+  isRescheduledStatus,
+  resolveAttendanceStatus,
+} from '@/lib/ops-tracker'
 import type {
   DirectMessage,
   ParticipantBooking,
   ParticipantWeekRecord,
+  SessionAttendanceStatus,
 } from '@/lib/types'
 import { formatShortDate } from '@/lib/progress'
 
@@ -65,7 +79,6 @@ export function AdminBookingFollowupTracker({
   const [search, setSearch] = useState('')
   const [busyKey, setBusyKey] = useState('')
 
-  // Inline follow-up direct message state
   const [followupFounder, setFollowupFounder] = useState<{
     id: string
     name: string
@@ -74,6 +87,16 @@ export function AdminBookingFollowupTracker({
   const [followupDraft, setFollowupDraft] = useState('')
   const [sendingDm, setSendingDm] = useState(false)
   const [sentNotice, setSentNotice] = useState('')
+
+  const [rescheduleTarget, setRescheduleTarget] = useState<{
+    founderId: string
+    founderName: string
+    company: string
+    bookingType: 'workshop' | 'mentoring'
+    booking: ParticipantBooking | null
+    currentDate: string
+    currentTimeLabel: string
+  } | null>(null)
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -207,6 +230,61 @@ export function AdminBookingFollowupTracker({
     }
   }
 
+  const handleAttendanceStatusChange = async (
+    participantId: string,
+    bookingType: 'workshop' | 'mentoring',
+    status: SessionAttendanceStatus
+  ) => {
+    setBusyKey(`${participantId}-att-${bookingType}`)
+    try {
+      await fetch('/api/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update_attendance_sheet',
+          participantId,
+          weekNumber: selectedWeek,
+          ...(bookingType === 'workshop'
+            ? { wAttendanceStatus: status }
+            : { mAttendanceStatus: status }),
+        }),
+      })
+      await onRefresh()
+    } finally {
+      setBusyKey('')
+    }
+  }
+
+  const handleSaveReschedule = async (payload: RescheduleSubmitPayload) => {
+    if (!rescheduleTarget) return
+    setBusyKey(`rs-${rescheduleTarget.founderId}-${rescheduleTarget.bookingType}`)
+    try {
+      const res = await fetch('/api/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'admin_reschedule_booking',
+          participantId: rescheduleTarget.founderId,
+          bookingId: rescheduleTarget.booking?.id,
+          weekNumber: selectedWeek,
+          bookingType: rescheduleTarget.bookingType,
+          newDate: payload.newDate,
+          newTimeLabel: payload.newTimeLabel,
+          rescheduledBy: payload.rescheduledBy,
+          reason: payload.reason,
+          markPriorAttemptStatus: true,
+          notifyParticipant: payload.notifyParticipant,
+        }),
+      })
+      if (res.ok) {
+        setRescheduleTarget(null)
+        await onRefresh()
+      }
+    } finally {
+      setBusyKey('')
+    }
+  }
+
   const openFollowupComposer = (
     row: (typeof rows)[number]
   ) => {
@@ -273,6 +351,13 @@ export function AdminBookingFollowupTracker({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/api/admin?export=attendance_csv"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-teal/40 bg-teal/10 px-3 py-2 text-xs font-bold text-teal hover:bg-teal/20"
+          >
+            <Download className="size-3.5" />
+            Export Attendance Sheet
+          </a>
           <select
             value={selectedWeek}
             onChange={(e) => setSelectedWeek(Number(e.target.value))}
@@ -386,16 +471,29 @@ export function AdminBookingFollowupTracker({
             ) : (
               rows.map((row) => {
                 const f = row.founder
+                const submitted = Boolean(row.rec?.saSubmittedAt || (row.rec?.submissions?.length ?? 0) > 0)
+                const wsAttendance = resolveAttendanceStatus(row.rec?.wAttended, row.rec?.wAttendanceStatus)
+                const mtAttendance = resolveAttendanceStatus(row.rec?.mAttended, row.rec?.mAttendanceStatus)
                 return (
                   <tr key={f.id} className="hover:bg-muted/40 align-top">
-                    <td className="p-3">
+                    <td className="p-3 space-y-1">
                       <p className="font-bold text-foreground">{f.name}</p>
                       <p className="text-[11px] text-muted-foreground">
                         {f.company} · {f.email}
                       </p>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                          submitted
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-muted text-muted-foreground'
+                        }`}
+                      >
+                        <FileCheck2 className="size-3" />
+                        Materials: {submitted ? `Submitted (${isoToUkDate(row.rec?.saSubmittedAt || row.rec?.submissions?.[0]?.submittedAt)})` : 'Not submitted'}
+                      </span>
                     </td>
 
-                    <td className="p-3 space-y-1">
+                    <td className="p-3 space-y-1.5">
                       {row.wsBooked ? (
                         <div className="space-y-0.5">
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
@@ -407,6 +505,11 @@ export function AdminBookingFollowupTracker({
                               ? `${formatShortDate(row.wsBooking.date)} · ${row.wsBooking.timeLabel}`
                               : fmtShortTime(row.rec?.bwBookedAt)}
                           </p>
+                          {row.wsBooking?.rescheduledAt && row.wsBooking.previousDate && (
+                            <p className="text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                              Rescheduled: {formatShortDate(row.wsBooking.previousDate)} → {formatShortDate(row.wsBooking.date)}
+                            </p>
+                          )}
                         </div>
                       ) : row.wsClickedAt ? (
                         <div className="space-y-0.5">
@@ -426,6 +529,33 @@ export function AdminBookingFollowupTracker({
                       )}
 
                       <div>
+                        <select
+                          aria-label={`Week ${selectedWeek} workshop attendance for ${f.name}`}
+                          value={wsAttendance}
+                          onChange={(e) =>
+                            void handleAttendanceStatusChange(
+                              f.id,
+                              'workshop',
+                              e.target.value as SessionAttendanceStatus
+                            )
+                          }
+                          className={`rounded-lg border px-2 py-0.5 text-[10.5px] font-bold ${
+                            wsAttendance === 'Attended'
+                              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : isRescheduledStatus(wsAttendance)
+                                ? 'border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                                : 'border-border bg-background text-muted-foreground'
+                          }`}
+                        >
+                          {ATTENDANCE_STATUS_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              Attendance: {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           disabled={busyKey === `${f.id}-workshop`}
@@ -434,10 +564,28 @@ export function AdminBookingFollowupTracker({
                         >
                           {row.wsBooked ? 'Clear Booking' : 'Mark Confirmed Manually'}
                         </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRescheduleTarget({
+                              founderId: f.id,
+                              founderName: f.name,
+                              company: f.company,
+                              bookingType: 'workshop',
+                              booking: row.wsBooking ?? null,
+                              currentDate: row.wsBooking?.date || f.startDate,
+                              currentTimeLabel: row.wsBooking?.timeLabel || '13:00–14:30 GMT',
+                            })
+                          }
+                          className="inline-flex items-center gap-1 text-[10.5px] font-bold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
+                        >
+                          <CalendarClock className="size-3" />
+                          Reschedule
+                        </button>
                       </div>
                     </td>
 
-                    <td className="p-3 space-y-1">
+                    <td className="p-3 space-y-1.5">
                       {row.mtBooked ? (
                         <div className="space-y-0.5">
                           <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2.5 py-0.5 text-[11px] font-bold text-violet-700 dark:text-violet-300">
@@ -449,6 +597,11 @@ export function AdminBookingFollowupTracker({
                               ? `${formatShortDate(row.mtBooking.date)} · ${row.mtBooking.timeLabel}`
                               : fmtShortTime(row.rec?.bmBookedAt)}
                           </p>
+                          {row.mtBooking?.rescheduledAt && row.mtBooking.previousDate && (
+                            <p className="text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                              Rescheduled: {formatShortDate(row.mtBooking.previousDate)} → {formatShortDate(row.mtBooking.date)}
+                            </p>
+                          )}
                         </div>
                       ) : row.mtClickedAt ? (
                         <div className="space-y-0.5">
@@ -467,6 +620,33 @@ export function AdminBookingFollowupTracker({
                       )}
 
                       <div>
+                        <select
+                          aria-label={`Week ${selectedWeek} mentoring attendance for ${f.name}`}
+                          value={mtAttendance}
+                          onChange={(e) =>
+                            void handleAttendanceStatusChange(
+                              f.id,
+                              'mentoring',
+                              e.target.value as SessionAttendanceStatus
+                            )
+                          }
+                          className={`rounded-lg border px-2 py-0.5 text-[10.5px] font-bold ${
+                            mtAttendance === 'Attended'
+                              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : isRescheduledStatus(mtAttendance)
+                                ? 'border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                                : 'border-border bg-background text-muted-foreground'
+                          }`}
+                        >
+                          {ATTENDANCE_STATUS_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              Attendance: {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           disabled={busyKey === `${f.id}-mentoring`}
@@ -474,6 +654,24 @@ export function AdminBookingFollowupTracker({
                           className="text-[10.5px] font-semibold text-primary hover:underline cursor-pointer"
                         >
                           {row.mtBooked ? 'Clear Booking' : 'Mark Confirmed Manually'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRescheduleTarget({
+                              founderId: f.id,
+                              founderName: f.name,
+                              company: f.company,
+                              bookingType: 'mentoring',
+                              booking: row.mtBooking ?? null,
+                              currentDate: row.mtBooking?.date || f.startDate,
+                              currentTimeLabel: row.mtBooking?.timeLabel || '10:30–11:15 GMT',
+                            })
+                          }
+                          className="inline-flex items-center gap-1 text-[10.5px] font-bold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
+                        >
+                          <CalendarClock className="size-3" />
+                          Reschedule
                         </button>
                       </div>
                     </td>
@@ -499,6 +697,23 @@ export function AdminBookingFollowupTracker({
           </tbody>
         </table>
       </div>
+
+      {/* Inline Reschedule Panel Directly Inside Tracker */}
+      {rescheduleTarget && (
+        <RescheduleSessionPanel
+          title={`Reschedule Week ${selectedWeek} ${
+            rescheduleTarget.bookingType === 'workshop' ? 'Workshop' : '1-to-1 Mentoring'
+          }`}
+          subtitle={`${rescheduleTarget.founderName} (${rescheduleTarget.company})`}
+          currentDate={rescheduleTarget.currentDate}
+          currentTimeLabel={rescheduleTarget.currentTimeLabel}
+          history={rescheduleTarget.booking?.rescheduleHistory}
+          isAdmin
+          busy={busyKey.startsWith('rs-')}
+          onCancel={() => setRescheduleTarget(null)}
+          onSubmit={handleSaveReschedule}
+        />
+      )}
 
       {/* Inline Follow-Up Composer Directly Inside Tracker */}
       {followupFounder && (

@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   CalendarCheck2,
+  CalendarClock,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -16,6 +17,10 @@ import {
 } from 'lucide-react'
 import { PortalShell } from '@/components/portal-shell'
 import { ResolvedCalendarEvent, usePortal } from '@/components/portal-context'
+import {
+  RescheduleSessionPanel,
+  type RescheduleSubmitPayload,
+} from '@/components/reschedule-session-panel'
 import {
   ActiveFiltersSummary,
   FilterField,
@@ -34,7 +39,7 @@ import {
   HUBSPOT_BOOKING_LINKS,
   resolveWorkshopBookingLink,
 } from '@/lib/progress'
-import type { CalendarCategory } from '@/lib/types'
+import type { CalendarCategory, ParticipantBooking } from '@/lib/types'
 
 const CATEGORY_LABELS: Record<CalendarCategory | 'all' | 'my_bookings' | 'bookable_now', string> = {
   all: 'All Schedule',
@@ -75,6 +80,7 @@ function CalendarContent() {
   const [selectedSlotId, setSelectedSlotId] = useState<string>('')
   const [bookingMsg, setBookingMsg] = useState<string>('')
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [rescheduleBooking, setRescheduleBooking] = useState<ParticipantBooking | null>(null)
 
   useEffect(() => {
     if (typeof window === 'undefined' || !data?.weeks?.length) return
@@ -368,6 +374,35 @@ function CalendarContent() {
         body: JSON.stringify({ action: 'cancel', bookingId }),
       })
       await refresh()
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const handleSubmitParticipantReschedule = async (payload: RescheduleSubmitPayload) => {
+    if (!rescheduleBooking) return
+    setBusyId(rescheduleBooking.id)
+    setBookingMsg('')
+    try {
+      const res = await fetch('/api/calendar/book', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'reschedule',
+          bookingId: rescheduleBooking.id,
+          newDate: payload.newDate,
+          newTimeLabel: payload.newTimeLabel,
+          rescheduledBy: payload.rescheduledBy,
+          reason: payload.reason,
+        }),
+      })
+      if (res.ok) {
+        setBookingMsg(
+          `Rescheduled "${rescheduleBooking.title}" to ${formatShortDate(payload.newDate)} (${payload.newTimeLabel}). Your Program Team has been notified.`
+        )
+        setRescheduleBooking(null)
+        await refresh()
+      }
     } finally {
       setBusyId(null)
     }
@@ -830,19 +865,38 @@ function CalendarContent() {
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-xs"
               >
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full bg-teal/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-teal">
                       {b.bookingType.replace('_', ' ')}
                     </span>
+                    {b.rescheduledAt && (
+                      <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                        Rescheduled
+                      </span>
+                    )}
                     <span className="font-mono text-[11px] text-muted-foreground">
                       {formatShortDate(b.date)} · {b.timeLabel}
                     </span>
                   </div>
                   <p className="text-sm font-bold text-foreground">{b.title}</p>
                   <p className="text-muted-foreground">Host: {b.hostName}</p>
+                  {b.rescheduledAt && b.previousDate && (
+                    <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                      Moved from {formatShortDate(b.previousDate)} ({b.previousTimeLabel})
+                      {b.rescheduleReason ? ` · ${b.rescheduleReason}` : ''}
+                    </p>
+                  )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRescheduleBooking(b)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-500/45 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-500/20 dark:text-amber-300 cursor-pointer"
+                  >
+                    <CalendarClock className="size-3" />
+                    Reschedule
+                  </button>
                   <button
                     type="button"
                     onClick={() =>
@@ -854,7 +908,7 @@ function CalendarContent() {
                         description: b.topicNotes,
                       })
                     }
-                    className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-semibold hover:bg-muted"
+                    className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-semibold hover:bg-muted cursor-pointer"
                   >
                     <Download className="size-3" />
                     .ics
@@ -863,7 +917,7 @@ function CalendarContent() {
                     type="button"
                     disabled={busyId === b.id}
                     onClick={() => void handleCancel(b.id)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40"
+                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40 cursor-pointer"
                   >
                     <XCircle className="size-3" />
                     Cancel
@@ -872,6 +926,19 @@ function CalendarContent() {
               </div>
             ))}
           </div>
+
+          {rescheduleBooking && (
+            <RescheduleSessionPanel
+              title={`Reschedule: ${rescheduleBooking.title}`}
+              subtitle="Use this if both parties could not fit the originally scheduled date and have agreed another time."
+              currentDate={rescheduleBooking.date}
+              currentTimeLabel={rescheduleBooking.timeLabel}
+              history={rescheduleBooking.rescheduleHistory}
+              busy={busyId === rescheduleBooking.id}
+              onCancel={() => setRescheduleBooking(null)}
+              onSubmit={handleSubmitParticipantReschedule}
+            />
+          )}
         </section>
       )}
 

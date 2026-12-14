@@ -46,6 +46,7 @@ export interface Participant {
   customWeekSchedules?: Record<number, WeekScheduleOverride>
   bio: string
   leadAdvisor: string
+  mentorOptedIn?: boolean
   termsAcceptedAt: string | null
   termsDownloadedAt: string | null
   orientationCompletedAt: string | null
@@ -141,6 +142,40 @@ export interface WeeklyFeedback {
   improvements: string
 }
 
+export type SessionAttendanceStatus =
+  | 'Pending'
+  | 'Attended'
+  | 'No-Show'
+  | 'Rescheduled by Mentor'
+  | 'Rescheduled by Participant'
+  | 'Rescheduled (Mutual)'
+
+export interface WeekOpsTracking {
+  assignmentMaterialSent?: boolean | null
+  assignmentMaterialSentAt?: string | null
+  additionalMaterialSent?: boolean | null
+  additionalMaterialSentAt?: string | null
+  additionalMaterialCompleted?: boolean | null
+  additionalMaterialCompletedAt?: string | null
+  mentoringFeedbackSent?: boolean
+  mentoringFeedbackSentAt?: string | null
+  workshopFeedbackSent?: boolean
+  workshopFeedbackSentAt?: string | null
+  commsAssignmentInitialSentAt?: string | null
+  commsAssignmentReminder1SentAt?: string | null
+  commsAssignmentReminder2SentAt?: string | null
+  commsMentoringInitialSentAt?: string | null
+  commsMentoringReminder1SentAt?: string | null
+  commsMentoringReminder2SentAt?: string | null
+  commsWorkshopInitialSentAt?: string | null
+  commsWorkshopReminder1SentAt?: string | null
+  commsWorkshopReminder2SentAt?: string | null
+  commsGuestSpeakerEmailSentAt?: string | null
+  guestSpeakerName?: string | null
+  guestSpeakerConfirmedDate?: string | null
+  notes?: string
+}
+
 export interface ParticipantWeekRecord {
   participantId: string
   weekNumber: number
@@ -150,13 +185,22 @@ export interface ParticipantWeekRecord {
   bmSlotId: string | null
   mAttended: boolean
   mAttendedAt: string | null
+  mAttendanceStatus?: SessionAttendanceStatus
+  mAttendanceNote?: string
   saSubmittedAt: string | null
   bwBookedAt: string | null
   wAttended: boolean
   wAttendedAt: string | null
+  wAttendanceStatus?: SessionAttendanceStatus
+  wAttendanceNote?: string
+  iBookedAt?: string | null
+  iAttended?: boolean
+  iAttendedAt?: string | null
+  iAttendanceStatus?: SessionAttendanceStatus
   rPublishedAt: string | null
   hsWorkshopClickedAt?: string | null
   hsMentoringClickedAt?: string | null
+  opsSheet?: WeekOpsTracking
   recommendation: ConsultingRecommendation | null
   questionnaireResponse: QuestionnaireResponse | null
   submissions: AssignmentSubmission[]
@@ -188,6 +232,16 @@ export interface CalendarEvent {
   sessionFormat?: 'qa' | 'one_on_one'
 }
 
+export interface BookingRescheduleEntry {
+  fromDate: string
+  fromTimeLabel: string
+  toDate: string
+  toTimeLabel: string
+  rescheduledBy: 'participant' | 'mentor_ops' | 'mutual'
+  reason: string
+  at: string
+}
+
 export interface ParticipantBooking {
   id: string
   participantId: string
@@ -199,7 +253,13 @@ export interface ParticipantBooking {
   timeLabel: string
   hostName: string
   topicNotes: string
-  status: 'PendingConfirmation' | 'Confirmed' | 'Attended' | 'Cancelled'
+  status: 'PendingConfirmation' | 'Confirmed' | 'Attended' | 'Rescheduled' | 'Cancelled'
+  rescheduledAt?: string | null
+  rescheduledBy?: 'participant' | 'mentor_ops' | 'mutual'
+  rescheduleReason?: string
+  previousDate?: string | null
+  previousTimeLabel?: string | null
+  rescheduleHistory?: BookingRescheduleEntry[]
   createdAt: string
 }
 
