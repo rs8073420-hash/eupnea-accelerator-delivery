@@ -135,6 +135,7 @@ function AdminContent() {
 
   // Sree Separate Booking Links & Guest Speaker release state
   const [wsLink, setWsLink] = useState('')
+  const [wsLink2027, setWsLink2027] = useState('')
   const [mtLink, setMtLink] = useState('')
   const [linksSavedMsg, setLinksSavedMsg] = useState('')
   const [spkName, setSpkName] = useState('')
@@ -169,6 +170,7 @@ function AdminContent() {
   useEffect(() => {
     if (!data?.settings) return
     setWsLink(data.settings.workshopBookingLink || '')
+    setWsLink2027(data.settings.workshopBookingLink2027 || '')
     setMtLink(data.settings.mentoringBookingLink || '')
   }, [data?.settings])
   const weeksCatalog = useMemo(
@@ -601,6 +603,7 @@ function AdminContent() {
       body: JSON.stringify({
         action: 'update_booking_links',
         workshopBookingLink: wsLink,
+        workshopBookingLink2027: wsLink2027,
         mentoringBookingLink: mtLink,
       }),
     })
@@ -1678,7 +1681,7 @@ function AdminContent() {
                 </h2>
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold">
-                    Workshop Booking Link (Specific Fridays Only)
+                    Workshop Booking Link (2026 Cohort Dates)
                   </label>
                   <input
                     type="url"
@@ -1690,7 +1693,19 @@ function AdminContent() {
                 </div>
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold">
-                    Mentoring Booking Link (Wednesdays &amp; Thursdays Only)
+                    Workshop Booking Link (2027 Cohort Dates)
+                  </label>
+                  <input
+                    type="url"
+                    required
+                    value={wsLink2027}
+                    onChange={(e) => setWsLink2027(e.target.value)}
+                    className="w-full rounded-xl border border-border bg-background px-3 py-2 font-mono text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold">
+                    Mentoring Booking Link (Tue–Thu Sessions)
                   </label>
                   <input
                     type="url"

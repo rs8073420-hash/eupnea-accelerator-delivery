@@ -27,7 +27,13 @@ import {
   type QueueTabItem,
 } from '@/components/filter-panel'
 import { matchesSearch } from '@/lib/filters'
-import { addDaysIso, formatFullDate, formatShortDate } from '@/lib/progress'
+import {
+  addDaysIso,
+  formatFullDate,
+  formatShortDate,
+  HUBSPOT_BOOKING_LINKS,
+  resolveWorkshopBookingLink,
+} from '@/lib/progress'
 import type { CalendarCategory } from '@/lib/types'
 
 const CATEGORY_LABELS: Record<CalendarCategory | 'all' | 'my_bookings' | 'bookable_now', string> = {
@@ -544,15 +550,33 @@ function CalendarContent() {
                 Book Friday Workshop Session
               </h2>
             </div>
-            <a
-              href={data.settings.workshopBookingLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/12 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:border-emerald-400"
-            >
-              Workshop Booking Link
-              <ExternalLink className="size-3" />
-            </a>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={resolveWorkshopBookingLink(data.settings, allowedWorkshopIso)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/12 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:border-emerald-400"
+              >
+                {allowedWorkshopIso.startsWith('2027') ? '2027' : '2026'} Workshop HubSpot Link
+                <ExternalLink className="size-3" />
+              </a>
+              <a
+                href={data.settings.workshopBookingLink || HUBSPOT_BOOKING_LINKS.workshop2026}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2 py-1 text-[10.5px] font-mono font-semibold text-muted-foreground hover:text-foreground"
+              >
+                2026 <ExternalLink className="size-2.5" />
+              </a>
+              <a
+                href={data.settings.workshopBookingLink2027 || HUBSPOT_BOOKING_LINKS.workshop2027}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2 py-1 text-[10.5px] font-mono font-semibold text-muted-foreground hover:text-foreground"
+              >
+                2027 <ExternalLink className="size-2.5" />
+              </a>
+            </div>
           </div>
 
           <p className="text-xs text-muted-foreground">
@@ -626,12 +650,12 @@ function CalendarContent() {
               </h2>
             </div>
             <a
-              href={data.settings.mentoringBookingLink}
+              href={data.settings.mentoringBookingLink || HUBSPOT_BOOKING_LINKS.mentoring}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/40 bg-violet-500/12 px-3 py-1.5 text-xs font-bold text-violet-700 dark:text-violet-300 hover:border-violet-400"
             >
-              Mentoring Booking Link
+              HubSpot Mentoring Link
               <ExternalLink className="size-3" />
             </a>
           </div>

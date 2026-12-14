@@ -10,6 +10,32 @@ import type {
 export const DEFAULT_COHORT_START_ISO = '2026-12-14'
 export const DEFAULT_ROLLOUT_LOCK_ISO = '2026-12-14'
 
+export const HUBSPOT_BOOKING_LINKS = {
+  mentoring: 'https://meetings-eu1.hubspot.com/shruti-sharma/mentoring-scheduler-accelerator',
+  workshop2026:
+    'https://meetings-eu1.hubspot.com/shruti-sharma/accelerator-workshop-scheduler?uuid=246d93ca-4bd2-4875-a67d-c0c3b8d1f361',
+  workshop2027: 'https://meetings-eu1.hubspot.com/shruti-sharma/accelerator-workshop-scheduler-2027',
+} as const
+
+export function resolveWorkshopBookingLink(
+  settings: { workshopBookingLink?: string; workshopBookingLink2027?: string } | undefined,
+  workshopIsoDate?: string | null
+): string {
+  const link2026 =
+    settings?.workshopBookingLink && !settings.workshopBookingLink.includes('calendly.com')
+      ? settings.workshopBookingLink
+      : HUBSPOT_BOOKING_LINKS.workshop2026
+  const link2027 =
+    settings?.workshopBookingLink2027 && !settings.workshopBookingLink2027.includes('calendly.com')
+      ? settings.workshopBookingLink2027
+      : HUBSPOT_BOOKING_LINKS.workshop2027
+
+  if (workshopIsoDate && Number(workshopIsoDate.slice(0, 4)) >= 2027) {
+    return link2027
+  }
+  return link2026
+}
+
 /**
  * Returns whole calendar day difference (toIso - fromIso).
  */

@@ -294,8 +294,10 @@ export interface SystemSettings {
   cohortLaunchAlignedV2?: boolean // One-time alignment migration to Monday 2026-12-14 rollout & strict timeline lock
   onboardingDeckAlignedV1?: boolean // Sync contact email/title & Dec 2026 cohort metadata from Onboarding PPT
   workshopPptxAlignedV1?: boolean // Ensure workshop materials use PowerPoint (.pptx)
+  hubspotBookingLinksAlignedV1?: boolean // Migrate from legacy Calendly URLs to Shruti's HubSpot schedulers
   termsVersion: string
   workshopBookingLink: string
+  workshopBookingLink2027?: string
   mentoringBookingLink: string
   surveyConfig?: SurveyConfig
   updatedAt: string

@@ -512,15 +512,19 @@ export async function POST(request: Request) {
 
   if (action === 'update_booking_links') {
     const workshopBookingLink = String(body.workshopBookingLink || '').trim()
+    const workshopBookingLink2027 = String(body.workshopBookingLink2027 || '').trim()
     const mentoringBookingLink = String(body.mentoringBookingLink || '').trim()
     if (!workshopBookingLink || !mentoringBookingLink) {
       return NextResponse.json(
-        { error: 'Both workshop and mentoring booking links are required.' },
+        { error: 'Workshop and mentoring booking links are required.' },
         { status: 400 }
       )
     }
     updateDb((db) => {
       db.settings.workshopBookingLink = workshopBookingLink
+      if (workshopBookingLink2027) {
+        db.settings.workshopBookingLink2027 = workshopBookingLink2027
+      }
       db.settings.mentoringBookingLink = mentoringBookingLink
       db.settings.updatedAt = now
     })

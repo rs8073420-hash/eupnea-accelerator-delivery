@@ -8,7 +8,7 @@ import type {
   ProgramPartner,
   ProgramWeek,
 } from './types'
-import { buildHolidayAwareSchedule } from './progress'
+import { buildHolidayAwareSchedule, HUBSPOT_BOOKING_LINKS } from './progress'
 
 export const PARTNER_SUPPORT_DESCRIPTION =
   'Our accelerator has partnered with a broad range of businesses that can help a startup participating in our program to implement their GTM plan, for example to create their workplace, build their team, do banking for business, deploy a sales platform, provide customer service, design marketing activities, form partnerships, etc.'
@@ -553,9 +553,12 @@ export function createInitialDatabase(): AcceleratorDatabase {
       rolloutMode: 'lock_schedule',
       cohortLaunchAlignedV2: true,
       onboardingDeckAlignedV1: true,
+      workshopPptxAlignedV1: true,
+      hubspotBookingLinksAlignedV1: true,
       termsVersion: 'December 2026 Edition (v2.2)',
-      workshopBookingLink: 'https://calendly.com/eupnea-accelerator/friday-workshops',
-      mentoringBookingLink: 'https://calendly.com/eupnea-accelerator/mentoring-tue-thu',
+      workshopBookingLink: HUBSPOT_BOOKING_LINKS.workshop2026,
+      workshopBookingLink2027: HUBSPOT_BOOKING_LINKS.workshop2027,
+      mentoringBookingLink: HUBSPOT_BOOKING_LINKS.mentoring,
       surveyConfig: {
         title: 'Final Program Survey',
         intro: 'Prepared by Sreelakshmi Ajith K (Sree), Accelerator Program Manager. Complete in Week 8 to unlock your Final Certificate.',

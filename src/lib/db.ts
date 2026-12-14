@@ -6,6 +6,7 @@ import {
   buildHolidayAwareSchedule,
   DEFAULT_COHORT_START_ISO,
   DEFAULT_ROLLOUT_LOCK_ISO,
+  HUBSPOT_BOOKING_LINKS,
 } from './progress'
 import type { AcceleratorDatabase, Participant, ParticipantWeekRecord } from './types'
 
@@ -89,11 +90,33 @@ export function readDb(): AcceleratorDatabase {
         }
       }
     }
-    if (!parsed.settings.workshopBookingLink) {
-      parsed.settings.workshopBookingLink = 'https://calendly.com/sree-eupnea/friday-workshops'
+    if (
+      !parsed.settings.hubspotBookingLinksAlignedV1 ||
+      !parsed.settings.workshopBookingLink ||
+      parsed.settings.workshopBookingLink.includes('calendly.com')
+    ) {
+      parsed.settings.workshopBookingLink = HUBSPOT_BOOKING_LINKS.workshop2026
+      migrated = true
     }
-    if (!parsed.settings.mentoringBookingLink) {
-      parsed.settings.mentoringBookingLink = 'https://calendly.com/sree-eupnea/mentoring-wed-thu'
+    if (
+      !parsed.settings.hubspotBookingLinksAlignedV1 ||
+      !parsed.settings.workshopBookingLink2027 ||
+      parsed.settings.workshopBookingLink2027.includes('calendly.com')
+    ) {
+      parsed.settings.workshopBookingLink2027 = HUBSPOT_BOOKING_LINKS.workshop2027
+      migrated = true
+    }
+    if (
+      !parsed.settings.hubspotBookingLinksAlignedV1 ||
+      !parsed.settings.mentoringBookingLink ||
+      parsed.settings.mentoringBookingLink.includes('calendly.com')
+    ) {
+      parsed.settings.mentoringBookingLink = HUBSPOT_BOOKING_LINKS.mentoring
+      migrated = true
+    }
+    if (!parsed.settings.hubspotBookingLinksAlignedV1) {
+      parsed.settings.hubspotBookingLinksAlignedV1 = true
+      migrated = true
     }
     if (!Array.isArray(parsed.guestSpeakers)) parsed.guestSpeakers = []
     if (!parsed.settings.surveyConfig) {

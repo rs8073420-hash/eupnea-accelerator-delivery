@@ -25,7 +25,12 @@ import { usePortal } from '@/components/portal-context'
 import { CoreProgressBar } from '@/components/core-progress-bar'
 import { WeekUnlockCelebration } from '@/components/week-unlock-celebration'
 import { AdminMaterialUploader } from '@/components/admin-material-uploader'
-import { addDaysIso, formatFullDate, formatShortDate } from '@/lib/progress'
+import {
+  addDaysIso,
+  formatFullDate,
+  formatShortDate,
+  resolveWorkshopBookingLink,
+} from '@/lib/progress'
 
 type WeekStepTab = 'pack' | 'work' | 'sessions' | 'feedback'
 
@@ -1093,7 +1098,7 @@ function WeekDetailContent() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
                 >
-                  Calendly Link <ExternalLink className="size-3" />
+                  HubSpot Mentoring Link <ExternalLink className="size-3" />
                 </a>
                 {data.participant.role === 'admin' && (
                   <Link
@@ -1201,12 +1206,12 @@ function WeekDetailContent() {
 
                 <div className="flex items-center gap-3">
                   <a
-                    href={data.settings.workshopBookingLink}
+                    href={resolveWorkshopBookingLink(data.settings, workshopIso)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
                   >
-                    Booking Link <ExternalLink className="size-3" />
+                    {workshopIso.slice(0, 4)} Workshop Scheduler <ExternalLink className="size-3" />
                   </a>
                   {week.workshop.joinLink && (
                     <a
