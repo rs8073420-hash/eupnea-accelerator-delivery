@@ -42,6 +42,16 @@ interface AdminEngagementAttendanceProps {
 
 type SheetViewMode = 'founder_sheet' | 'cohort_week'
 
+const SHORT_METRIC_LABELS: Record<string, string> = {
+  commsTimely: 'Comms Sent Timely',
+  assignmentsTimely: 'Assignments Timely',
+  mentoringBookedTimely: 'Mentoring Booked',
+  workshopsBookedTimely: 'Workshops Booked',
+  assignmentsCompleted: 'Assignments Done',
+  mentoringAttended: 'Mentoring Attended',
+  workshopsAttended: 'Workshops Attended',
+}
+
 function statusBadgeStyle(status: SessionAttendanceStatus): string {
   if (status === 'Attended') {
     return 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
@@ -248,10 +258,11 @@ export function AdminEngagementAttendance({
               return (
                 <div
                   key={metric.key}
-                  className="rounded-xl border border-border bg-background/70 p-3 space-y-1.5"
+                  title={metric.label}
+                  className="rounded-xl border border-border bg-background/70 p-2.5 space-y-1.5"
                 >
-                  <p className="text-[10.5px] font-semibold text-muted-foreground leading-snug line-clamp-2 min-h-[28px]">
-                    {metric.label.replace(/^Number of\s+/i, '').replace(/\?$/, '')}
+                  <p className="text-[10.5px] font-semibold text-muted-foreground leading-tight min-h-[26px]">
+                    {SHORT_METRIC_LABELS[metric.key] || metric.label}
                   </p>
                   <div className="flex items-baseline justify-between gap-1">
                     <span className="font-mono text-lg font-bold text-foreground">
@@ -400,12 +411,12 @@ export function AdminEngagementAttendance({
             <table className="w-full text-left text-xs border-collapse">
               <thead className="bg-surface-stone/70 border-b border-border text-[11px] font-bold text-muted-foreground">
                 <tr>
-                  <th className="p-3">Week &amp; Deadline</th>
-                  <th className="p-3">Materials &amp; Submission</th>
-                  <th className="p-3">Mentoring (Opt-In)</th>
-                  <th className="p-3">Workshop (Fri / Wed)</th>
-                  <th className="p-3">Speaker &amp; Recs (R)</th>
-                  <th className="p-3 text-right">Comms &amp; Notes</th>
+                  <th className="p-2.5">Week &amp; Deadline</th>
+                  <th className="p-2.5">Materials &amp; Submission</th>
+                  <th className="p-2.5">Mentoring (Opt-In)</th>
+                  <th className="p-2.5">Workshop (Fri / Wed)</th>
+                  <th className="p-2.5">Speaker &amp; Recs (R)</th>
+                  <th className="p-2.5 text-right">Comms &amp; Notes</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border bg-background/40">
@@ -425,18 +436,18 @@ export function AdminEngagementAttendance({
                     <React.Fragment key={`${activeFounder.id}-ops-w${row.weekNumber}`}>
                       <tr className="hover:bg-muted/35 align-top">
                         {/* Week & Deadline */}
-                        <td className="p-3 whitespace-nowrap space-y-1">
+                        <td className="p-2.5 whitespace-nowrap space-y-1">
                           <span className="inline-block rounded-full bg-primary/10 px-2 py-0.5 font-mono text-[10.5px] font-bold text-primary">
                             Week {row.weekNumber}
                           </span>
                           <p className="text-[11px] font-semibold text-foreground">{row.displayRange}</p>
                           <p className="text-[10px] text-muted-foreground">
-                            Assign Due: {isoToUkDate(row.assignmentDeadlineDate)}
+                            Due: {isoToUkDate(row.assignmentDeadlineDate)}
                           </p>
                         </td>
 
                         {/* Materials & Assignment Submissions */}
-                        <td className="p-3 space-y-1.5 min-w-[190px]">
+                        <td className="p-2.5 space-y-1.5 min-w-[155px]">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <button
                               type="button"
@@ -530,7 +541,7 @@ export function AdminEngagementAttendance({
                         </td>
 
                         {/* Mentoring Booked, Attendance & Reschedule */}
-                        <td className="p-3 space-y-1.5 min-w-[200px]">
+                        <td className="p-2.5 space-y-1.5 min-w-[165px]">
                           <div className="text-[10.5px]">
                             <span className="font-semibold text-foreground">
                               {row.mentoringBooked
@@ -605,7 +616,7 @@ export function AdminEngagementAttendance({
                         </td>
 
                         {/* Workshop Booked, Attendance & Reschedule */}
-                        <td className="p-3 space-y-1.5 min-w-[200px]">
+                        <td className="p-2.5 space-y-1.5 min-w-[165px]">
                           <div className="text-[10.5px]">
                             <span className="font-semibold text-foreground">
                               {row.workshopBooked
@@ -678,7 +689,7 @@ export function AdminEngagementAttendance({
                         </td>
 
                         {/* Interactive Session & Consulting Recommendations */}
-                        <td className="p-3 space-y-1.5 min-w-[165px]">
+                        <td className="p-2.5 space-y-1.5 min-w-[145px]">
                           <div className="flex flex-wrap gap-1">
                             <button
                               type="button"
@@ -729,7 +740,7 @@ export function AdminEngagementAttendance({
                         </td>
 
                         {/* Comms Plan Drawer Toggle */}
-                        <td className="p-3 text-right whitespace-nowrap">
+                        <td className="p-2.5 text-right whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() =>
