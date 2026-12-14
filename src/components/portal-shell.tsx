@@ -7,6 +7,7 @@ import { useTheme } from 'next-themes'
 import {
   Award,
   BookOpen,
+  Building2,
   CalendarDays,
   CheckCircle2,
   ClipboardCheck,
@@ -58,6 +59,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     { href: '/orientation', label: 'Orientation & T&Cs', icon: Compass, locked: false },
     { href: '/calendar', label: 'Calendar & Bookings', icon: CalendarDays, locked: false },
     { href: '/community', label: 'Partners, Speakers & Team', icon: MessageSquareHeart, locked: false },
+    { href: '/uk-entity-setup', label: 'UK Entity Setup Services', icon: Building2, locked: true },
     { href: '/survey', label: 'Final Program Survey', icon: ClipboardCheck, locked: !canOpenWeek8 },
     { href: '/certificate', label: 'Completion & Certificate', icon: Award, locked: !canOpenWeek8 },
   ]

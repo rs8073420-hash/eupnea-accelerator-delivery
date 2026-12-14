@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     template: '%s | Eupnea Accelerator',
   },
   description:
-    'Participant delivery platform for the December 2026 Cohort (9-Week Extended Holiday Track · UK Market Expansion) — Orientation, Weekly Progress, Bookings, Calendar, Partners, and Advisory Support.',
+    'Participant delivery platform for the December 2026 Cohort (9-Week · UK Market Expansion) — Orientation, Weekly Progress, Bookings, Calendar, Partners, and Advisory Support.',
 }
 
 export default function RootLayout({

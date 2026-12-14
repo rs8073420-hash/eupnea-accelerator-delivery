@@ -26,12 +26,13 @@ import { formatFullDate } from '@/lib/progress'
 
 const TILE_GUIDE = [
   { label: 'Day', badge: 'bg-slate-500/20 text-foreground border border-slate-500/35', title: 'Day Elapsed Marker', rule: 'Marked automatically when Mon, Tue, Wed, Thu, Fri, and Following Tuesday end.' },
-  { label: 'Mon · Pack', badge: 'bg-sky-500 text-white', title: 'Download Material', rule: 'Current-week pack unlocks Monday (future weeks stay locked). Counts toward %.' },
-  { label: 'Wed · Work', badge: 'bg-indigo-500 text-white', title: 'Submit Weekly Work', rule: 'Upload weekly assignment or pitch deck by Wednesday (counts toward %).' },
-  { label: 'Thu · Seat', badge: 'bg-amber-500 text-white', title: 'Book Workshop', rule: 'Choose your Friday (or holiday Wednesday) workshop slot in advance (counts toward %).' },
-  { label: 'Fri · Live', badge: 'bg-emerald-600 text-white', title: 'Attend Workshop', rule: 'Live cohort session each program week (counts toward %).' },
-  { label: 'Tue+1 · Notes', badge: 'bg-rose-500 text-white', title: 'Advisory Notes', rule: 'Tailored guidance from the Founder of Eupnea & Delivery Team (counts toward %).' },
-  { label: 'Tue–Thu · Schedule', badge: 'border border-dashed border-violet-400 bg-violet-500/15 text-violet-700 dark:text-violet-300', title: 'Optional Mentoring (Schedule)', rule: 'Bookable Tuesday–Thursday in Weekly Schedule & Calendar. Excluded from progress bar.' },
+  { label: 'Mon · Pack', badge: 'bg-sky-500 text-white', title: 'Download Material', rule: 'Current-week pack unlocks Monday (future weeks stay locked). Counts toward Weekly Milestones %.' },
+  { label: 'Tue · Mentor Slot', badge: 'border border-dashed border-violet-400 bg-violet-500/15 text-violet-700 dark:text-violet-300', title: 'Book Session with Mentor', rule: 'Optional: reserve a Tue–Thu 1-to-1 mentoring slot. Shown on progress bar; excluded from Weekly Milestones %.' },
+  { label: 'Wed · Mentoring Session', badge: 'border border-dashed border-violet-400 bg-violet-500/15 text-violet-700 dark:text-violet-300', title: 'Mentoring Session', rule: 'Optional: attend your booked Tue–Thu 1-to-1 mentoring call. Shown on progress bar; excluded from Weekly Milestones %.' },
+  { label: 'Wed · Work', badge: 'bg-indigo-500 text-white', title: 'Submit Weekly Work', rule: 'Upload weekly assignment or pitch deck by Wednesday (counts toward Weekly Milestones %).' },
+  { label: 'Thu · Seat', badge: 'bg-amber-500 text-white', title: 'Book Workshop', rule: 'Choose your Friday (or holiday Wednesday) workshop slot in advance (counts toward Weekly Milestones %).' },
+  { label: 'Workshop', badge: 'bg-emerald-600 text-white', title: 'Workshop', rule: 'Live cohort session each program week (counts toward Weekly Milestones %).' },
+  { label: 'Tue+1 · Notes', badge: 'bg-rose-500 text-white', title: 'Advisory Notes', rule: 'Tailored guidance from the Founder of Eupnea & Delivery Team (counts toward Weekly Milestones %).' },
 ]
 
 function OrientationContent() {
@@ -112,7 +113,7 @@ function OrientationContent() {
             <div className="space-y-2.5">
               <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary">
                 <Compass className="size-4" />
-                {COHORT_OVERVIEW.cohortBadge} · {COHORT_OVERVIEW.focusLabel}
+                {COHORT_OVERVIEW.cohortBadge} · {COHORT_OVERVIEW.programTrackLabel}
               </span>
               <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">
                 Welcome to the Eupnea Accelerator Program
@@ -122,7 +123,7 @@ function OrientationContent() {
                 {participant.startDate > referenceDate
                   ? `Starts ${formatFullDate(participant.startDate)}`
                   : `Started ${formatFullDate(participant.startDate)}`}{' '}
-                ({participant.programWeeksCount ?? 9}-Week Extended Holiday Track · {COHORT_OVERVIEW.weeklyCommitment}).
+                ({participant.programWeeksCount ?? 9}-Week · {COHORT_OVERVIEW.weeklyCommitment}).
               </p>
 
               <form onSubmit={handleSaveStartMonday} className="flex flex-wrap items-center gap-2 pt-1">
@@ -257,7 +258,7 @@ function OrientationContent() {
               Terms and Conditions for Participation
             </h3>
             <div className="space-y-2 text-xs text-muted-foreground">
-              <p>Active Schedule ({participant.programWeeksCount ?? 9}-Week Holiday Track · Dec 14, 2026 – Feb 12, 2027):</p>
+              <p>Active Schedule ({participant.programWeeksCount ?? 9}-Week · Dec 14, 2026 – Feb 12, 2027):</p>
               <div className="space-y-1.5">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-300">
                   Phase 1 Roadmap (Weeks 1–4)

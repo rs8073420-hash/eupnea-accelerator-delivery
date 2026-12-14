@@ -8,7 +8,9 @@ import {
   Clock,
   Download,
   FileUp,
+  MessageSquare,
   Sparkles,
+  Users,
   Video,
 } from 'lucide-react'
 import { formatShortDate } from '@/lib/progress'
@@ -63,9 +65,18 @@ const TILE_PALETTE = {
     dot: 'bg-rose-500',
     badge: 'bg-rose-500/15 text-rose-800 dark:text-rose-300',
   },
+  opt_in: {
+    pending:
+      'border-dashed border-violet-400/75 bg-violet-500/10 text-violet-900 dark:border-violet-400/55 dark:bg-violet-500/15 dark:text-violet-200 hover:border-violet-500',
+    completed:
+      'border-violet-600 bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow-sm',
+    dot: 'bg-violet-500',
+    badge: 'bg-violet-500/15 text-violet-700 dark:text-violet-300',
+  },
 }
 
 function getCorePalette(tile: ProgressTile) {
+  if (tile.kind === 'opt_in') return TILE_PALETTE.opt_in
   if (tile.key.endsWith('DD')) return TILE_PALETTE.dd
   if (tile.key.endsWith('SA')) return TILE_PALETTE.sa
   if (tile.key.endsWith('BW')) return TILE_PALETTE.bw
@@ -74,6 +85,8 @@ function getCorePalette(tile: ProgressTile) {
 }
 
 function getCoreIcon(tile: ProgressTile) {
+  if (tile.key.endsWith('BM*')) return Users
+  if (tile.key.endsWith('M*')) return MessageSquare
   if (tile.key.endsWith('DD')) return Download
   if (tile.key.endsWith('SA')) return FileUp
   if (tile.key.endsWith('BW')) return CalendarCheck2
@@ -90,9 +103,9 @@ export function CoreProgressBar({
 }: CoreProgressBarProps) {
   const [selectedTile, setSelectedTile] = useState<ProgressTile | null>(null)
 
-  // Exclude optional mentoring tiles (BM*, M*) from the Progress Bar itself per Panagiotis's guidance;
-  // Mentoring sessions are shown directly in each week's Weekly Schedule.
-  const barTiles = summary.tiles.filter((t) => t.kind !== 'opt_in')
+  // Include optional mentoring tiles ('Book Session with Mentor' and 'Mentoring Session') visually
+  // in the progress bar while keeping them excluded from Weekly Milestones % calculation.
+  const barTiles = summary.tiles
 
   const getTileClasses = (tile: ProgressTile, isSelected: boolean) => {
     const ring = isSelected ? 'ring-2 ring-primary ring-offset-2 ring-offset-card' : ''
@@ -119,10 +132,12 @@ export function CoreProgressBar({
 
   const getShortTileTitle = (tile: ProgressTile) => {
     if (tile.kind === 'day') return 'Day'
+    if (tile.key.endsWith('BM*')) return compact ? 'Book Mentor' : 'Book Session with Mentor'
+    if (tile.key.endsWith('M*')) return 'Mentoring Session'
     if (tile.key.endsWith('DD')) return compact ? 'Pack' : 'Download Pack'
     if (tile.key.endsWith('SA')) return compact ? 'Work' : 'Submit Work'
     if (tile.key.endsWith('BW')) return compact ? 'Seat' : 'Book Workshop'
-    if (tile.key.endsWith('W')) return compact ? 'Live' : `${workshopDayName} Live`
+    if (tile.key.endsWith('W')) return 'Workshop'
     if (tile.key.endsWith('R')) return compact ? 'Advice' : 'Advisory Notes'
     return tile.label
   }
@@ -147,7 +162,10 @@ export function CoreProgressBar({
             {summary.percent}%
           </span>
           <span className="text-xs text-muted-foreground">
-            {summary.completedCoreCount}/{summary.totalCoreCount} completed
+            {summary.completedCoreCount}/{summary.totalCoreCount} completed ·{' '}
+            <span className="text-violet-700 dark:text-violet-300 font-medium">
+              Mentoring optional (excluded)
+            </span>
           </span>
         </div>
         <span className="hidden text-[11px] text-muted-foreground sm:inline">
@@ -163,11 +181,12 @@ export function CoreProgressBar({
         />
       </div>
 
-      {/* Core Progress Tiles + Day Markers (Responsive: horizontal swipe on mobile, full-width proportional track on desktop) */}
-      <div className="flex items-stretch gap-1.5 overflow-x-auto pb-1 pt-0.5 snap-x md:overflow-visible">
+      {/* Progress Tiles + Optional Mentoring + Day Markers */}
+      <div className="flex items-stretch gap-1 overflow-x-auto pb-1 pt-0.5 snap-x lg:overflow-visible">
         {barTiles.map((tile) => {
           const isSelected = selectedTile?.key === tile.key
           const isDay = tile.kind === 'day'
+          const isOpt = tile.kind === 'opt_in'
           const shortTitle = getShortTileTitle(tile)
           const CoreIcon = isDay ? null : getCoreIcon(tile)
           return (
@@ -180,42 +199,46 @@ export function CoreProgressBar({
                   onTileAction(tile.actionAnchor)
                 }
               }}
-              title={`${tile.dayGroup} (${formatShortDate(tile.dueDate)}) — ${tile.label}`}
+              title={`${tile.dayGroup} (${formatShortDate(tile.dueDate)}) — ${tile.label}${isOpt ? ' [Optional · Not counted in Weekly Milestones]' : ''}`}
               className={`group relative flex flex-col items-center justify-center rounded-xl border transition-all duration-200 hover:-translate-y-0.5 cursor-pointer snap-start ${
                 isDay
-                  ? 'shrink-0 min-w-[44px] px-2 py-1.5 md:flex-[0.65] md:min-w-0 md:px-1.5'
+                  ? 'shrink-0 min-w-[34px] px-1 py-1.5 lg:flex-[0.45] lg:min-w-0'
                   : compact
-                    ? 'shrink-0 min-w-[74px] px-2.5 py-1.5 md:flex-1 md:min-w-0 md:px-1.5'
-                    : 'shrink-0 min-w-[92px] px-2.5 py-2 md:flex-[1.3] md:min-w-0 md:px-2'
+                    ? 'shrink-0 min-w-[68px] px-1.5 py-1.5 lg:flex-1 lg:min-w-0'
+                    : tile.key.endsWith('BM*')
+                      ? 'shrink-0 min-w-[96px] px-1.5 py-1.5 lg:flex-[1.35] lg:min-w-0'
+                      : 'shrink-0 min-w-[78px] px-1.5 py-1.5 lg:flex-[1.05] lg:min-w-0'
               } ${getTileClasses(tile, isSelected)}`}
             >
-              <div className="flex items-center gap-1">
+              <div className="flex items-center justify-center gap-1">
                 {CoreIcon && !tile.completed && (
                   <CoreIcon className="size-3 shrink-0 opacity-85" />
                 )}
-                <span className="text-[11px] font-bold leading-tight whitespace-nowrap">
+                <span className="text-[10px] font-bold leading-tight text-center">
                   {shortTitle}
                 </span>
                 {tile.completed && (
-                  <Check className={`size-3 shrink-0 ${tile.kind === 'core' ? 'text-white' : ''}`} />
+                  <Check className={`size-3 shrink-0 ${tile.kind !== 'day' ? 'text-white' : ''}`} />
                 )}
                 {!tile.completed && tile.isToday && (
-                  <span className="size-1.5 rounded-full bg-amber-400 animate-pulse" />
+                  <span className="size-1.5 shrink-0 rounded-full bg-amber-400 animate-pulse" />
                 )}
               </div>
               {!compact && (
                 <span
-                  className={`mt-1 text-[9.5px] leading-none font-medium ${
-                    tile.completed && tile.kind === 'core'
+                  className={`mt-1 text-[9px] leading-none font-medium ${
+                    tile.completed && tile.kind !== 'day'
                       ? 'text-white/90'
                       : 'text-current/75'
                   }`}
                 >
-                  {tile.dayGroup === 'Following Tuesday'
-                    ? 'Tue+1'
-                    : tile.kind === 'core' && tile.dayGroup === 'Friday'
-                      ? workshopDayName.slice(0, 3)
-                      : tile.dayGroup.slice(0, 3)}
+                  {isOpt
+                    ? 'Optional'
+                    : tile.dayGroup === 'Following Tuesday'
+                      ? 'Tue+1'
+                      : tile.kind === 'core' && tile.dayGroup === 'Friday'
+                        ? workshopDayName.slice(0, 3)
+                        : tile.dayGroup.slice(0, 3)}
                 </span>
               )}
             </button>
@@ -232,6 +255,11 @@ export function CoreProgressBar({
               <span className="text-muted-foreground">
                 · {selectedTile.dayGroup} ({formatShortDate(selectedTile.dueDate)})
               </span>
+              {selectedTile.kind === 'opt_in' && (
+                <span className="inline-flex items-center rounded-full bg-violet-500/15 border border-violet-400/40 px-2 py-0.5 text-[10px] font-semibold text-violet-700 dark:text-violet-300">
+                  Optional · Not counted in Weekly Milestones
+                </span>
+              )}
               {selectedTile.completed ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                   <Check className="size-2.5" />

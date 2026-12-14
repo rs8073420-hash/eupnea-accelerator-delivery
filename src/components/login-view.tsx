@@ -90,14 +90,14 @@ export function LoginView() {
                 Your Journey to UK Market Entry Starts Here.
               </h1>
               <p className="text-sm text-slate-200/90">
-                Starts Monday, Dec 14, 2026 (9-Week Extended Holiday Track · Week 2 workshop on Wed, Dec 30 · 8–10 hrs/week).
+                Starts Monday, Dec 14, 2026
               </p>
             </div>
 
             <ul className="space-y-2 text-xs text-slate-200 pt-1">
               <li className="flex items-center gap-2">
                 <Lock className="size-3.5 shrink-0 text-amber-300" />
-                Private isolated workspace per enrolled venture
+                Private workspace per enrolled venture
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="size-3.5 shrink-0 text-emerald-300" />
@@ -108,10 +108,6 @@ export function LoginView() {
                 Tue–Thu Strategic Advisor 1:1 · Friday workshops
               </li>
             </ul>
-          </div>
-
-          <div className="relative z-10 mt-8 border-t border-white/15 pt-4 text-[11px] text-slate-300">
-            Program Manager: Sreelakshmi Ajith K (Sree) · sreelakshmi.ajithk@eupnea.co.uk
           </div>
         </div>
 
@@ -128,7 +124,7 @@ export function LoginView() {
                 Sign in to your workspace
               </h2>
               <p className="mt-1 text-xs text-slate-300">
-                Enter the email and personal access code issued to you by the Eupnea team.
+                Enter the email and personal access code issued to you by the program team.
               </p>
             </div>
 
@@ -191,11 +187,7 @@ export function LoginView() {
           </div>
 
           <p className="border-t border-white/10 pt-3 text-[11px] text-slate-400">
-            Need help? Contact Sreelakshmi Ajith K (Sree) at{' '}
-            <a href="mailto:sreelakshmi.ajithk@eupnea.co.uk" className="text-sky-300 hover:underline">
-              sreelakshmi.ajithk@eupnea.co.uk
-            </a>{' '}
-            or{' '}
+            Need help? Contact our team at{' '}
             <a href="mailto:clientservices@eupnea.co.uk" className="text-sky-300 hover:underline">
               clientservices@eupnea.co.uk
             </a>

@@ -178,8 +178,8 @@ function OverviewContent() {
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm text-muted-foreground max-w-xl">
                   {participant.startDate > referenceDate
-                    ? `Starts ${formatFullDate(participant.startDate)} · ${participant.programWeeksCount ?? 9}-Week Extended Holiday Track · ${COHORT_OVERVIEW.weeklyCommitment}.`
-                    : `Started ${formatFullDate(participant.startDate)} · ${participant.programWeeksCount ?? 9}-Week Extended Holiday Track · ${COHORT_OVERVIEW.weeklyCommitment}.`}
+                    ? `Starts ${formatFullDate(participant.startDate)} · ${participant.programWeeksCount ?? 9}-Week · ${COHORT_OVERVIEW.weeklyCommitment}.`
+                    : `Started ${formatFullDate(participant.startDate)} · ${participant.programWeeksCount ?? 9}-Week · ${COHORT_OVERVIEW.weeklyCommitment}.`}
                 </p>
                 {daysToLaunch > 0 && (
                   <span className="rounded-full border border-sky-500/40 bg-sky-500/12 px-3 py-0.5 font-mono text-[11px] font-bold text-sky-700 dark:text-sky-300">

@@ -19,7 +19,7 @@ export interface ProgramCadenceItem {
 export const COHORT_OVERVIEW = {
   cohortBadge: 'DECEMBER 2026 COHORT',
   cohortDisplayName: 'December 2026 Cohort · UK Market Expansion',
-  programTrackLabel: '9-Week Extended Holiday Track',
+  programTrackLabel: '9-Week',
   focusLabel: 'UK Market Expansion',
   kickoffDateLabel: 'Monday, Dec 14, 2026',
   endDateLabel: 'Friday, Feb 12, 2027',
@@ -110,7 +110,7 @@ export const POST_PROGRAM_SUPPORT: PostProgramSupportItem[] = [
   },
   {
     title: 'Investor Readiness',
-    badge: 'UK Capital Network',
+    badge: 'Program Network',
     detail: 'Ongoing network access and investor introductions to raise UK funding.',
   },
 ]
