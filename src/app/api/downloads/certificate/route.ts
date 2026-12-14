@@ -12,6 +12,8 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url)
   const targetId = url.searchParams.get('participantId')
+  const forceDownload = url.searchParams.get('download') === '1'
+  const inspectOnly = url.searchParams.get('inspect') === '1'
   const db = readDb()
   const refDate = getTodayIso(db.settings.referenceDateOverride)
 
@@ -29,6 +31,25 @@ export async function GET(request: Request) {
     )
   }
 
+  const safeName = target.name.replace(/[^a-zA-Z0-9]+/g, '-')
+
+  if (inspectOnly) {
+    return NextResponse.json({
+      title: `Completion Certificate — ${target.name}`,
+      description: `Official Program Completion Certificate for ${target.company}`,
+      sessionType: 'Completion Certificate',
+      fileType: 'PDF Certificate',
+      fileSize: 'PDF Document',
+      fileName: `Eupnea-Accelerator-Certificate-${safeName}.pdf`,
+      ext: '.pdf',
+      isPdf: true,
+      isPptx: false,
+      isPowerPoint: false,
+      isImage: false,
+      slides: [],
+    })
+  }
+
   const summary = computeOverallProgramPercent(target, db.weekRecords, refDate)
 
   const pdfBytes = await generateCertificatePdf(
@@ -36,13 +57,13 @@ export async function GET(request: Request) {
     summary.overallPercent,
     summary.completedWeeksCount
   )
-  const safeName = target.name.replace(/[^a-zA-Z0-9]+/g, '-')
+  const disposition = forceDownload ? 'attachment' : 'inline'
 
   return new NextResponse(Buffer.from(pdfBytes), {
     status: 200,
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="Eupnea-Accelerator-Certificate-${safeName}.pdf"`,
+      'Content-Disposition': `${disposition}; filename="Eupnea-Accelerator-Certificate-${safeName}.pdf"`,
       'Cache-Control': 'no-store',
     },
   })

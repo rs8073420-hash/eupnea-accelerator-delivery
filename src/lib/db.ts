@@ -108,6 +108,30 @@ export function readDb(): AcceleratorDatabase {
     }
     if (!Array.isArray(parsed.partnerSupportRequests)) parsed.partnerSupportRequests = []
     if (!Array.isArray(parsed.partnerInterests)) parsed.partnerInterests = []
+    if (!parsed.settings.workshopPptxAlignedV1) {
+      parsed.settings.workshopPptxAlignedV1 = true
+      for (const wk of parsed.weeks || []) {
+        if (!Array.isArray(wk.downloads)) wk.downloads = []
+        for (const item of wk.downloads) {
+          if (item.sessionType === 'Workshop Material' || item.id === `w${wk.weekNumber}-deck`) {
+            item.fileType = 'PowerPoint (.pptx)'
+          }
+        }
+        const workshopId = `w${wk.weekNumber}-workshop`
+        if (!wk.downloads.some((d) => d.id === workshopId)) {
+          wk.downloads.push({
+            id: workshopId,
+            title: `Week ${wk.weekNumber} Workshop Slides (PowerPoint)`,
+            description: `PowerPoint workshop deck for ${wk.workshop?.title || wk.title}.`,
+            fileType: 'PowerPoint (.pptx)',
+            sessionType: 'Workshop Material',
+            fileSize: '640 KB',
+            isCoreMaterial: false,
+          })
+        }
+      }
+      migrated = true
+    }
     if (migrated) {
       writeDb(parsed)
     }

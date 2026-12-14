@@ -149,7 +149,9 @@ function OrientationContent() {
 
             <div className="flex flex-wrap gap-3">
               <a
-                href="/api/downloads/orientation"
+                href="/viewer?kind=orientation"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-xs font-bold text-foreground hover:bg-muted"
               >
                 <Download className="size-4 text-primary" />

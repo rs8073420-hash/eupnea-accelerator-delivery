@@ -23,7 +23,9 @@ export function AdminMaterialUploader({
 }: AdminMaterialUploaderProps) {
   const [sessionType, setSessionType] = useState<MaterialSessionType>(defaultSessionType)
   const [replaceId, setReplaceId] = useState('')
-  const [fileType, setFileType] = useState<WeekDownloadItem['fileType']>('PDF Guide')
+  const [fileType, setFileType] = useState<WeekDownloadItem['fileType']>(
+    defaultSessionType === 'Workshop Material' ? 'PowerPoint (.pptx)' : 'PDF Guide'
+  )
   const [title, setTitle] = useState('')
   const [desc, setDesc] = useState('')
   const [isCore, setIsCore] = useState(false)
@@ -104,10 +106,16 @@ export function AdminMaterialUploader({
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <select
           value={sessionType}
-          onChange={(e) => setSessionType(e.target.value as MaterialSessionType)}
+          onChange={(e) => {
+            const nextSession = e.target.value as MaterialSessionType
+            setSessionType(nextSession)
+            if (nextSession === 'Workshop Material') {
+              setFileType('PowerPoint (.pptx)')
+            }
+          }}
           className="rounded-xl border border-indigo-400/60 bg-background px-3 py-2 text-xs font-bold text-foreground"
         >
-          <option value="Workshop Material">For: Workshop Material</option>
+          <option value="Workshop Material">For: Workshop Material (PowerPoint)</option>
           <option value="Mentoring Material">For: Mentoring Session Material</option>
           <option value="General Week Pack">For: General Week Pack</option>
         </select>
@@ -119,10 +127,11 @@ export function AdminMaterialUploader({
             setReplaceId(id)
             const existing = downloads.find((d) => d.id === id)
             if (existing) {
+              const nextSess = existing.sessionType || 'General Week Pack'
               setTitle(existing.title)
               setDesc(existing.description)
-              setFileType(existing.fileType)
-              setSessionType(existing.sessionType || 'General Week Pack')
+              setSessionType(nextSess)
+              setFileType(nextSess === 'Workshop Material' ? 'PowerPoint (.pptx)' : existing.fileType)
               setIsCore(existing.isCoreMaterial)
             }
           }}
@@ -137,10 +146,12 @@ export function AdminMaterialUploader({
         </select>
 
         <select
-          value={fileType}
+          value={sessionType === 'Workshop Material' ? 'PowerPoint (.pptx)' : fileType}
+          disabled={sessionType === 'Workshop Material'}
           onChange={(e) => setFileType(e.target.value as WeekDownloadItem['fileType'])}
-          className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground"
+          className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground disabled:opacity-80"
         >
+          <option value="PowerPoint (.pptx)">PowerPoint (.pptx)</option>
           <option value="PDF Guide">PDF Guide</option>
           <option value="Slides / Deck">Slides / Deck (PPTX/PDF)</option>
           <option value="Workbook">Workbook</option>
@@ -168,11 +179,23 @@ export function AdminMaterialUploader({
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <input
-          type="file"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className="block text-xs text-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-primary-foreground hover:file:opacity-90 cursor-pointer"
-        />
+        <div className="space-y-1">
+          <input
+            type="file"
+            accept={
+              sessionType === 'Workshop Material'
+                ? '.ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation'
+                : undefined
+            }
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            className="block text-xs text-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-primary-foreground hover:file:opacity-90 cursor-pointer"
+          />
+          {sessionType === 'Workshop Material' && (
+            <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+              Workshop materials are always uploaded in PowerPoint (.ppt / .pptx).
+            </p>
+          )}
+        </div>
         <label className="flex items-center gap-2 text-xs text-foreground">
           <input
             type="checkbox"

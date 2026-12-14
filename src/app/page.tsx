@@ -357,7 +357,9 @@ function OverviewContent() {
                 <ArrowRight className="size-3.5" />
               </Link>
               <a
-                href="/api/downloads/orientation"
+                href="/viewer?kind=orientation"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl border border-border bg-background/60 px-4 py-2 text-xs font-bold text-foreground transition-colors hover:bg-muted"
               >
                 <Download className="size-3.5 text-primary" />
@@ -540,12 +542,14 @@ function OverviewContent() {
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {week.isUnlocked && coreMaterial && (
                       <a
-                        href={`/api/downloads/material/${week.weekNumber}/${coreMaterial.id}`}
+                        href={`/viewer?kind=material&week=${week.weekNumber}&id=${encodeURIComponent(coreMaterial.id)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         onClick={() => setTimeout(() => void refresh(), 750)}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/45 bg-sky-500/12 px-3 py-1.5 text-[11px] font-bold text-sky-800 dark:text-sky-200 hover:bg-sky-500/20 transition-colors"
                       >
                         <Download className="size-3.5" />
-                        Download Material
+                        Open Material
                       </a>
                     )}
 

@@ -58,7 +58,7 @@ export interface WeekDownloadItem {
   id: string
   title: string
   description: string
-  fileType: 'PDF Guide' | 'Workbook' | 'Deck Template' | 'Checklist' | 'Slides / Deck'
+  fileType: 'PDF Guide' | 'Workbook' | 'Deck Template' | 'Checklist' | 'Slides / Deck' | 'PowerPoint (.pptx)'
   sessionType?: MaterialSessionType
   fileSize: string
   isCoreMaterial: boolean // Downloading any core material completes XDD
@@ -293,6 +293,7 @@ export interface SystemSettings {
   preRolloutUnlockedAt?: string | null // Legacy marker
   cohortLaunchAlignedV2?: boolean // One-time alignment migration to Monday 2026-12-14 rollout & strict timeline lock
   onboardingDeckAlignedV1?: boolean // Sync contact email/title & Dec 2026 cohort metadata from Onboarding PPT
+  workshopPptxAlignedV1?: boolean // Ensure workshop materials use PowerPoint (.pptx)
   termsVersion: string
   workshopBookingLink: string
   mentoringBookingLink: string

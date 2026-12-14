@@ -1458,10 +1458,12 @@ function AdminContent() {
                     <div className="flex flex-wrap gap-2">
                       {sub.storedFileName && (
                         <a
-                          href={`/api/downloads/submission/${sub.storedFileName}`}
+                          href={`/viewer?kind=submission&file=${encodeURIComponent(sub.storedFileName)}&name=${encodeURIComponent(sub.fileName || sub.storedFileName)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
                           className="font-semibold text-primary hover:underline"
                         >
-                          Download File ({sub.fileName})
+                          Open File ({sub.fileName})
                         </a>
                       )}
                       {sub.presentationUrl && (

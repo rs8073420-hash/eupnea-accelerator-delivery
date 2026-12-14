@@ -77,23 +77,37 @@ export async function POST(request: Request) {
     const replaceMaterialId = String(formData.get('replaceMaterialId') || '').trim()
     const title = String(formData.get('title') || '').trim()
     const description = String(formData.get('description') || '').trim()
-    const fileType = String(formData.get('fileType') || 'PDF Guide') as
-      | 'PDF Guide'
-      | 'Workbook'
-      | 'Deck Template'
-      | 'Checklist'
-      | 'Slides / Deck'
     const rawSessionType = String(formData.get('sessionType') || 'General Week Pack').trim()
     const sessionType = (
       rawSessionType === 'Workshop Material' || rawSessionType === 'Mentoring Material'
         ? rawSessionType
         : 'General Week Pack'
     ) as 'General Week Pack' | 'Workshop Material' | 'Mentoring Material'
+    const rawFileType = String(formData.get('fileType') || (sessionType === 'Workshop Material' ? 'PowerPoint (.pptx)' : 'PDF Guide'))
+    const fileType = (
+      sessionType === 'Workshop Material' ? 'PowerPoint (.pptx)' : rawFileType
+    ) as
+      | 'PDF Guide'
+      | 'Workbook'
+      | 'Deck Template'
+      | 'Checklist'
+      | 'Slides / Deck'
+      | 'PowerPoint (.pptx)'
     const isCoreMaterial = formData.get('isCoreMaterial') === 'true'
     const file = formData.get('file')
 
     if (!weekNumber || (!title && !replaceMaterialId)) {
       return NextResponse.json({ error: 'Week and material title required.' }, { status: 400 })
+    }
+
+    if (sessionType === 'Workshop Material' && file && file instanceof File && file.size > 0) {
+      const ext = path.extname(file.name).toLowerCase()
+      if (ext !== '.ppt' && ext !== '.pptx') {
+        return NextResponse.json(
+          { error: 'Materials for workshops must always be in PowerPoint (.ppt / .pptx) format.' },
+          { status: 400 }
+        )
+      }
     }
 
     const materialId = replaceMaterialId || `w${weekNumber}-custom-${Date.now()}`
@@ -122,8 +136,12 @@ export async function POST(request: Request) {
       if (existing) {
         if (title) existing.title = title
         if (description) existing.description = description
-        if (formData.get('fileType')) existing.fileType = fileType
         if (formData.get('sessionType')) existing.sessionType = sessionType
+        if (sessionType === 'Workshop Material') {
+          existing.fileType = 'PowerPoint (.pptx)'
+        } else if (formData.get('fileType')) {
+          existing.fileType = fileType
+        }
         if (formData.has('isCoreMaterial')) existing.isCoreMaterial = isCoreMaterial
         if (sizeLabel) existing.fileSize = sizeLabel
       } else {

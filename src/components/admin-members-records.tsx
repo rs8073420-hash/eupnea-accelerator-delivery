@@ -869,11 +869,13 @@ export function AdminMembersRecords({
                                         <div className="flex flex-wrap gap-3 pt-0.5">
                                           {sub.storedFileName && (
                                             <a
-                                              href={`/api/downloads/submission/${sub.storedFileName}`}
+                                              href={`/viewer?kind=submission&file=${encodeURIComponent(sub.storedFileName)}&name=${encodeURIComponent(sub.fileName || sub.storedFileName)}`}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
                                               className="inline-flex items-center gap-1 font-bold text-primary hover:underline"
                                             >
-                                              <Download className="size-3" />
-                                              Download Uploaded File
+                                              <ExternalLink className="size-3" />
+                                              Open Uploaded File
                                             </a>
                                           )}
                                           {sub.presentationUrl && (

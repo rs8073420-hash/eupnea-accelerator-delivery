@@ -665,7 +665,9 @@ function WeekDetailContent() {
                     <div className="flex items-center justify-between gap-2 pt-1">
                       <span className="font-mono text-[11px] text-muted-foreground">{item.fileSize}</span>
                       <a
-                        href={`/api/downloads/material/${week.weekNumber}/${item.id}`}
+                        href={`/viewer?kind=material&week=${week.weekNumber}&id=${encodeURIComponent(item.id)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         onClick={() => setTimeout(() => void refresh(), 750)}
                         className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                           downloaded
@@ -673,8 +675,8 @@ function WeekDetailContent() {
                             : 'bg-primary text-primary-foreground hover:opacity-90'
                         }`}
                       >
-                        <Download className="size-3.5" />
-                        {downloaded ? 'Download Again' : 'Download Material'}
+                        <ExternalLink className="size-3.5" />
+                        {downloaded ? 'Open Again' : 'Open Material'}
                       </a>
                     </div>
                   </div>
@@ -976,8 +978,13 @@ function WeekDetailContent() {
                     <div className="flex items-center gap-2">
                       <span className="rounded-full bg-teal/15 px-2 py-0.5 text-[10px] font-bold text-teal">{sub.status}</span>
                       {sub.storedFileName && (
-                        <a href={`/api/downloads/submission/${sub.storedFileName}`} className="rounded-lg border border-border bg-card px-2 py-1 text-[11px] font-semibold hover:bg-muted">
-                          Download
+                        <a
+                          href={`/viewer?kind=submission&file=${encodeURIComponent(sub.storedFileName)}&name=${encodeURIComponent(sub.fileName || sub.storedFileName)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-lg border border-border bg-card px-2 py-1 text-[11px] font-semibold hover:bg-muted"
+                        >
+                          Open File
                         </a>
                       )}
                       {sub.presentationUrl && (
@@ -1119,12 +1126,14 @@ function WeekDetailContent() {
                             </p>
                           </div>
                           <a
-                            href={`/api/downloads/material/${week.weekNumber}/${mat.id}`}
+                            href={`/viewer?kind=material&week=${week.weekNumber}&id=${encodeURIComponent(mat.id)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             onClick={() => setTimeout(() => void refresh(), 750)}
                             className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-violet-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-violet-700"
                           >
-                            <Download className="size-3" />
-                            Download
+                            <ExternalLink className="size-3" />
+                            Open
                           </a>
                         </div>
                       ))}
@@ -1225,7 +1234,7 @@ function WeekDetailContent() {
               {week.downloads.filter((d) => d.sessionType === 'Workshop Material').length > 0 && (
                 <div className="border-t border-border/80 pt-3 space-y-2">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                    Workshop Materials &amp; Slides
+                    Workshop Materials (PowerPoint)
                   </p>
                   <div className="space-y-1.5">
                     {week.downloads
@@ -1238,16 +1247,18 @@ function WeekDetailContent() {
                           <div className="min-w-0">
                             <p className="font-semibold text-foreground truncate">{mat.title}</p>
                             <p className="text-[10px] font-mono text-muted-foreground">
-                              {mat.fileType} · {mat.fileSize}
+                              PowerPoint (.pptx) · {mat.fileSize}
                             </p>
                           </div>
                           <a
-                            href={`/api/downloads/material/${week.weekNumber}/${mat.id}`}
+                            href={`/viewer?kind=material&week=${week.weekNumber}&id=${encodeURIComponent(mat.id)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             onClick={() => setTimeout(() => void refresh(), 750)}
                             className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
                           >
-                            <Download className="size-3" />
-                            Download
+                            <ExternalLink className="size-3" />
+                            Open Slides
                           </a>
                         </div>
                       ))}

@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { getCurrentParticipant } from '@/lib/auth'
 import { getOrCreateWeekRecord, readDb, updateDb, UPLOADS_DIR } from '@/lib/db'
 import { generateWeekMaterialPdf } from '@/lib/pdf-generator'
+import { buildWorkshopSlides, generateWorkshopPptxBuffer, parsePptxSlides } from '@/lib/pptx-engine'
 import {
   getTodayIso,
   getWeekScheduleDates,
@@ -20,6 +21,7 @@ const MIME_BY_EXT: Record<string, string> = {
   '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   '.xls': 'application/vnd.ms-excel',
   '.csv': 'text/csv; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
   '.zip': 'application/zip',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -60,7 +62,7 @@ export async function GET(
     return NextResponse.json({ error: 'Material not found' }, { status: 404 })
   }
 
-  // Record download & mark material download core step complete
+  // Record material access / core download completion
   updateDb((draft) => {
     const rec = getOrCreateWeekRecord(draft, participant.id, weekNumber)
     if (!rec.downloadedMaterialIds.includes(materialId)) {
@@ -71,9 +73,10 @@ export async function GET(
     }
   })
 
-  // Check if Delivery Team uploaded an actual custom file for this materialId
   const url = new URL(request.url)
-  const openInline = url.searchParams.get('inline') === '1'
+  const forceDownload = url.searchParams.get('download') === '1'
+  const inspectOnly = url.searchParams.get('inspect') === '1'
+
   const customPrefix = `material-${materialId}-`
   if (fs.existsSync(UPLOADS_DIR)) {
     const match = fs.readdirSync(UPLOADS_DIR).find((f) => f.startsWith(customPrefix))
@@ -83,7 +86,30 @@ export async function GET(
       const downloadName = match.slice(customPrefix.length)
       const ext = path.extname(downloadName).toLowerCase()
       const contentType = MIME_BY_EXT[ext] || 'application/octet-stream'
-      const disposition = openInline && ext === '.pdf' ? 'inline' : 'attachment'
+
+      if (inspectOnly) {
+        const slides = ext === '.pptx' ? parsePptxSlides(bytes) : []
+        const textPreview =
+          ext === '.txt' || ext === '.csv' ? bytes.toString('utf8').slice(0, 12000) : null
+        return NextResponse.json({
+          title: item.title,
+          description: item.description,
+          sessionType: item.sessionType || 'General Week Pack',
+          fileType: item.fileType,
+          fileSize: item.fileSize,
+          fileName: downloadName,
+          ext,
+          isPdf: ext === '.pdf',
+          isPptx: ext === '.pptx',
+          isPowerPoint: ext === '.pptx' || ext === '.ppt',
+          isImage: ext === '.png' || ext === '.jpg' || ext === '.jpeg',
+          textPreview,
+          slides,
+        })
+      }
+
+      const inlineSupported = ext === '.pdf' || ext === '.png' || ext === '.jpg' || ext === '.jpeg' || ext === '.txt'
+      const disposition = !forceDownload && inlineSupported ? 'inline' : 'attachment'
       const headerName = safeHeaderFilename(downloadName, 'material.bin')
       return new NextResponse(bytes, {
         status: 200,
@@ -96,18 +122,73 @@ export async function GET(
     }
   }
 
-  const pdfBytes = await generateWeekMaterialPdf(week, item)
   const safeSlug = item.title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '')
     .slice(0, 48)
 
+  const isPowerPointItem =
+    item.sessionType === 'Workshop Material' ||
+    item.fileType === 'PowerPoint (.pptx)' ||
+    item.fileType === 'Deck Template' ||
+    item.fileType === 'Slides / Deck'
+
+  if (inspectOnly) {
+    if (isPowerPointItem) {
+      return NextResponse.json({
+        title: item.title,
+        description: item.description,
+        sessionType: item.sessionType || 'Workshop Material',
+        fileType: item.fileType,
+        fileSize: item.fileSize,
+        fileName: `Eupnea-Week-${weekNumber}-${safeSlug}.pptx`,
+        ext: '.pptx',
+        isPdf: false,
+        isPptx: true,
+        isPowerPoint: true,
+        isImage: false,
+        textPreview: null,
+        slides: buildWorkshopSlides(week, item),
+      })
+    }
+    return NextResponse.json({
+      title: item.title,
+      description: item.description,
+      sessionType: item.sessionType || 'General Week Pack',
+      fileType: item.fileType,
+      fileSize: item.fileSize,
+      fileName: `Eupnea-Week-${weekNumber}-${safeSlug}.pdf`,
+      ext: '.pdf',
+      isPdf: true,
+      isPptx: false,
+      isPowerPoint: false,
+      isImage: false,
+      textPreview: null,
+      slides: [],
+    })
+  }
+
+  if (isPowerPointItem) {
+    const pptxBuf = generateWorkshopPptxBuffer(week, item)
+    const disposition = forceDownload ? 'attachment' : 'attachment'
+    return new NextResponse(new Uint8Array(pptxBuf), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'Content-Disposition': `${disposition}; filename="Eupnea-Week-${weekNumber}-${safeSlug}.pptx"`,
+        'Cache-Control': 'no-store',
+      },
+    })
+  }
+
+  const pdfBytes = await generateWeekMaterialPdf(week, item)
+  const pdfDisposition = forceDownload ? 'attachment' : 'inline'
   return new NextResponse(Buffer.from(pdfBytes), {
     status: 200,
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="Eupnea-Week-${weekNumber}-${safeSlug}.pdf"`,
+      'Content-Disposition': `${pdfDisposition}; filename="Eupnea-Week-${weekNumber}-${safeSlug}.pdf"`,
       'Cache-Control': 'no-store',
     },
   })

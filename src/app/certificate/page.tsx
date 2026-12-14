@@ -85,11 +85,13 @@ function CertificateContent() {
 
           <div className="flex flex-wrap gap-2.5">
             <a
-              href="/api/downloads/certificate"
+              href="/viewer?kind=certificate"
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground hover:opacity-90"
             >
               <Download className="size-4" />
-              Download Certificate (PDF)
+              Open Certificate (PDF)
             </a>
             <button
               type="button"
